@@ -3,6 +3,7 @@ package com.futbolpro.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,11 +140,11 @@ private fun FutbolPro(
 @Composable
 private fun BrandHeader() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp))
-            .background(Brush.linearGradient(listOf(Lime, Color(0xFF78A934)))),
-            contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.SportsSoccer, null, tint = Bg, modifier = Modifier.size(24.dp))
-        }
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher),
+            contentDescription = "Logo FUTBOL PRO",
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+        )
         Spacer(Modifier.width(10.dp))
         Column {
             Text("FUTBOL PRO", color = White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
