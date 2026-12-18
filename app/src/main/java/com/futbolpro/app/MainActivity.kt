@@ -101,26 +101,32 @@ private fun FutbolPro(
                 }
             }
         }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 14.dp)) {
-                BrandHeader()
-                Spacer(Modifier.height(20.dp))
-                when (extra) {
-                    "nutrition" -> NutritionPage { extra = "" }
-                    "habits" -> HabitsPage { extra = "" }
-                    else -> when (page) {
-                        0 -> HomePage(name, position, level, water, sessions, doneToday,
-                            { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" })
-                        1 -> TrainingPage(position, level, doneToday, {
-                            if (!doneToday) sessions++
-                            doneToday = true
-                        })
-                        2 -> ProgressPage(sessions, water, doneToday)
-                        3 -> CoachPage(name, position, level, goal)
-                        4 -> ProfilePage(name, { name = it }, position, { position = it },
-                            level, { level = it }, goal, { goal = it }, water, { water = it },
-                            { extra = "nutrition" }, { extra = "habits" })
-                        else -> FeaturesHub(prefs)
+            if (page == 5 && extra.isEmpty()) {
+                Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    FeaturesHub(prefs)
+                }
+            } else {
+                Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    BrandHeader()
+                    Spacer(Modifier.height(20.dp))
+                    when (extra) {
+                        "nutrition" -> NutritionPage { extra = "" }
+                        "habits" -> HabitsPage { extra = "" }
+                        else -> when (page) {
+                            0 -> HomePage(name, position, level, water, sessions, doneToday,
+                                { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" })
+                            1 -> TrainingPage(position, level, doneToday, {
+                                if (!doneToday) sessions++
+                                doneToday = true
+                            })
+                            2 -> ProgressPage(sessions, water, doneToday)
+                            3 -> CoachPage(name, position, level, goal)
+                            4 -> ProfilePage(name, { name = it }, position, { position = it },
+                                level, { level = it }, goal, { goal = it }, water, { water = it },
+                                { extra = "nutrition" }, { extra = "habits" })
+                            else -> FeaturesHub(prefs)
+                        }
                     }
                 }
             }
