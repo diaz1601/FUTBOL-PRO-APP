@@ -1,0 +1,209 @@
+package com.futbolpro.app
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.*
+import java.util.concurrent.TimeUnit
+
+private val PX=Color(0xFFC2F36B)
+private val PM=Color(0xFF91A095)
+private val PW=Color(0xFFF4F7F1)
+private val PC=Color(0xFF121914)
+private val PB=Color(0xFF080B09)
+
+@Composable fun AdvancedHub(prefs:android.content.SharedPreferences) {
+ var tab by remember { mutableStateOf("Equipo") }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+  Text("FUTBOL PRO · LAB",color=PX,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  Text("Centro PRO",color=PW,fontWeight=FontWeight.ExtraBold,fontSize=27.sp)
+  Text("Herramientas avanzadas para tu fútbol.",color=PM,fontSize=12.sp)
+  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+   listOf("Equipo","Pizarra","GPS","Media","Conexiones").forEach { t ->
+    FilterChip(selected=tab==t,onClick={tab=t},label={Text(t,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=PX,selectedLabelColor=PB))
+   }
+  }
+  when(tab) {
+   "Equipo" -> TeamManager(prefs)
+   "Pizarra" -> TacticalBoard()
+   "GPS" -> GpsPanel()
+   "Media" -> MediaPanel(prefs)
+   else -> ConnectionPanel()
+  }
+ }
+}
+@Composable private fun ProCard(content:@Composable ColumnScope.()->Unit) {
+ Card(Modifier.fillMaxWidth().padding(vertical=5.dp),colors=CardDefaults.cardColors(containerColor=PC),shape=RoundedCornerShape(15.dp)) { Column(Modifier.padding(13.dp),content=content) }
+}
+@Composable private fun TeamManager(prefs:android.content.SharedPreferences) {
+ var title by remember { mutableStateOf(prefs.getString("pro_team_name","Mi equipo") ?: "Mi equipo") }
+ val names=remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("pro_team_players",emptySet()) ?: emptySet()) } }
+ var newName by remember { mutableStateOf("") }
+ var notes by remember { mutableStateOf(prefs.getString("pro_coach_notes","") ?: "") }
+ ProCard {
+  Text("MODO ENTRENADOR",color=PX,fontWeight=FontWeight.Bold)
+  OutlinedTextField(title,{title=it;prefs.edit().putString("pro_team_name",it).apply()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Equipo")})
+  Text("\${names.size} jugadores",color=PM,fontSize=11.sp)
+  Row(verticalAlignment=Alignment.CenterVertically) {
+   OutlinedTextField(newName,{newName=it},modifier=Modifier.weight(1f),singleLine=true,label={Text("Añadir jugador")})
+   IconButton(onClick={val n=newName.trim();if(n.isNotEmpty()&&names.size<30){names.add(n);prefs.edit().putStringSet("pro_team_players",names.toSet()).apply();newName=""}}){Icon(Icons.Filled.Add,null,tint=PX)}
+  }
+  names.toList().forEach { n ->
+   Row(verticalAlignment=Alignment.CenterVertically) {
+    Text(n,color=PW,modifier=Modifier.weight(1f))
+    IconButton(onClick={names.remove(n);prefs.edit().putStringSet("pro_team_players",names.toSet()).apply()}){Icon(Icons.Filled.DeleteOutline,null,tint=PM)}
+   }
+  }
+  OutlinedTextField(notes,{notes=it;prefs.edit().putString("pro_coach_notes",it).apply()},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Notas del entrenador")})
+  Text("Los datos se guardan localmente en este dispositivo.",color=PM,fontSize=10.sp)
+ }
+}
+@Composable private fun TacticalBoard() {
+ val players=remember { mutableStateListOf(Offset(.5f,.9f),Offset(.15f,.72f),Offset(.38f,.75f),Offset(.62f,.75f),Offset(.85f,.72f),Offset(.25f,.48f),Offset(.5f,.52f),Offset(.75f,.48f),Offset(.2f,.22f),Offset(.5f,.16f),Offset(.8f,.22f)) }
+ var selected by remember { mutableIntStateOf(-1) }
+ ProCard {
+  Text("PIZARRA TÁCTICA · 4-3-3",color=PX,fontWeight=FontWeight.Bold)
+  Text("Arrastra los círculos para mover a los jugadores.",color=PM,fontSize=11.sp)
+  Canvas(Modifier.fillMaxWidth().height(360.dp).background(Color(0xFF16502F),RoundedCornerShape(12.dp)).pointerInput(Unit) {
+   detectDragGestures(onDragStart={p->selected=players.indices.minByOrNull { i -> val dx=players[i].x*size.width-p.x;val dy=players[i].y*size.height-p.y;dx*dx+dy*dy } ?: -1},
+    onDrag={change,delta->change.consume();if(selected>=0){val p=players[selected];players[selected]=Offset((p.x+delta.x/size.width).coerceIn(.03f,.97f),(p.y+delta.y/size.height).coerceIn(.03f,.97f))}},
+    onDragEnd={selected=-1},onDragCancel={selected=-1})
+  }) {
+   val w=size.width;val h=size.height;val l=Color.White.copy(alpha=.8f)
+   drawRect(l,Offset(3f,3f),androidx.compose.ui.geometry.Size(w-6,h-6),style=Stroke(2f))
+   drawLine(l,Offset(3f,h/2),Offset(w-3f,h/2),2f);drawCircle(l,h*.13f,Offset(w/2,h/2),style=Stroke(2f))
+   drawRect(l,Offset(w*.25f,3f),androidx.compose.ui.geometry.Size(w*.5f,h*.13f),style=Stroke(2f))
+   drawRect(l,Offset(w*.25f,h*.87f),androidx.compose.ui.geometry.Size(w*.5f,h*.13f),style=Stroke(2f))
+   players.forEachIndexed { i,p->drawCircle(if(i==selected)Color.White else PX,15.dp.toPx(),Offset(p.x*w,p.y*h)) }
+  }
+  OutlinedButton(onClick={players.clear();players.addAll(listOf(Offset(.5f,.9f),Offset(.15f,.72f),Offset(.38f,.75f),Offset(.62f,.75f),Offset(.85f,.72f),Offset(.25f,.48f),Offset(.5f,.52f),Offset(.75f,.48f),Offset(.2f,.22f),Offset(.5f,.16f),Offset(.8f,.22f)))},modifier=Modifier.fillMaxWidth()){Text("Restablecer formación")}
+ }
+}
+@Composable private fun GpsPanel() {
+ val ctx=LocalContext.current
+ val lm=remember { ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
+ val sm=remember { ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
+ val steps=remember { sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) }
+ var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED) }
+ var active by remember { mutableStateOf(false) };var last by remember { mutableStateOf<Location?>(null) };var meters by remember { mutableFloatStateOf(0f) };var msg by remember { mutableStateOf("Pulsa iniciar para activar el GPS.") }
+ val ask=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){m->allowed=m.values.any{it};if(allowed)msg="Permiso concedido. Pulsa iniciar."}
+ DisposableEffect(active,allowed) {
+  if(active&&allowed) {
+   val listener=object:LocationListener {
+    override fun onLocationChanged(loc:Location){last?.let{if(loc.accuracy<35f)meters+=it.distanceTo(loc)};last=loc;msg="GPS activo · precisión aproximada \${loc.accuracy.toInt()} m"}
+    @Deprecated("Deprecated") override fun onStatusChanged(p:String?,s:Int,b:Bundle?){}
+    override fun onProviderEnabled(p:String){};override fun onProviderDisabled(p:String){msg="Activa el GPS del teléfono."}
+   }
+   try {val provider=if(lm.isProviderEnabled(LocationManager.GPS_PROVIDER))LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER;lm.requestLocationUpdates(provider,2000L,2f,listener)}
+   catch(_:SecurityException){msg="Permiso de ubicación no disponible.";active=false}
+   onDispose{lm.removeUpdates(listener)}
+  } else onDispose{}
+ }
+ ProCard {
+  Text("SEGUIMIENTO GPS",color=PX,fontWeight=FontWeight.Bold)
+  Text("Distancia aproximada durante la sesión",color=PM,fontSize=11.sp)
+  Text(String.format("%.2f km",meters/1000f),color=PW,fontWeight=FontWeight.ExtraBold,fontSize=28.sp)
+  Text(msg,color=PM,fontSize=10.sp)
+  Button(onClick={if(!allowed)ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)) else {if(!active){meters=0f;last=null};active=!active}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text(if(active)"Detener seguimiento" else "Iniciar seguimiento")}
+  if(!active&&meters>0)TextButton(onClick={meters=0f;last=null}){Text("Borrar registro")}
+ }
+ ProCard {
+  Text("SENSORES",color=PX,fontWeight=FontWeight.Bold)
+  Text(if(steps!=null)"Sensor de pasos detectado." else "No se detectó sensor de pasos compatible.",color=PW,fontSize=12.sp)
+  Text("La lectura avanzada de métricas requiere calibración y pruebas específicas.",color=PM,fontSize=10.sp)
+ }
+}
+@Composable private fun MediaPanel(prefs:android.content.SharedPreferences) {
+ val ctx=LocalContext.current
+ val files=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("pro_media_uris",emptySet())?:emptySet())}}
+ val pick=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
+  uris.forEach{u->try{ctx.contentResolver.takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};if(!files.contains(u.toString()))files.add(u.toString())}
+  prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply()
+ }
+ ProCard {
+  Text("BIBLIOTECA AUDIOVISUAL",color=PX,fontWeight=FontWeight.Bold)
+  Text("Selecciona vídeos y audios guardados en tu teléfono.",color=PM,fontSize=11.sp)
+  Button(onClick={pick.launch(arrayOf("video/*","audio/*"))},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Añadir vídeos o audios")}
+  Text("\${files.size} archivos guardados",color=PW)
+  files.toList().forEachIndexed{i,s->
+   val uri=Uri.parse(s)
+   Row(verticalAlignment=Alignment.CenterVertically){
+    Text("Archivo \${i+1}",color=PW,modifier=Modifier.weight(1f),fontSize=12.sp)
+    TextButton(onClick={try{ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,ctx.contentResolver.getType(uri)?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(_:Exception){}}){Text("Abrir")}
+    IconButton(onClick={files.remove(s);prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply()}){Icon(Icons.Filled.DeleteOutline,null,tint=PM)}
+   }
+  }
+ }
+ ProCard {
+  Text("ANÁLISIS AUTOMÁTICO DE VÍDEO",color=PX,fontWeight=FontWeight.Bold)
+  Text("La biblioteca permite guardar y abrir grabaciones. El análisis automático de jugadas y técnica necesita un motor de visión por computadora conectado; aún no está activado.",color=PM,fontSize=11.sp)
+ }
+}
+@Composable private fun ConnectionPanel() {
+ ProCard {
+  Text("IA GENERATIVA PERSONALIZADA",color=PX,fontWeight=FontWeight.Bold)
+  Text("El Coach actual usa reglas locales. La IA conectada necesita un servicio seguro en servidor y una clave API privada; nunca debe guardarse dentro del APK.",color=PM,fontSize=11.sp)
+  Text("Pendiente de conexión segura",color=Color(0xFFFFC477),fontSize=11.sp,fontWeight=FontWeight.Bold)
+ }
+ ProCard {
+  Text("SINCRONIZACIÓN EN LA NUBE",color=PX,fontWeight=FontWeight.Bold)
+  Text("Los datos actuales están en el teléfono. Sincronizar entre dispositivos requiere backend, autenticación y base de datos.",color=PM,fontSize=11.sp)
+  Text("Pendiente de configurar el servidor",color=Color(0xFFFFC477),fontSize=11.sp,fontWeight=FontWeight.Bold)
+ }
+ ProCard {
+  val ctx=LocalContext.current;var on by remember{mutableStateOf(false)}
+  val ask=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted||Build.VERSION.SDK_INT<33){scheduleReminder(ctx);on=true}}
+  Text("NOTIFICACIONES PROGRAMADAS",color=PX,fontWeight=FontWeight.Bold)
+  Text("Activa un recordatorio que se repite aproximadamente cada 24 horas.",color=PM,fontSize=11.sp)
+  Button(onClick={if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(ctx,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)ask.launch(Manifest.permission.POST_NOTIFICATIONS) else {scheduleReminder(ctx);on=true}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text(if(on)"Recordatorio activado" else "Activar recordatorio diario")}
+ }
+}
+private fun scheduleReminder(ctx:Context) {
+ val req=PeriodicWorkRequestBuilder<TrainingReminderWorker>(24,TimeUnit.HOURS).build()
+ WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("futbolpro_daily_reminder",ExistingPeriodicWorkPolicy.UPDATE,req)
+}
+class TrainingReminderWorker(ctx:Context,params:WorkerParameters):Worker(ctx,params) {
+ override fun doWork():Result {
+  val nm=applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+  val channel="futbolpro_reminders"
+  if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(NotificationChannel(channel,"FUTBOL PRO",NotificationManager.IMPORTANCE_DEFAULT))
+  val n=NotificationCompat.Builder(applicationContext,channel).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("FUTBOL PRO").setContentText("Revisa tu plan, calienta y entrena a tu ritmo.").setAutoCancel(true).build()
+  return try{NotificationManagerCompat.from(applicationContext).notify(3107,n);Result.success()}catch(_:SecurityException){Result.success()}
+ }
+}
