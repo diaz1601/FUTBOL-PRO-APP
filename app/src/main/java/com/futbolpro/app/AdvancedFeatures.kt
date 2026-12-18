@@ -183,6 +183,7 @@ private val PB=Color(0xFF080B09)
  var email by remember { mutableStateOf(prefs.getString("sb_email","") ?: "") }
  var password by remember { mutableStateOf("") }
  var message by remember { mutableStateOf("") }
+ var coachQuestion by remember { mutableStateOf("") }
  var busy by remember { mutableStateOf(false) }
  val signedIn=!prefs.getString("sb_access_token",null).isNullOrBlank()
  ProCard {
@@ -205,8 +206,10 @@ private val PB=Color(0xFF080B09)
  }
  ProCard {
   Text("IA GENERATIVA PERSONALIZADA",color=PX,fontWeight=FontWeight.Bold)
-  Text("El espacio seguro para la IA se preparará en Supabase Edge Functions. Para activar respuestas reales falta configurar la clave privada del proveedor de IA; no se guardará en la aplicación.",color=PM,fontSize=11.sp)
-  Text("Backend pendiente de clave privada",color=Color(0xFFFFC477),fontSize=11.sp,fontWeight=FontWeight.Bold)
+  Text("FUTBOL PRO Coach usa tu posición, nivel y objetivo para personalizar sus respuestas.",color=PM,fontSize=11.sp)
+  OutlinedTextField(coachQuestion,{coachQuestion=it},modifier=Modifier.fillMaxWidth(),minLines=2,label={Text("Pregunta a tu entrenador IA")})
+  Button(enabled=signedIn&&!busy&&coachQuestion.isNotBlank(),onClick={scope.launch { busy=true;message=try{SupabaseRest.askCoach(prefs,coachQuestion)}catch(e:Exception){e.message ?: "No se pudo contactar al entrenador IA"};busy=false }},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Preguntar al Coach IA")}
+  Text("Para recibir respuestas reales, falta añadir OPENAI_API_KEY como secreto de la función en Supabase.",color=Color(0xFFFFC477),fontSize=11.sp,fontWeight=FontWeight.Bold)
  }
  ProCard {
   Text("ANÁLISIS AUTOMÁTICO DE VÍDEOS",color=PX,fontWeight=FontWeight.Bold)
