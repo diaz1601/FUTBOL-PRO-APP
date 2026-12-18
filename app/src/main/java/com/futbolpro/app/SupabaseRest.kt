@@ -82,6 +82,20 @@ object SupabaseRest {
         "Entrenamiento guardado en la nube."
     }
 
+    suspend fun askCoach(prefs: android.content.SharedPreferences, question: String): String = withContext(Dispatchers.IO) {
+        val token=prefs.getString("sb_access_token",null) ?: error("Inicia sesión para usar tu entrenador IA.")
+        require(question.isNotBlank()) { "Escribe una pregunta." }
+        val player=JSONObject()
+            .put("name",prefs.getString("name","Jugador"))
+            .put("position",prefs.getString("position","Delantero"))
+            .put("level",prefs.getString("level","Intermedio"))
+            .put("goal",prefs.getString("goal","Mejorar rendimiento"))
+            .put("sessions",prefs.getInt("sessions",0))
+        val response=JSONObject(request("/functions/v1/futbol-coach","POST",token,
+            JSONObject().put("message",question).put("player",player).toString()))
+        response.optString("answer").ifBlank { response.optString("error","La IA no devolvió una respuesta.") }
+    }
+
     suspend fun uploadVideo(context: Context, uri: Uri, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
         val token=prefs.getString("sb_access_token",null) ?: error("Inicia sesión para subir vídeos.")
         val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
