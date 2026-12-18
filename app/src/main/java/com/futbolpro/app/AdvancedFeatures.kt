@@ -185,7 +185,7 @@ private val PB=Color(0xFF080B09)
  var message by remember { mutableStateOf("") }
  var coachQuestion by remember { mutableStateOf("") }
  var busy by remember { mutableStateOf(false) }
- val signedIn=!prefs.getString("sb_access_token",null).isNullOrBlank()
+ val signedIn=!prefs.getString("sb_access_token_enc",null).isNullOrBlank()
  ProCard {
   Text("CUENTA FUTBOL PRO · SUPABASE",color=PX,fontWeight=FontWeight.Bold)
   Text(if(signedIn) "Conectado: "+(prefs.getString("sb_email","") ?: "usuario") else "Crea tu cuenta o inicia sesión para guardar tus datos en la nube.",color=PM,fontSize=11.sp)
