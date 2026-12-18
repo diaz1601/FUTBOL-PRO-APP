@@ -41,6 +41,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.*
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.launch
 
 private val PX=Color(0xFFC2F36B)
 private val PM=Color(0xFF91A095)
@@ -64,7 +65,7 @@ private val PB=Color(0xFF080B09)
    "Pizarra" -> TacticalBoard()
    "GPS" -> GpsPanel()
    "Media" -> MediaPanel(prefs)
-   else -> ConnectionPanel()
+   else -> ConnectionPanel(prefs)
   }
  }
 }
@@ -166,25 +167,50 @@ private val PB=Color(0xFF080B09)
    Row(verticalAlignment=Alignment.CenterVertically){
     Text("Archivo \${i+1}",color=PW,modifier=Modifier.weight(1f),fontSize=12.sp)
     TextButton(onClick={try{ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,ctx.contentResolver.getType(uri)?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(_:Exception){}}){Text("Abrir")}
+    TextButton(onClick={scope.launch { uploadMessage="Subiendo vídeo...";uploadMessage=try{SupabaseRest.uploadVideo(ctx,uri,prefs)}catch(e:Exception){"Error: "+(e.message?:"No se pudo subir")}}}){Text("Nube")}
     IconButton(onClick={files.remove(s);prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply()}){Icon(Icons.Filled.DeleteOutline,null,tint=PM)}
    }
   }
+  if(uploadMessage.isNotBlank()) Text(uploadMessage,color=PX,fontSize=11.sp)
  }
  ProCard {
   Text("ANÁLISIS AUTOMÁTICO DE VÍDEO",color=PX,fontWeight=FontWeight.Bold)
   Text("La biblioteca permite guardar y abrir grabaciones. El análisis automático de jugadas y técnica necesita un motor de visión por computadora conectado; aún no está activado.",color=PM,fontSize=11.sp)
  }
 }
-@Composable private fun ConnectionPanel() {
+@Composable private fun ConnectionPanel(prefs:android.content.SharedPreferences) {
+ val scope=rememberCoroutineScope()
+ var email by remember { mutableStateOf(prefs.getString("sb_email","") ?: "") }
+ var password by remember { mutableStateOf("") }
+ var message by remember { mutableStateOf("") }
+ var busy by remember { mutableStateOf(false) }
+ val signedIn=!prefs.getString("sb_access_token",null).isNullOrBlank()
  ProCard {
-  Text("IA GENERATIVA PERSONALIZADA",color=PX,fontWeight=FontWeight.Bold)
-  Text("El Coach actual usa reglas locales. La IA conectada necesita un servicio seguro en servidor y una clave API privada; nunca debe guardarse dentro del APK.",color=PM,fontSize=11.sp)
-  Text("Pendiente de conexión segura",color=Color(0xFFFFC477),fontSize=11.sp,fontWeight=FontWeight.Bold)
+  Text("CUENTA FUTBOL PRO · SUPABASE",color=PX,fontWeight=FontWeight.Bold)
+  Text(if(signedIn) "Conectado: "+(prefs.getString("sb_email","") ?: "usuario") else "Crea tu cuenta o inicia sesión para guardar tus datos en la nube.",color=PM,fontSize=11.sp)
+  OutlinedTextField(email,{email=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Correo electrónico")})
+  OutlinedTextField(password,{password=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Contraseña (mínimo 8 caracteres)")})
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+   Button(enabled=!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.authenticate(email,password,true,prefs)}catch(e:Exception){e.message ?: "No se pudo crear la cuenta"};busy=false }},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Crear cuenta")}
+   OutlinedButton(enabled=!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.authenticate(email,password,false,prefs)}catch(e:Exception){e.message ?: "No se pudo iniciar sesión"};busy=false }},modifier=Modifier.weight(1f)){Text("Entrar")}
+  }
+  if(signedIn) TextButton(onClick={scope.launch { SupabaseRest.signOut(prefs);message="Sesión cerrada." }}){Text("Cerrar sesión")}
+  if(message.isNotBlank()) Text(message,color=PX,fontSize=11.sp)
  }
  ProCard {
   Text("SINCRONIZACIÓN EN LA NUBE",color=PX,fontWeight=FontWeight.Bold)
-  Text("Los datos actuales están en el teléfono. Sincronizar entre dispositivos requiere backend, autenticación y base de datos.",color=PM,fontSize=11.sp)
-  Text("Pendiente de configurar el servidor",color=Color(0xFFFFC477),fontSize=11.sp,fontWeight=FontWeight.Bold)
+  Text("Guarda el perfil y el progreso de este teléfono en tu cuenta Supabase.",color=PM,fontSize=11.sp)
+  Button(enabled=signedIn&&!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.syncProfile(prefs)}catch(e:Exception){e.message ?: "Error de sincronización"};busy=false }},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Sincronizar perfil y progreso")}
+  OutlinedButton(enabled=signedIn&&!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.saveTraining(prefs,"Entrenamiento registrado","Sesiones completadas: "+prefs.getInt("sessions",0))}catch(e:Exception){e.message ?: "Error al guardar"};busy=false }},modifier=Modifier.fillMaxWidth()){Text("Guardar registro de entrenamiento")}
+ }
+ ProCard {
+  Text("IA GENERATIVA PERSONALIZADA",color=PX,fontWeight=FontWeight.Bold)
+  Text("El espacio seguro para la IA se preparará en Supabase Edge Functions. Para activar respuestas reales falta configurar la clave privada del proveedor de IA; no se guardará en la aplicación.",color=PM,fontSize=11.sp)
+  Text("Backend pendiente de clave privada",color=Color(0xFFFFC477),fontSize=11.sp,fontWeight=FontWeight.Bold)
+ }
+ ProCard {
+  Text("ANÁLISIS AUTOMÁTICO DE VÍDEOS",color=PX,fontWeight=FontWeight.Bold)
+  Text("Puedes subir tus vídeos desde la pestaña Media. El análisis de movimiento requiere conectar un motor de visión artificial; no se simularán resultados.",color=PM,fontSize=11.sp)
  }
  ProCard {
   val ctx=LocalContext.current;var on by remember{mutableStateOf(false)}
@@ -194,6 +220,7 @@ private val PB=Color(0xFF080B09)
   Button(onClick={if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(ctx,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)ask.launch(Manifest.permission.POST_NOTIFICATIONS) else {scheduleReminder(ctx);on=true}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text(if(on)"Recordatorio activado" else "Activar recordatorio diario")}
  }
 }
+
 private fun scheduleReminder(ctx:Context) {
  val req=PeriodicWorkRequestBuilder<TrainingReminderWorker>(24,TimeUnit.HOURS).build()
  WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("futbolpro_daily_reminder",ExistingPeriodicWorkPolicy.UPDATE,req)
