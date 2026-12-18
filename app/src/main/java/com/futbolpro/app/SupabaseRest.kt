@@ -61,7 +61,7 @@ object SupabaseRest {
             conn.connectTimeout = 20000
             conn.readTimeout = 30000
             conn.setRequestProperty("apikey", PUBLIC_KEY)
-            conn.setRequestProperty("Authorization", "Bearer " + (token ?: PUBLIC_KEY))
+            if (token != null) conn.setRequestProperty("Authorization", "Bearer " + token)
             conn.setRequestProperty("Content-Type", contentType)
             extraHeaders.forEach { (k,v) -> conn.setRequestProperty(k,v) }
             if (body != null || rawBody != null) {
