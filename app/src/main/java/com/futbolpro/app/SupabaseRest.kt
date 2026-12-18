@@ -8,10 +8,51 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
 
 object SupabaseRest {
     private const val BASE_URL = "https://onywsxnxfwsuedmjajkm.supabase.co"
     private const val PUBLIC_KEY = "sb_publishable_lzebv0yZSVZePmczoip9NQ_-9mj1OHw"
+
+
+    private const val TOKEN_ALIAS = "futbolpro_supabase_token_key"
+
+    private fun tokenKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = store.getKey(TOKEN_ALIAS, null) as? SecretKey
+        if (existing != null) return existing
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder(TOKEN_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true).build())
+        return generator.generateKey()
+    }
+
+    private fun saveToken(prefs: android.content.SharedPreferences, value: String) {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, tokenKey())
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        val packed = cipher.iv + encrypted
+        prefs.edit().putString("sb_access_token_enc", Base64.encodeToString(packed, Base64.NO_WRAP)).remove("sb_access_token").apply()
+    }
+
+    private fun readToken(prefs: android.content.SharedPreferences): String? {
+        return try {
+            val packed = Base64.decode(prefs.getString("sb_access_token_enc", null) ?: return null, Base64.NO_WRAP)
+            val iv = packed.copyOfRange(0, 12)
+            val encrypted = packed.copyOfRange(12, packed.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, tokenKey(), javax.crypto.spec.GCMParameterSpec(128, iv))
+            String(cipher.doFinal(encrypted), Charsets.UTF_8)
+        } catch (_: Exception) { null }
+    }
 
     private fun request(path: String, method: String, token: String? = null, body: String? = null, contentType: String = "application/json", extraHeaders: Map<String,String> = emptyMap(), rawBody: ByteArray? = null): String {
         val conn = (URL(BASE_URL + path).openConnection() as HttpURLConnection)
@@ -46,14 +87,15 @@ object SupabaseRest {
             if (signUp) throw IllegalStateException("Cuenta creada. Revisa tu correo para confirmar la dirección y después inicia sesión.")
             throw IllegalStateException("No se recibió una sesión válida.")
         }
-        prefs.edit().putString("sb_access_token",access).putString("sb_user_id",userId).putString("sb_email",email.trim()).apply()
+        saveToken(prefs,access)
+        prefs.edit().putString("sb_user_id",userId).putString("sb_email",email.trim()).apply()
         if (signUp) "Cuenta creada y sesión iniciada." else "Sesión iniciada correctamente."
     }
 
     suspend fun signOut(prefs: android.content.SharedPreferences) = withContext(Dispatchers.IO) {
-        val token=prefs.getString("sb_access_token",null)
+        val token=readToken(prefs)
         if(token!=null) try { request("/auth/v1/logout","POST",token) } catch (_:Exception) {}
-        prefs.edit().remove("sb_access_token").remove("sb_user_id").remove("sb_email").apply()
+        prefs.edit().remove("sb_access_token_enc").remove("sb_access_token").remove("sb_user_id").remove("sb_email").apply()
     }
 
     suspend fun syncProfile(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
@@ -103,7 +145,8 @@ object SupabaseRest {
         val path="$id/$name"
         val bytes=context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("No se pudo leer el vídeo.")
         require(bytes.size <= 100*1024*1024) { "El vídeo supera el límite de 100 MB." }
-        request("/storage/v1/object/football-videos/$path","POST",token,contentType="video/mp4",extraHeaders=mapOf("x-upsert" to "false"),rawBody=bytes)
+        val mime = context.contentResolver.getType(uri) ?: "video/mp4"
+        request("/storage/v1/object/football-videos/$path","POST",token,contentType=mime,extraHeaders=mapOf("x-upsert" to "false"),rawBody=bytes)
         request("/rest/v1/video_analyses","POST",token,
             JSONObject().put("user_id",id).put("storage_path",path).put("status","uploaded").toString(),
             "application/json",mapOf("Prefer" to "return=minimal"))
