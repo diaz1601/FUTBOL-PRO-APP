@@ -1,0 +1,100 @@
+package com.futbolpro.app
+
+import android.content.Context
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+object SupabaseRest {
+    private const val BASE_URL = "https://onywsxnxfwsuedmjajkm.supabase.co"
+    private const val PUBLIC_KEY = "sb_publishable_lzebv0yZSVZePmczoip9NQ_-9mj1OHw"
+
+    private fun request(path: String, method: String, token: String? = null, body: String? = null, contentType: String = "application/json", extraHeaders: Map<String,String> = emptyMap()): String {
+        val conn = (URL(BASE_URL + path).openConnection() as HttpURLConnection)
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = 20000
+            conn.readTimeout = 30000
+            conn.setRequestProperty("apikey", PUBLIC_KEY)
+            conn.setRequestProperty("Authorization", "Bearer " + (token ?: PUBLIC_KEY))
+            conn.setRequestProperty("Content-Type", contentType)
+            extraHeaders.forEach { (k,v) -> conn.setRequestProperty(k,v) }
+            if (body != null) {
+                conn.doOutput = true
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code !in 200..299) throw IllegalStateException("Supabase ($code): " + response.take(400))
+            return response
+        } finally { conn.disconnect() }
+    }
+
+    suspend fun authenticate(email: String, password: String, signUp: Boolean, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
+        require(email.contains("@") && password.length >= 8) { "Escribe un correo válido y una contraseña de al menos 8 caracteres." }
+        val endpoint = if (signUp) "/auth/v1/signup" else "/auth/v1/token?grant_type=password"
+        val result = JSONObject(request(endpoint, "POST", body=JSONObject().put("email",email.trim()).put("password",password).toString()))
+        val access = result.optString("access_token")
+        val user = result.optJSONObject("user") ?: result
+        val userId = user.optString("id")
+        if (access.isBlank() || userId.isBlank()) {
+            if (signUp) throw IllegalStateException("Cuenta creada. Revisa tu correo para confirmar la dirección y después inicia sesión.")
+            throw IllegalStateException("No se recibió una sesión válida.")
+        }
+        prefs.edit().putString("sb_access_token",access).putString("sb_user_id",userId).putString("sb_email",email.trim()).apply()
+        if (signUp) "Cuenta creada y sesión iniciada." else "Sesión iniciada correctamente."
+    }
+
+    suspend fun signOut(prefs: android.content.SharedPreferences) = withContext(Dispatchers.IO) {
+        val token=prefs.getString("sb_access_token",null)
+        if(token!=null) try { request("/auth/v1/logout","POST",token) } catch (_:Exception) {}
+        prefs.edit().remove("sb_access_token").remove("sb_user_id").remove("sb_email").apply()
+    }
+
+    suspend fun syncProfile(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
+        val token=prefs.getString("sb_access_token",null) ?: error("Primero inicia sesión.")
+        val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
+        val goals=JSONArray().put(prefs.getString("goal","Mejorar rendimiento") ?: "Mejorar rendimiento")
+        val row=JSONObject().put("id",id)
+            .put("display_name",prefs.getString("name","Jugador"))
+            .put("playing_position",prefs.getString("position","Delantero"))
+            .put("skill_level",prefs.getString("level","Intermedio"))
+            .put("preferred_foot",prefs.getString("preferred_foot","Derecho"))
+            .put("goals",goals)
+        request("/rest/v1/profiles?on_conflict=id","POST",token,row.toString(),"application/json",mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"))
+        val sessions=prefs.getInt("sessions",0)
+        request("/rest/v1/progress_entries","POST",token,
+            JSONObject().put("user_id",id).put("metric","sesiones_completadas").put("value",sessions).put("unit","sesiones").toString(),
+            "application/json",mapOf("Prefer" to "return=minimal"))
+        "Perfil y progreso sincronizados."
+    }
+
+    suspend fun saveTraining(prefs: android.content.SharedPreferences, title: String, details: String): String = withContext(Dispatchers.IO) {
+        val token=prefs.getString("sb_access_token",null) ?: error("Inicia sesión para sincronizar entrenamientos.")
+        val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
+        val row=JSONObject().put("user_id",id).put("title",title).put("details",JSONObject().put("summary",details))
+        request("/rest/v1/training_sessions","POST",token,row.toString(),"application/json",mapOf("Prefer" to "return=minimal"))
+        "Entrenamiento guardado en la nube."
+    }
+
+    suspend fun uploadVideo(context: Context, uri: Uri, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
+        val token=prefs.getString("sb_access_token",null) ?: error("Inicia sesión para subir vídeos.")
+        val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
+        val name="video_" + System.currentTimeMillis() + ".mp4"
+        val path="$id/$name"
+        val bytes=context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("No se pudo leer el vídeo.")
+        require(bytes.size <= 100*1024*1024) { "El vídeo supera el límite de 100 MB." }
+        request("/storage/v1/object/football-videos/$path","POST",token,bytes.decodeToStringSafe(),"video/mp4",mapOf("x-upsert" to "false"))
+        request("/rest/v1/video_analyses","POST",token,
+            JSONObject().put("user_id",id).put("storage_path",path).put("status","uploaded").toString(),
+            "application/json",mapOf("Prefer" to "return=minimal"))
+        "Vídeo subido. Quedó guardado para análisis."
+    }
+
+    private fun ByteArray.decodeToStringSafe(): String = String(this, Charsets.ISO_8859_1)
+}
