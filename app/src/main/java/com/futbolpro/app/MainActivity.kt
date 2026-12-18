@@ -4,126 +4,521 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Bg = Color(0xFF090D0B)
-private val Panel = Color(0xFF151D19)
-private val Lime = Color(0xFFB7F34A)
-private val Muted = Color(0xFF9AA69E)
+private val Bg = Color(0xFF080B09)
+private val CardBg = Color(0xFF121914)
+private val CardAlt = Color(0xFF1B261E)
+private val Lime = Color(0xFFC2F36B)
+private val Muted = Color(0xFF91A095)
+private val White = Color(0xFFF4F7F1)
+private val Blue = Color(0xFF7CC8FF)
+private val Orange = Color(0xFFFFB86B)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { FutbolProApp() }
+        val prefs = getSharedPreferences("futbol_pro", MODE_PRIVATE)
+        setContent {
+            FutbolPro(
+                prefs.getString("name", "Jugador") ?: "Jugador",
+                prefs.getString("position", "Delantero") ?: "Delantero",
+                prefs.getString("level", "Intermedio") ?: "Intermedio",
+                prefs.getString("goal", "Mejorar rendimiento") ?: "Mejorar rendimiento",
+                prefs.getInt("water", 0), prefs.getInt("sessions", 0),
+                { n, p, l, g, w, s ->
+                    prefs.edit().putString("name", n).putString("position", p)
+                        .putString("level", l).putString("goal", g)
+                        .putInt("water", w).putInt("sessions", s).apply()
+                }
+            )
+        }
     }
 }
 
 @Composable
-fun FutbolProApp() {
-    var tab by remember { mutableIntStateOf(0) }
-    var name by remember { mutableStateOf("Jugador") }
-    var position by remember { mutableStateOf("Delantero") }
-    var level by remember { mutableStateOf("Intermedio") }
-    var goal by remember { mutableStateOf("Mejorar rendimiento") }
-    var water by remember { mutableIntStateOf(0) }
-    var sessions by remember { mutableIntStateOf(0) }
-    val titles = listOf("Inicio", "Entrenar", "Nutrición", "Coach IA", "Mi perfil")
-    val icons = listOf(Icons.Filled.Home, Icons.Filled.FitnessCenter, Icons.Filled.Restaurant, Icons.Filled.AutoAwesome, Icons.Filled.Person)
-    MaterialTheme(colorScheme = darkColorScheme(primary = Lime, background = Bg, surface = Panel, onPrimary = Bg)) {
+private fun FutbolPro(
+    initialName: String, initialPosition: String, initialLevel: String, initialGoal: String,
+    initialWater: Int, initialSessions: Int,
+    save: (String, String, String, String, Int, Int) -> Unit
+) {
+    var page by remember { mutableIntStateOf(0) }
+    var name by remember { mutableStateOf(initialName) }
+    var position by remember { mutableStateOf(initialPosition) }
+    var level by remember { mutableStateOf(initialLevel) }
+    var goal by remember { mutableStateOf(initialGoal) }
+    var water by remember { mutableIntStateOf(initialWater) }
+    var sessions by remember { mutableIntStateOf(initialSessions) }
+    var doneToday by remember { mutableStateOf(false) }
+    var extra by remember { mutableStateOf("") }
+
+    LaunchedEffect(name, position, level, goal, water, sessions) {
+        save(name, position, level, goal, water, sessions)
+    }
+
+    MaterialTheme(colorScheme = darkColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White)) {
         Scaffold(containerColor = Bg, bottomBar = {
-            NavigationBar(containerColor = Panel) {
-                titles.forEachIndexed { i, title ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icons[i], null) },
-                        label = { Text(title, fontSize = 10.sp) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Lime, selectedTextColor = Lime, indicatorColor = Color(0xFF293522), unselectedIconColor = Muted, unselectedTextColor = Muted))
+            NavigationBar(containerColor = CardBg) {
+                val nav = listOf(
+                    Triple("Inicio", Icons.Filled.Home, 0),
+                    Triple("Entrenar", Icons.Filled.FitnessCenter, 1),
+                    Triple("Progreso", Icons.Filled.TrendingUp, 2),
+                    Triple("Coach", Icons.Filled.AutoAwesome, 3),
+                    Triple("Perfil", Icons.Filled.Person, 4)
+                )
+                nav.forEach { item ->
+                    NavigationBarItem(
+                        selected = page == item.third && extra.isEmpty(),
+                        onClick = { page = item.third; extra = "" },
+                        icon = { Icon(item.second, null) }, label = { Text(item.first, fontSize = 9.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Lime, selectedTextColor = Lime,
+                            indicatorColor = Color(0xFF2B3A20),
+                            unselectedIconColor = Muted, unselectedTextColor = Muted
+                        )
+                    )
                 }
             }
         }) { padding ->
-            Column(Modifier.fillMaxSize().background(Bg).padding(padding).verticalScroll(rememberScrollState()).padding(18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("FUTBOL", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                    Text(" PRO", color = Lime, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                    Spacer(Modifier.weight(1f))
-                    Text("● EN FORMA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
+            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 14.dp)) {
+                BrandHeader()
                 Spacer(Modifier.height(20.dp))
-                when (tab) {
-                    0 -> HomeScreen(name, position, level, water, sessions, { tab = 1 }, { water++ })
-                    1 -> TrainingScreen(position, level, { sessions++ })
-                    2 -> NutritionScreen()
-                    3 -> CoachScreen(name, position, level, goal)
-                    else -> ProfileScreen(name, { name = it }, position, { position = it }, level, { level = it }, goal, { goal = it }, water, { water = it })
+                when (extra) {
+                    "nutrition" -> NutritionPage { extra = "" }
+                    "habits" -> HabitsPage { extra = "" }
+                    else -> when (page) {
+                        0 -> HomePage(name, position, level, water, sessions, doneToday,
+                            { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" })
+                        1 -> TrainingPage(position, level, doneToday, {
+                            if (!doneToday) sessions++
+                            doneToday = true
+                        })
+                        2 -> ProgressPage(sessions, water, doneToday)
+                        3 -> CoachPage(name, position, level, goal)
+                        else -> ProfilePage(name, { name = it }, position, { position = it },
+                            level, { level = it }, goal, { goal = it }, water, { water = it },
+                            { extra = "nutrition" }, { extra = "habits" })
+                    }
                 }
             }
         }
     }
 }
 
-@Composable fun Heading(text: String) { Text(text, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(12.dp)) }
-@Composable fun PanelCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) { Column(Modifier.padding(16.dp), content = content) }
+@Composable
+private fun BrandHeader() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp))
+            .background(Brush.linearGradient(listOf(Lime, Color(0xFF78A934)))),
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.SportsSoccer, null, tint = Bg, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text("FUTBOL PRO", color = White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text("TU ENTRENAMIENTO. TU EVOLUCIÓN.", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+        }
+        Spacer(Modifier.weight(1f))
+        Row(Modifier.clip(CircleShape).background(CardAlt).padding(horizontal = 9.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(Lime))
+            Spacer(Modifier.width(5.dp)); Text("PRO MODE", color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+    }
 }
-@Composable fun ActionButton(text: String, onClick: () -> Unit) {
-    Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg), modifier = Modifier.fillMaxWidth()) { Text(text, fontWeight = FontWeight.Bold) }
-}
-@Composable fun HomeScreen(name: String, position: String, level: String, water: Int, sessions: Int, train: () -> Unit, drink: () -> Unit) {
-    Text("¡Vamos, $name!", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-    Text("Hoy es un buen día para mejorar.", color = Muted)
+
+@Composable
+private fun HomePage(name: String, position: String, level: String, water: Int, sessions: Int,
+    done: Boolean, train: () -> Unit, addWater: () -> Unit, nutrition: () -> Unit, habits: () -> Unit) {
+    Eyebrow("BIENVENIDO DE VUELTA")
+    Text("Vamos con todo, " + name.ifBlank { "Jugador" } + ".", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+    Text("$position  ·  Nivel $level", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(18.dp))
-    PanelCard { Text("TU OBJETIVO DE HOY", color = Lime, fontWeight = FontWeight.Bold); Text("Entrena con inteligencia. Progresa cada día.", color = Color.White, fontSize = 18.sp); Spacer(Modifier.height(12.dp)); ActionButton("Ver entrenamiento", train) }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("AGUA", "$water vasos", Modifier.weight(1f)); StatCard("SESIONES", "$sessions", Modifier.weight(1f)) }
-    PanelCard { Text("HIDRATACIÓN", color = Lime, fontWeight = FontWeight.Bold); Text("Lleva un registro sencillo de lo que bebes.", color = Color.White); Spacer(Modifier.height(8.dp)); ActionButton("Añadir un vaso", drink) }
-    PanelCard { Text("TU PERFIL", color = Lime); Text("$position · Nivel $level", color = Color.White) }
-}
-@Composable fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) { Column(Modifier.padding(14.dp)) { Text(label, color = Muted, fontSize = 11.sp); Text(value, color = Lime, fontSize = 20.sp, fontWeight = FontWeight.Bold) } }
-}
-@Composable fun TrainingScreen(position: String, level: String, done: () -> Unit) {
-    Heading("Entrenamiento")
-    Text("Plan orientativo para $position · $level", color = Muted)
-    val drills = listOf("Calentamiento dinámico — 8 min", "Control y conducción — 3 × 4 min", "Pases y primer toque — 4 × 2 min", "Aceleraciones cortas — 5 repeticiones", "Vuelta a la calma — 5 min")
-    drills.forEachIndexed { i, d -> PanelCard { Text("0${i+1}", color = Lime, fontWeight = FontWeight.Bold); Text(d, color = Color.White, fontSize = 16.sp) } }
-    Text("Adapta la intensidad a tu condición y evita entrenar con dolor.", color = Muted, fontSize = 12.sp)
-    ActionButton("Marcar sesión completada", done)
-}
-@Composable fun NutritionScreen() {
-    Heading("Nutrición deportiva")
-    Text("Ideas generales para comer suficiente y recuperarte.", color = Muted)
-    listOf("DESAYUNO" to "Avena con leche o yogur, fruta y frutos secos.", "COMIDA" to "Arroz o patata, pollo/legumbres y verduras.", "ANTES DE ENTRENAR" to "Plátano, tostada o yogur, según tolerancia.", "DESPUÉS DE ENTRENAR" to "Agua y una comida con carbohidratos y proteína.", "MERIENDA" to "Fruta y yogur o un sándwich sencillo.").forEach { (a,b) -> PanelCard { Text(a, color = Lime, fontWeight = FontWeight.Bold); Text(b, color = Color.White) } }
-    Text("No es una dieta médica ni un plan para perder peso. Si eres menor, prioriza crecimiento, energía suficiente y habla con un adulto responsable o profesional para necesidades especiales.", color = Muted, fontSize = 12.sp)
-}
-@Composable fun CoachScreen(name: String, position: String, level: String, goal: String) {
-    Heading("Coach IA")
-    PanelCard { Text("TU RECOMENDACIÓN", color = Lime, fontWeight = FontWeight.Bold); Text("Hola $name. Como jugador de $position de nivel $level, enfócate hoy en técnica limpia, control del balón y recuperación.", color = Color.White); Spacer(Modifier.height(8.dp)); Text("Objetivo: $goal", color = Muted) }
-    PanelCard { Text("CONSEJO DEL DÍA", color = Lime, fontWeight = FontWeight.Bold); Text("Calienta antes de empezar, aumenta la dificultad poco a poco y duerme lo suficiente. Si aparece dolor, detente.", color = Color.White) }
-    Text("Nota: esta primera versión usa recomendaciones locales basadas en tu perfil; todavía no está conectada a un modelo de IA en internet.", color = Muted, fontSize = 12.sp)
-}
-@Composable fun ProfileScreen(name: String, setName: (String) -> Unit, position: String, setPosition: (String) -> Unit, level: String, setLevel: (String) -> Unit, goal: String, setGoal: (String) -> Unit, water: Int, setWater: (Int) -> Unit) {
-    Heading("Mi perfil")
-    PanelCard {
-        Text("Nombre", color = Lime); OutlinedTextField(name, setName, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Spacer(Modifier.height(8.dp)); Text("Posición", color = Lime); Choice(position, listOf("Portero","Defensa","Mediocampista","Delantero"), setPosition)
-        Text("Nivel", color = Lime); Choice(level, listOf("Principiante","Intermedio","Avanzado"), setLevel)
-        Text("Objetivo", color = Lime); Choice(goal, listOf("Mejorar rendimiento","Ganar técnica","Aumentar resistencia","Mejorar velocidad"), setGoal)
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardAlt)) {
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF2B3B20), CardAlt, CardBg))).padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("MISIÓN DEL DÍA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Spacer(Modifier.weight(1f)); Icon(Icons.Filled.Bolt, null, tint = Lime)
+            }
+            Spacer(Modifier.height(9.dp))
+            Text(if (done) "¡Trabajo completado!" else "Construye tu mejor versión", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text(if (done) "Sesión registrada. Ahora dale prioridad a la recuperación." else "Una sesión enfocada vale más que entrenar sin un plan.", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(15.dp))
+            Button(onClick = train, shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)) {
+                Text(if (done) "Ver mi plan" else "Empezar entrenamiento", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(7.dp)); Icon(Icons.Filled.ArrowForward, null, modifier = Modifier.size(16.dp))
+            }
+        }
     }
-    PanelCard { Text("Registro de agua", color = Lime, fontWeight = FontWeight.Bold); Text("$water vasos registrados", color = Color.White); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlinedButton(onClick = { setWater((water - 1).coerceAtLeast(0)) }) { Text("−") }; OutlinedButton(onClick = { setWater(water + 1) }) { Text("+ Añadir vaso") } } }
+    Spacer(Modifier.height(14.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Metric("SESIONES", sessions.toString(), "registradas", Icons.Filled.EmojiEvents, Modifier.weight(1f))
+        Metric("HIDRATACIÓN", water.toString(), "vasos anotados", Icons.Filled.WaterDrop, Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(18.dp))
+    Section("TU DÍA", "Herramientas para cuidarte dentro y fuera del campo")
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Quick("Nutrición", "Ideas de comidas", Icons.Filled.Restaurant, Blue, nutrition, Modifier.weight(1f))
+        Quick("Hábitos", "Agua y descanso", Icons.Filled.Favorite, Lime, habits, Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(16.dp))
+    Section("HIDRATACIÓN", "Lleva un registro sencillo")
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.WaterDrop, null, tint = Blue, modifier = Modifier.size(27.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Agua registrada", color = White, fontWeight = FontWeight.Bold)
+                Text("$water vasos anotados hoy", color = Muted, fontSize = 10.sp)
+            }
+            FilledTonalButton(onClick = addWater, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color(0xFF20384A), contentColor = Blue)) {
+                Icon(Icons.Filled.Add, null); Text("Añadir")
+            }
+        }
+    }
+    Panel {
+        Text("RECUERDA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(5.dp))
+        Text("Calienta, escucha a tu cuerpo y deja tiempo para recuperarte. La constancia se construye con buenos hábitos.", color = White, fontSize = 12.sp)
+    }
 }
-@Composable fun Choice(value: String, options: List<String>, change: (String) -> Unit) {
+
+@Composable
+private fun TrainingPage(position: String, level: String, done: Boolean, complete: () -> Unit) {
+    Eyebrow("PLAN PERSONALIZADO")
+    Text("Día de entrenamiento", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Sesión orientativa · $position · $level", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(15.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        InfoBox("DURACIÓN", "45–55 min", Modifier.weight(1f))
+        InfoBox("ENFOQUE", focus(position), Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(17.dp))
+    Section("TU SESIÓN", "Cinco bloques para trabajar con intención")
+    val drills = listOf(
+        Triple("01", "Activación y movilidad", "8 min · Trote suave y movilidad de tobillos, cadera y rodillas."),
+        Triple("02", "Dominio del balón", "10 min · Conducción con ambos pies y cambios de dirección."),
+        Triple("03", "Técnica específica", "12 min · " + drill(position)),
+        Triple("04", "Velocidad y coordinación", "8 min · 4–6 aceleraciones cortas, descansando bien."),
+        Triple("05", "Vuelta a la calma", "5 min · Caminar, respirar y movilidad suave.")
+    )
+    drills.forEach { d ->
+        Panel {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF29391D)), contentAlignment = Alignment.Center) {
+                    Text(d.first, color = Lime, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(d.second, color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Spacer(Modifier.height(4.dp)); Text(d.third, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            }
+        }
+    }
+    Panel {
+        Text("ANTES DE EMPEZAR", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Ten agua cerca, usa un espacio seguro y adapta las repeticiones a tu nivel. No entrenes con dolor.", color = White, fontSize = 11.sp)
+    }
+    Button(onClick = complete, enabled = !done, modifier = Modifier.fillMaxWidth().height(52.dp),
+        shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg,
+            disabledContainerColor = Color(0xFF29391D), disabledContentColor = Lime)) {
+        Icon(if (done) Icons.Filled.CheckCircle else Icons.Filled.Flag, null)
+        Spacer(Modifier.width(8.dp)); Text(if (done) "Sesión registrada" else "Marcar sesión completada", fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun ProgressPage(sessions: Int, water: Int, done: Boolean) {
+    Eyebrow("TU EVOLUCIÓN")
+    Text("Progreso", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Cada sesión cuenta. Sigue construyendo.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(16.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Metric("SESIONES TOTALES", sessions.toString(), "desde que empezaste", Icons.Filled.EmojiEvents, Modifier.weight(1f))
+        Metric("VASOS HOY", water.toString(), "registro actual", Icons.Filled.WaterDrop, Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(18.dp))
+    Section("ESTA SEMANA", "Vista de constancia")
+    Panel {
+        val days = listOf("L", "M", "X", "J", "V", "S", "D")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            days.forEachIndexed { i, day ->
+                val active = (i == 2 && done) || (i == 0 && sessions > 0)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(if (active) Color(0xFF29391D) else CardAlt), contentAlignment = Alignment.Center) {
+                        if (active) Icon(Icons.Filled.Check, null, tint = Lime) else Text("·", color = Muted)
+                    }
+                    Spacer(Modifier.height(5.dp)); Text(day, color = Muted, fontSize = 10.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp)); Text("Marca las sesiones al terminarlas para llevar un registro más fiel.", color = Muted, fontSize = 10.sp)
+    }
+    Section("TUS ÁREAS DE MEJORA", "Construye una base equilibrada")
+    listOf("Técnica" to "Control, pase y primer toque", "Físico" to "Velocidad, fuerza y resistencia", "Recuperación" to "Sueño, descanso e hidratación").forEachIndexed { i, pair ->
+        Panel {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("0" + (i + 1), color = Lime, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(12.dp))
+                Column { Text(pair.first, color = White, fontWeight = FontWeight.Bold); Text(pair.second, color = Muted, fontSize = 11.sp) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoachPage(name: String, position: String, level: String, goal: String) {
+    Eyebrow("ASISTENTE DE RENDIMIENTO")
+    Text("Coach personal", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Recomendaciones según tu perfil", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(16.dp))
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF29391D)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.AutoAwesome, null, tint = Lime)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column { Text("FUTBOL PRO COACH", color = White, fontWeight = FontWeight.Bold); Text("ANÁLISIS DE PERFIL", color = Lime, fontSize = 9.sp, letterSpacing = 1.sp) }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Hola, " + name.ifBlank { "jugador" } + ".", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(5.dp))
+        Text("Como $position de nivel $level, tu enfoque recomendado es " + focus(position).lowercase() + ". Tu objetivo actual es: $goal.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+    }
+    Spacer(Modifier.height(14.dp))
+    Section("TUS 3 CLAVES", "Consejos para tu siguiente sesión")
+    val tips = listOf(
+        "Calidad antes que cantidad" to "Haz cada repetición con buena técnica. Si pierdes el control, baja la velocidad.",
+        "Entrena con intención" to drill(position),
+        "Recupérate para mejorar" to "Respeta los días suaves, hidrátate y procura dormir lo suficiente."
+    )
+    tips.forEachIndexed { i, pair ->
+        Panel {
+            Row(verticalAlignment = Alignment.Top) {
+                Text("0" + (i + 1), color = Lime, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(pair.first, color = White, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp)); Text(pair.second, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            }
+        }
+    }
+    Panel {
+        Text("TRANSPARENCIA", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Esta versión usa reglas locales basadas en tu perfil. Todavía no es una IA generativa conectada a internet ni sustituye a un entrenador o profesional de salud.", color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun ProfilePage(
+    name: String, setName: (String) -> Unit, position: String, setPosition: (String) -> Unit,
+    level: String, setLevel: (String) -> Unit, goal: String, setGoal: (String) -> Unit,
+    water: Int, setWater: (Int) -> Unit, nutrition: () -> Unit, habits: () -> Unit
+) {
+    Eyebrow("CONFIGURACIÓN PERSONAL")
+    Text("Mi perfil", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Ajusta tus datos para orientar el plan.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(15.dp))
+    Panel {
+        FieldLabel("NOMBRE")
+        OutlinedTextField(name, setName, modifier = Modifier.fillMaxWidth(), singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = White, unfocusedTextColor = White,
+                focusedBorderColor = Lime, unfocusedBorderColor = Color(0xFF3B493F), cursorColor = Lime))
+        Spacer(Modifier.height(10.dp))
+        Choice("POSICIÓN", position, listOf("Portero", "Defensa", "Mediocampista", "Delantero"), setPosition)
+        Spacer(Modifier.height(9.dp))
+        Choice("NIVEL", level, listOf("Principiante", "Intermedio", "Avanzado"), setLevel)
+        Spacer(Modifier.height(9.dp))
+        Choice("OBJETIVO", goal, listOf("Mejorar rendimiento", "Ganar técnica", "Aumentar resistencia", "Mejorar velocidad"), setGoal)
+    }
+    Section("MÁS HERRAMIENTAS", "Tu preparación fuera del campo")
+    Quick("Nutrición deportiva", "Ideas de comidas y recuperación", Icons.Filled.Restaurant, Blue, nutrition, Modifier.fillMaxWidth())
+    Spacer(Modifier.height(8.dp))
+    Quick("Hábitos diarios", "Agua, descanso y constancia", Icons.Filled.Favorite, Lime, habits, Modifier.fillMaxWidth())
+    Spacer(Modifier.height(12.dp))
+    Panel {
+        Text("REGISTRO DE AGUA", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("$water vasos", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = { setWater((water - 1).coerceAtLeast(0)) }) { Icon(Icons.Filled.Remove, null) }
+            Spacer(Modifier.width(5.dp)); OutlinedButton(onClick = { setWater(water + 1) }) { Icon(Icons.Filled.Add, null) }
+        }
+    }
+}
+
+@Composable
+private fun NutritionPage(back: () -> Unit) {
+    BackHeader("NUTRICIÓN DEPORTIVA", back)
+    Text("Alimenta tu juego.", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Ideas sencillas para tener energía y recuperarte.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(15.dp))
+    val meals = listOf(
+        "DESAYUNO" to "Avena con leche o yogur, fruta y frutos secos.",
+        "COMIDA" to "Arroz, patata o pasta con pollo, huevo o legumbres y verduras.",
+        "ANTES DE ENTRENAR" to "Plátano, tostada o yogur, según lo que toleres.",
+        "DESPUÉS DE ENTRENAR" to "Una comida habitual con carbohidratos y proteína, más agua.",
+        "MERIENDA" to "Fruta, yogur, frutos secos o un sándwich."
+    )
+    meals.forEach { pair ->
+        Panel {
+            Text(pair.first, color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
+            Spacer(Modifier.height(5.dp)); Text(pair.second, color = White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        }
+    }
+    Panel {
+        Text("IMPORTANTE", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Son ideas generales, no una dieta clínica ni un plan para perder peso. Las necesidades dependen de la edad, crecimiento, salud y entrenamiento. Si eres menor, no hagas restricciones alimentarias; consulta necesidades especiales con un adulto responsable y un profesional.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+    }
+}
+
+@Composable
+private fun HabitsPage(back: () -> Unit) {
+    BackHeader("RUTINA DIARIA", back)
+    Text("Hábitos de campeón.", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Pequeñas acciones para cuidar tu rendimiento.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(15.dp))
+    val items = listOf(
+        "Preparar el agua" to "Ten una botella disponible y bebe regularmente.",
+        "Hacer calentamiento" to "Prepara el cuerpo antes de la parte intensa.",
+        "Comer suficiente" to "No te saltes comidas para intentar rendir más.",
+        "Dormir y descansar" to "Mantén una rutina de sueño y respeta la recuperación.",
+        "Escuchar al cuerpo" to "Detente si aparece dolor, mareo o malestar."
+    )
+    var checked by remember { mutableStateOf(setOf<Int>()) }
+    Panel {
+        Text(checked.size.toString() + " de " + items.size + " hábitos marcados", color = Lime, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        LinearProgressIndicator(progress = { checked.size.toFloat() / items.size.toFloat() },
+            modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape), color = Lime, trackColor = CardAlt)
+    }
+    items.forEachIndexed { i, item ->
+        Panel {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = i in checked, onCheckedChange = { yes ->
+                    checked = if (yes) checked + i else checked - i
+                }, colors = CheckboxDefaults.colors(checkedColor = Lime, checkmarkColor = Bg, uncheckedColor = Muted))
+                Spacer(Modifier.width(5.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(item.first, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(item.second, color = Muted, fontSize = 10.sp)
+                }
+            }
+        }
+    }
+    Text("Por ahora, la lista se reinicia al salir de esta pantalla.", color = Muted, fontSize = 10.sp)
+}
+
+@Composable
+private fun Choice(label: String, value: String, options: List<String>, change: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    FieldLabel(label)
     Box {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text(value, color = Color.White); Spacer(Modifier.weight(1f)); Icon(Icons.Filled.ArrowDropDown, null) }
-        DropdownMenu(expanded, { expanded = false }) { options.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { change(it); expanded = false }) } }
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+            Text(value, color = White); Spacer(Modifier.weight(1f)); Icon(Icons.Filled.ExpandMore, null, tint = Lime)
+        }
+        DropdownMenu(expanded, { expanded = false }) {
+            options.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { change(option); expanded = false }) }
+        }
     }
+}
+
+@Composable
+private fun Metric(label: String, value: String, note: String, icon: ImageVector, modifier: Modifier = Modifier) {
+    Card(modifier, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
+        Column(Modifier.padding(13.dp)) {
+            Icon(icon, null, tint = Lime, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.height(7.dp)); Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Text(note, color = Muted, fontSize = 9.sp)
+        }
+    }
+}
+
+@Composable
+private fun Quick(title: String, subtitle: String, icon: ImageVector, tint: Color, action: () -> Unit, modifier: Modifier = Modifier) {
+    Card(modifier.clickable(onClick = action), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
+        Column(Modifier.padding(14.dp)) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.height(10.dp)); Text(title, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(subtitle, color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun InfoBox(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(13.dp)).background(CardBg).padding(12.dp)) {
+        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = Lime, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun Panel(content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 9.dp), shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = CardBg)) {
+        Column(Modifier.padding(15.dp), content = content)
+    }
+}
+
+@Composable
+private fun Section(title: String, subtitle: String) {
+    Text(title, color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    Text(subtitle, color = Muted, fontSize = 10.sp)
+    Spacer(Modifier.height(10.dp))
+}
+
+@Composable
+private fun Eyebrow(text: String) {
+    Text(text, color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+    Spacer(Modifier.height(5.dp))
+}
+
+@Composable
+private fun FieldLabel(text: String) {
+    Text(text, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+    Spacer(Modifier.height(5.dp))
+}
+
+@Composable
+private fun BackHeader(title: String, back: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, null, tint = Lime) }
+        Text(title, color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+    }
+}
+
+private fun focus(position: String): String = when (position) {
+    "Portero" -> "Reflejos y desplazamiento"
+    "Defensa" -> "Anticipación y pase"
+    "Mediocampista" -> "Control y visión"
+    else -> "Definición y desmarque"
+}
+
+private fun drill(position: String): String = when (position) {
+    "Portero" -> "Desplazamientos laterales, posición básica y blocajes suaves con un compañero."
+    "Defensa" -> "Perfil corporal, pase seguro y cambios de dirección para defender espacios."
+    "Mediocampista" -> "Control orientado, pase a dos toques y escaneo antes de recibir."
+    else -> "Control orientado, conducción y finalización técnica sin forzar."
 }
