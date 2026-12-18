@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("futbol_pro", MODE_PRIVATE)
         setContent {
             FutbolPro(
+                prefs,
                 prefs.getString("name", "Jugador") ?: "Jugador",
                 prefs.getString("position", "Delantero") ?: "Delantero",
                 prefs.getString("level", "Intermedio") ?: "Intermedio",
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun FutbolPro(
+    prefs: android.content.SharedPreferences,
     initialName: String, initialPosition: String, initialLevel: String, initialGoal: String,
     initialWater: Int, initialSessions: Int,
     save: (String, String, String, String, Int, Int) -> Unit
@@ -82,7 +84,8 @@ private fun FutbolPro(
                     Triple("Entrenar", Icons.Filled.FitnessCenter, 1),
                     Triple("Progreso", Icons.Filled.TrendingUp, 2),
                     Triple("Coach", Icons.Filled.AutoAwesome, 3),
-                    Triple("Perfil", Icons.Filled.Person, 4)
+                    Triple("Perfil", Icons.Filled.Person, 4),
+                    Triple("Más", Icons.Filled.Explore, 5)
                 )
                 nav.forEach { item ->
                     NavigationBarItem(
@@ -114,9 +117,10 @@ private fun FutbolPro(
                         })
                         2 -> ProgressPage(sessions, water, doneToday)
                         3 -> CoachPage(name, position, level, goal)
-                        else -> ProfilePage(name, { name = it }, position, { position = it },
+                        4 -> ProfilePage(name, { name = it }, position, { position = it },
                             level, { level = it }, goal, { goal = it }, water, { water = it },
                             { extra = "nutrition" }, { extra = "habits" })
+                        else -> FeaturesHub(prefs)
                     }
                 }
             }
