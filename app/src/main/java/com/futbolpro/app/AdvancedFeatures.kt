@@ -152,6 +152,8 @@ private val PB=Color(0xFF080B09)
 }
 @Composable private fun MediaPanel(prefs:android.content.SharedPreferences) {
  val ctx=LocalContext.current
+ val scope=rememberCoroutineScope()
+ var uploadMessage by remember { mutableStateOf("") }
  val files=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("pro_media_uris",emptySet())?:emptySet())}}
  val pick=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
   uris.forEach{u->try{ctx.contentResolver.takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};if(!files.contains(u.toString()))files.add(u.toString())}
