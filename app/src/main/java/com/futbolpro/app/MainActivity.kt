@@ -102,7 +102,7 @@ private fun FutbolPro(
             }
         }) { padding ->
             if (page == 5 && extra.isEmpty()) {
-                Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 14.dp)) {
+                Box(Modifier.fillMaxSize().padding(padding)) {
                     FeaturesHub(prefs)
                 }
             } else {
