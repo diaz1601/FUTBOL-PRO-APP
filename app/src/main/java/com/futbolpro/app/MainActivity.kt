@@ -85,7 +85,8 @@ private fun FutbolPro(
                     Triple("Progreso", Icons.Filled.TrendingUp, 2),
                     Triple("Coach", Icons.Filled.AutoAwesome, 3),
                     Triple("Perfil", Icons.Filled.Person, 4),
-                    Triple("Más", Icons.Filled.Explore, 5)
+                    Triple("Más", Icons.Filled.Explore, 5),
+                    Triple("PRO", Icons.Filled.Tune, 6)
                 )
                 nav.forEach { item ->
                     NavigationBarItem(
@@ -102,9 +103,9 @@ private fun FutbolPro(
             }
         }) { padding ->
             if (page == 5 && extra.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(padding)) {
-                    FeaturesHub(prefs)
-                }
+                Box(Modifier.fillMaxSize().padding(padding)) { FeaturesHub(prefs) }
+            } else if (page == 6 && extra.isEmpty()) {
+                Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs) }
             } else {
                 Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp, vertical = 14.dp)) {
