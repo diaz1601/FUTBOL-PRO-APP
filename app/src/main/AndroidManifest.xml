@@ -5,7 +5,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:label="FUTBOL PRO 4.0"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
+        android:label="FUTBOL PRO"
         android:allowBackup="true"
         android:supportsRtl="true">
         <activity
