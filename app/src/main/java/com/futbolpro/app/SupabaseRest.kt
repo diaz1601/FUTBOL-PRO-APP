@@ -13,7 +13,7 @@ object SupabaseRest {
     private const val BASE_URL = "https://onywsxnxfwsuedmjajkm.supabase.co"
     private const val PUBLIC_KEY = "sb_publishable_lzebv0yZSVZePmczoip9NQ_-9mj1OHw"
 
-    private fun request(path: String, method: String, token: String? = null, body: String? = null, contentType: String = "application/json", extraHeaders: Map<String,String> = emptyMap()): String {
+    private fun request(path: String, method: String, token: String? = null, body: String? = null, contentType: String = "application/json", extraHeaders: Map<String,String> = emptyMap(), rawBody: ByteArray? = null): String {
         val conn = (URL(BASE_URL + path).openConnection() as HttpURLConnection)
         try {
             conn.requestMethod = method
@@ -23,9 +23,9 @@ object SupabaseRest {
             conn.setRequestProperty("Authorization", "Bearer " + (token ?: PUBLIC_KEY))
             conn.setRequestProperty("Content-Type", contentType)
             extraHeaders.forEach { (k,v) -> conn.setRequestProperty(k,v) }
-            if (body != null) {
+            if (body != null || rawBody != null) {
                 conn.doOutput = true
-                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                conn.outputStream.use { it.write(rawBody ?: body!!.toByteArray(Charsets.UTF_8)) }
             }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
@@ -89,12 +89,11 @@ object SupabaseRest {
         val path="$id/$name"
         val bytes=context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("No se pudo leer el vídeo.")
         require(bytes.size <= 100*1024*1024) { "El vídeo supera el límite de 100 MB." }
-        request("/storage/v1/object/football-videos/$path","POST",token,bytes.decodeToStringSafe(),"video/mp4",mapOf("x-upsert" to "false"))
+        request("/storage/v1/object/football-videos/$path","POST",token,contentType="video/mp4",extraHeaders=mapOf("x-upsert" to "false"),rawBody=bytes)
         request("/rest/v1/video_analyses","POST",token,
             JSONObject().put("user_id",id).put("storage_path",path).put("status","uploaded").toString(),
             "application/json",mapOf("Prefer" to "return=minimal"))
         "Vídeo subido. Quedó guardado para análisis."
     }
 
-    private fun ByteArray.decodeToStringSafe(): String = String(this, Charsets.ISO_8859_1)
 }
