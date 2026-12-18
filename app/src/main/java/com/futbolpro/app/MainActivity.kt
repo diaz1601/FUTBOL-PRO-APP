@@ -25,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val Bg = Color(0xFF080B09)
 private val CardBg = Color(0xFF121914)
@@ -124,7 +125,7 @@ private fun FutbolPro(
                                 doneToday = true
                             })
                             2 -> ProgressPage(sessions, water, doneToday)
-                            3 -> CoachPage(name, position, level, goal)
+                            3 -> CoachPage(name, position, level, goal, prefs)
                             4 -> ProfilePage(name, { name = it }, position, { position = it },
                                 level, { level = it }, goal, { goal = it }, water, { water = it },
                                 { extra = "nutrition" }, { extra = "habits" })
@@ -300,46 +301,98 @@ private fun ProgressPage(sessions: Int, water: Int, done: Boolean) {
 }
 
 @Composable
-private fun CoachPage(name: String, position: String, level: String, goal: String) {
-    Eyebrow("ASISTENTE DE RENDIMIENTO")
-    Text("Coach personal", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-    Text("Recomendaciones según tu perfil", color = Muted, fontSize = 12.sp)
-    Spacer(Modifier.height(16.dp))
+private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences) {
+    val scope = rememberCoroutineScope()
+    var question by remember { mutableStateOf("") }
+    var answer by remember { mutableStateOf("Soy tu entrenador virtual. Pregúntame sobre técnica, táctica, preparación física, recuperación o cómo organizar tu semana.") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val signedIn = !prefs.getString("sb_access_token_enc", null).isNullOrBlank()
+    Eyebrow("ENTRENADOR INTELIGENTE")
+    Text("Tu Coach IA", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Orientación adaptada a tu perfil futbolístico.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(14.dp))
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF29391D)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.AutoAwesome, null, tint = Lime)
+            Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF29391D)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.AutoAwesome, null, tint = Lime, modifier = Modifier.size(25.dp))
             }
             Spacer(Modifier.width(10.dp))
-            Column { Text("FUTBOL PRO COACH", color = White, fontWeight = FontWeight.Bold); Text("ANÁLISIS DE PERFIL", color = Lime, fontSize = 9.sp, letterSpacing = 1.sp) }
+            Column(Modifier.weight(1f)) {
+                Text("FUTBOL PRO COACH", color = White, fontWeight = FontWeight.Bold)
+                Text(if (signedIn) "CONEXIÓN DE CUENTA DISPONIBLE" else "INICIA SESIÓN PARA ACTIVAR LA IA", color = Lime, fontSize = 9.sp, letterSpacing = .7.sp)
+            }
+            Icon(Icons.Filled.SportsSoccer, null, tint = Lime)
         }
-        Spacer(Modifier.height(14.dp))
-        Text("Hola, " + name.ifBlank { "jugador" } + ".", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(5.dp))
-        Text("Como $position de nivel $level, tu enfoque recomendado es " + focus(position).lowercase() + ". Tu objetivo actual es: $goal.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+        Spacer(Modifier.height(12.dp))
+        Text("PERFIL DEL JUGADOR", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("$name · $position · $level", color = White, fontWeight = FontWeight.SemiBold)
+        Text("Objetivo: $goal", color = Muted, fontSize = 11.sp)
     }
-    Spacer(Modifier.height(14.dp))
-    Section("TUS 3 CLAVES", "Consejos para tu siguiente sesión")
-    val tips = listOf(
-        "Calidad antes que cantidad" to "Haz cada repetición con buena técnica. Si pierdes el control, baja la velocidad.",
-        "Entrena con intención" to drill(position),
-        "Recupérate para mejorar" to "Respeta los días suaves, hidrátate y procura dormir lo suficiente."
-    )
-    tips.forEachIndexed { i, pair ->
-        Panel {
-            Row(verticalAlignment = Alignment.Top) {
-                Text("0" + (i + 1), color = Lime, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(pair.first, color = White, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp)); Text(pair.second, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+    Panel {
+        Text("CONVERSACIÓN CON TU ENTRENADOR", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Spacer(Modifier.height(8.dp))
+        Text(answer, color = White, fontSize = 13.sp, lineHeight = 19.sp)
+        if (error.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(error, color = Orange, fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = question,
+            onValueChange = { question = it },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3,
+            label = { Text("¿Qué quieres trabajar hoy?") },
+            placeholder = { Text("Ej.: Soy mediocampista. Crea una sesión para mejorar mi visión de juego.") }
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            enabled = signedIn && !busy && question.isNotBlank(),
+            onClick = {
+                val prompt = question.trim()
+                scope.launch {
+                    busy = true
+                    error = ""
+                    answer = "Estoy preparando tu recomendación..."
+                    try {
+                        answer = SupabaseRest.askCoach(prefs, prompt)
+                        question = ""
+                    } catch (e: Exception) {
+                        error = e.message ?: "No se pudo conectar con el entrenador IA."
+                        answer = "No pude generar la respuesta. Revisa tu conexión y la configuración de IA."
+                    }
+                    busy = false
                 }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)
+        ) {
+            Icon(Icons.Filled.AutoAwesome, null)
+            Spacer(Modifier.width(7.dp))
+            Text(if (busy) "Pensando..." else "Consultar a mi Coach IA", fontWeight = FontWeight.Bold)
+        }
+        if (!signedIn) {
+            Text("Para activar el entrenador, entra en Más → PRO → Conexiones y crea tu cuenta o inicia sesión.", color = Orange, fontSize = 11.sp)
+        }
+    }
+    Section("PUEDES PREGUNTARLE", "Ideas para empezar")
+    listOf(
+        "Diseña una sesión para mi posición.",
+        "¿Cómo puedo mejorar mi primer toque?",
+        "Organiza mi semana entre fuerza, técnica y descanso.",
+        "Dame ejercicios para mejorar mi toma de decisiones."
+    ).forEach { suggestion ->
+        Panel {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(suggestion, color = White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                IconButton(onClick = { question = suggestion }) { Icon(Icons.Filled.ArrowForward, null, tint = Lime) }
             }
         }
     }
     Panel {
-        Text("TRANSPARENCIA", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Text("Esta versión usa reglas locales basadas en tu perfil. Todavía no es una IA generativa conectada a internet ni sustituye a un entrenador o profesional de salud.", color = Muted, fontSize = 11.sp)
+        Text("ENTRENAMIENTO RESPONSABLE", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("La IA ofrece orientación deportiva general. No diagnostica lesiones ni reemplaza a un entrenador cualificado o profesional sanitario.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
