@@ -99,7 +99,7 @@ object SupabaseRest {
     }
 
     suspend fun syncProfile(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
-        val token=prefs.getString("sb_access_token",null) ?: error("Primero inicia sesión.")
+        val token=readToken(prefs) ?: error("Primero inicia sesión.")
         val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
         val goals=JSONArray().put(prefs.getString("goal","Mejorar rendimiento") ?: "Mejorar rendimiento")
         val row=JSONObject().put("id",id)
@@ -117,7 +117,7 @@ object SupabaseRest {
     }
 
     suspend fun saveTraining(prefs: android.content.SharedPreferences, title: String, details: String): String = withContext(Dispatchers.IO) {
-        val token=prefs.getString("sb_access_token",null) ?: error("Inicia sesión para sincronizar entrenamientos.")
+        val token=readToken(prefs) ?: error("Inicia sesión para sincronizar entrenamientos.")
         val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
         val row=JSONObject().put("user_id",id).put("title",title).put("details",JSONObject().put("summary",details))
         request("/rest/v1/training_sessions","POST",token,row.toString(),"application/json",mapOf("Prefer" to "return=minimal"))
@@ -125,7 +125,7 @@ object SupabaseRest {
     }
 
     suspend fun askCoach(prefs: android.content.SharedPreferences, question: String): String = withContext(Dispatchers.IO) {
-        val token=prefs.getString("sb_access_token",null) ?: error("Inicia sesión para usar tu entrenador IA.")
+        val token=readToken(prefs) ?: error("Inicia sesión para usar tu entrenador IA.")
         require(question.isNotBlank()) { "Escribe una pregunta." }
         val player=JSONObject()
             .put("name",prefs.getString("name","Jugador"))
@@ -139,7 +139,7 @@ object SupabaseRest {
     }
 
     suspend fun uploadVideo(context: Context, uri: Uri, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
-        val token=prefs.getString("sb_access_token",null) ?: error("Inicia sesión para subir vídeos.")
+        val token=readToken(prefs) ?: error("Inicia sesión para subir vídeos.")
         val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
         val name="video_" + System.currentTimeMillis() + ".mp4"
         val path="$id/$name"
