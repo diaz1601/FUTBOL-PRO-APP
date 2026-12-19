@@ -22,6 +22,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -740,6 +742,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var restDuration by remember { mutableIntStateOf(savedRestDuration) }
     var restRunning by remember { mutableStateOf(false) }
     val restTone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
+    val restHaptics = LocalHapticFeedback.current
     DisposableEffect(Unit) {
         onDispose { restTone.release() }
     }
@@ -750,6 +753,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         } else if (restSecondsLeft == 0) {
             restRunning = false
             restTone.startTone(ToneGenerator.TONE_PROP_BEEP, 700)
+            restHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
     val blocks = listOf(
