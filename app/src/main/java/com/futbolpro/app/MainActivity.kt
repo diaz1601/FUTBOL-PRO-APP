@@ -548,6 +548,8 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
 @Composable
 private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> Unit, signOut: () -> Unit) {
     var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
+    var restSoundEnabled by remember { mutableStateOf(prefs.getBoolean("rest_sound_enabled", true)) }
+    var restVibrationEnabled by remember { mutableStateOf(prefs.getBoolean("rest_vibration_enabled", true)) }
     BackHeader("CONFIGURACIÓN", back)
     Text("Tu cuenta y tu aplicación.", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
     Spacer(Modifier.height(14.dp))
@@ -573,6 +575,31 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = !darkMode, onClick = { darkMode = false; prefs.edit().putBoolean("dark_mode", false).apply(); activePalette.value = lightPalette }, label = { Text("☀ Claro") })
             FilterChip(selected = darkMode, onClick = { darkMode = true; prefs.edit().putBoolean("dark_mode", true).apply(); activePalette.value = darkPalette }, label = { Text("☾ Oscuro") })
+        }
+    }
+    Panel {
+        Text("TEMPORIZADOR DE DESCANSO", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("Elige cómo quieres que te avise cuando termine el descanso.", color = Muted, fontSize = 11.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Aviso con sonido", color = White, fontWeight = FontWeight.SemiBold)
+                Text("Reproduce un pitido al terminar.", color = Muted, fontSize = 10.sp)
+            }
+            Switch(checked = restSoundEnabled, onCheckedChange = {
+                restSoundEnabled = it
+                prefs.edit().putBoolean("rest_sound_enabled", it).apply()
+            })
+        }
+        Divider(color = CardAlt)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Aviso con vibración", color = White, fontWeight = FontWeight.SemiBold)
+                Text("Usa la respuesta háptica del teléfono.", color = Muted, fontSize = 10.sp)
+            }
+            Switch(checked = restVibrationEnabled, onCheckedChange = {
+                restVibrationEnabled = it
+                prefs.edit().putBoolean("rest_vibration_enabled", it).apply()
+            })
         }
     }
     Button(onClick = signOut, modifier = Modifier.fillMaxWidth(),
@@ -752,8 +779,12 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             restSecondsLeft -= 1
         } else if (restSecondsLeft == 0) {
             restRunning = false
-            restTone.startTone(ToneGenerator.TONE_PROP_BEEP, 700)
-            restHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (prefs.getBoolean("rest_sound_enabled", true)) {
+                restTone.startTone(ToneGenerator.TONE_PROP_BEEP, 700)
+            }
+            if (prefs.getBoolean("rest_vibration_enabled", true)) {
+                restHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
         }
     }
     val blocks = listOf(
