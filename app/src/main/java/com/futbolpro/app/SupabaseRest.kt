@@ -179,33 +179,6 @@ object SupabaseRest {
         "Entrenamiento guardado en la nube."
     }
 
-    suspend fun askCoach(
-        prefs: android.content.SharedPreferences,
-        question: String,
-        history: List<Pair<String, String>> = emptyList()
-    ): String = withContext(Dispatchers.IO) {
-        val token = readToken(prefs) ?: error("Inicia sesión para usar tu entrenador IA.")
-        require(question.isNotBlank()) { "Escribe una pregunta." }
-        val player = JSONObject()
-            .put("name", prefs.getString("name", "Jugador"))
-            .put("position", prefs.getString("position", "Delantero"))
-            .put("level", prefs.getString("level", "Intermedio"))
-            .put("goal", prefs.getString("goal", "Mejorar rendimiento"))
-            .put("sessions", prefs.getInt("sessions", 0))
-            .put("onboarding", try { JSONObject(prefs.getString("onboarding_data", "{}") ?: "{}") } catch (_: Exception) { JSONObject() })
-        val historyJson = JSONArray()
-        history.takeLast(12).forEach { (role, content) ->
-            if ((role == "user" || role == "assistant") && content.isNotBlank()) {
-                historyJson.put(JSONObject().put("role", role).put("content", content.take(4000)))
-            }
-        }
-        val response = JSONObject(request("/functions/v1/futbol-coach", "POST", token,
-            JSONObject().put("message", question).put("player", player).put("history", historyJson).toString()))
-        val answer = response.optString("answer").trim()
-        if (answer.isNotBlank()) answer else error(response.optString("error", "La IA no devolvió una respuesta."))
-    }
-
-
     suspend fun createCoachInvite(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: error("Inicia sesión primero.")
         val result = request("/rest/v1/rpc/create_coach_invite", "POST", token, "{}")
@@ -293,26 +266,20 @@ object SupabaseRest {
     }
 
     suspend fun uploadVideo(context: Context, uri: Uri, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
-        val token=readToken(prefs) ?: error("Inicia sesión para subir vídeos.")
-        val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
-        val name="video_" + System.currentTimeMillis() + ".mp4"
-        val path="$id/$name"
-        val bytes=context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("No se pudo leer el vídeo.")
-        require(bytes.size <= 100*1024*1024) { "El vídeo supera el límite de 100 MB." }
+        val token = readToken(prefs) ?: error("Inicia sesión para subir vídeos.")
+        val id = prefs.getString("sb_user_id", null) ?: error("No se encontró el usuario.")
+        val name = "video_" + System.currentTimeMillis() + ".mp4"
+        val path = "$id/$name"
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: error("No se pudo leer el vídeo.")
+        require(bytes.size <= 100 * 1024 * 1024) { "El vídeo supera el límite de 100 MB." }
         val mime = context.contentResolver.getType(uri) ?: "video/mp4"
-        request("/storage/v1/object/football-videos/$path","POST",token,contentType=mime,extraHeaders=mapOf("x-upsert" to "false"),rawBody=bytes)
-        request("/rest/v1/video_analyses","POST",token,
-            JSONObject().put("user_id",id).put("storage_path",path).put("status","uploaded").toString(),
-            "application/json",mapOf("Prefer" to "return=minimal"))
-        val player = JSONObject()
-            .put("name", prefs.getString("name", "Jugador"))
-            .put("position", prefs.getString("position", "Delantero"))
-            .put("level", prefs.getString("level", "Intermedio"))
-            .put("goal", prefs.getString("goal", "Mejorar rendimiento"))
-            .put("onboarding", try { JSONObject(prefs.getString("onboarding_data", "{}") ?: "{}") } catch (_: Exception) { JSONObject() })
-        val result = JSONObject(request("/functions/v1/futbol-coach", "POST", token,
-            JSONObject().put("action", "analyze_video").put("storage_path", path).put("player", player).toString()))
-        result.optString("answer").ifBlank { result.optString("error", "El vídeo se guardó, pero no se recibió el análisis.") }
+        request("/storage/v1/object/football-videos/$path", "POST", token,
+            contentType = mime, extraHeaders = mapOf("x-upsert" to "false"), rawBody = bytes)
+        request("/rest/v1/video_analyses", "POST", token,
+            JSONObject().put("user_id", id).put("storage_path", path).put("status", "uploaded").toString(),
+            "application/json", mapOf("Prefer" to "return=minimal"))
+        "Vídeo guardado correctamente. Para evitar consumir créditos, el análisis automático con IA está pausado. Puedes conservar el vídeo en tu biblioteca."
     }
 
 }
