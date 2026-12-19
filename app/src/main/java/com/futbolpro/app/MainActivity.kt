@@ -904,6 +904,37 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         if (diaryDays.isEmpty()) {
             Text("Todavía no tienes sesiones guardadas. Escribe tu primera nota y pulsa Guardar mi diario.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
         } else {
+            val effortValues = diaryDays.map { prefs.getFloat("session_effort_$it", 5f) }
+            val averageEffort = effortValues.average().toFloat()
+            val effortAdvice = when {
+                averageEffort >= 8f -> "Tu esfuerzo reciente ha sido alto. Prioriza recuperación, sueño y una sesión suave antes de volver a exigir mucho al cuerpo."
+                averageEffort >= 6f -> "Has tenido un esfuerzo moderado-alto. Alterna sesiones exigentes con días suaves y escucha cómo te sientes."
+                else -> "Tu esfuerzo registrado ha sido suave o moderado. Aumenta la carga poco a poco, sin entrenar con dolor ni buscar agotarte."
+            }
+            Surface(color = CardAlt, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                Column(Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("PROMEDIO DE ESFUERZO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(String.format(Locale.US, "%.1f / 10", averageEffort), color = Lime, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Text("${diaryDays.size} registros", color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(7.dp))
+                    diaryDays.forEach { date ->
+                        val effort = prefs.getFloat("session_effort_$date", 5f)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(date.takeLast(5), color = Muted, fontSize = 9.sp, modifier = Modifier.width(42.dp))
+                            LinearProgressIndicator(progress = { effort / 10f }, modifier = Modifier.weight(1f).height(6.dp).clip(CircleShape),
+                                color = if (effort >= 8f) Orange else Lime, trackColor = Bg)
+                            Text("${effort.toInt()}/10", color = White, fontSize = 9.sp, modifier = Modifier.width(35.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        Spacer(Modifier.height(5.dp))
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Text(effortAdvice, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+            }
             diaryDays.forEach { date ->
                 Surface(color = CardAlt, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
                     Column(Modifier.padding(11.dp)) {
