@@ -848,3 +848,6 @@ private fun drill(position: String): String = when (position) {
     "Mediocampista" -> "Control orientado, pase a dos toques y escaneo antes de recibir."
     else -> "Control orientado, conducción y finalización técnica sin forzar."
 }
+
+
+private fun todayKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
