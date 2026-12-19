@@ -90,8 +90,7 @@ private fun FutbolPro(
             Scaffold(containerColor = Bg, topBar = {
                 Row(Modifier.fillMaxWidth().background(Bg).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    BrandHeader()
-                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.weight(1f)) { BrandHeader() }
                     Box {
                         IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime) }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, modifier = Modifier.background(CardBg)) {
@@ -152,6 +151,113 @@ private fun FutbolPro(
                     confirmButton = { TextButton(onClick = { jokeOpen = false }) { Text("Jajaja", color = Lime) } })
             }
         }
+    }
+}
+
+@Composable
+private fun PitchArtwork() {
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF17251B))) {
+        Box(Modifier.fillMaxWidth().height(154.dp).background(
+            Brush.linearGradient(listOf(Color(0xFF27442A), Color(0xFF101B14))))) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                drawRoundRect(color = Color.White.copy(alpha = .48f), topLeft = androidx.compose.ui.geometry.Offset(size.width * .43f, 12.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(size.width * .53f, size.height - 24.dp.toPx()), style = stroke)
+                drawLine(Color.White.copy(alpha = .48f), androidx.compose.ui.geometry.Offset(size.width * .69f, 12.dp.toPx()),
+                    androidx.compose.ui.geometry.Offset(size.width * .69f, size.height - 12.dp.toPx()), 2.dp.toPx())
+                drawCircle(Color.White.copy(alpha = .48f), size.minDimension * .13f, androidx.compose.ui.geometry.Offset(size.width * .69f, size.height / 2), style = stroke)
+                drawCircle(Lime, 13.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * .75f, size.height * .55f))
+                drawCircle(Color.White, 8.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * .57f, size.height * .28f))
+                drawCircle(Orange, 7.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * .86f, size.height * .73f))
+            }
+            Column(Modifier.align(Alignment.CenterStart).padding(18.dp)) {
+                Text("ENTRENA CON INTENCIÓN", color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Spacer(Modifier.height(6.dp))
+                Text("Cada toque te acerca\na tu mejor versión.", color = White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 23.sp)
+                Text("TÉCNICA · VISIÓN · POTENCIA", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var register by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf(prefs.getString("sb_email", "") ?: "") }
+    var password by remember { mutableStateOf("") }
+    var playerName by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(28.dp))
+        PitchArtwork()
+        Spacer(Modifier.height(24.dp))
+        Text("FUTBOL PRO", color = White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+        Text(if (register) "CREA TU CUENTA DE JUGADOR" else "TU SIGUIENTE NIVEL COMIENZA AQUÍ",
+            color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(18.dp))
+        if (register) OutlinedTextField(value = playerName, onValueChange = { playerName = it },
+            modifier = Modifier.fillMaxWidth(), label = { Text("Nombre del jugador") }, singleLine = true)
+        OutlinedTextField(value = email, onValueChange = { email = it }, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Correo electrónico") }, singleLine = true)
+        OutlinedTextField(value = password, onValueChange = { password = it }, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Contraseña (mínimo 8 caracteres)") }, singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+        Spacer(Modifier.height(14.dp))
+        Button(onClick = {
+            scope.launch {
+                busy = true; message = ""; error = false
+                try {
+                    val result = SupabaseRest.authenticate(email, password, register, prefs)
+                    message = result
+                    if (register) {
+                        if (playerName.isNotBlank()) prefs.edit().putString("name", playerName).apply()
+                        if (!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) onSignedIn()
+                    } else onSignedIn()
+                } catch (e: Exception) { message = e.message ?: "No se pudo completar la operación."; error = true }
+                busy = false
+            }
+        }, enabled = !busy && email.contains("@") && password.length >= 8 && (!register || playerName.isNotBlank()),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg),
+            shape = RoundedCornerShape(14.dp)) {
+            Text(if (busy) "Un momento..." else if (register) "Crear mi cuenta" else "Iniciar sesión",
+                fontWeight = FontWeight.Bold)
+        }
+        TextButton(onClick = { register = !register; message = ""; error = false }) {
+            Text(if (register) "Ya tengo cuenta · Iniciar sesión" else "Soy nuevo · Crear una cuenta",
+                color = Lime)
+        }
+        if (message.isNotBlank()) {
+            Panel { Text(message, color = if (error) Orange else Lime, fontSize = 12.sp) }
+        }
+        Text("Al registrarte recibirás un correo para confirmar tu dirección. Después vuelve aquí e inicia sesión.",
+            color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+    }
+}
+
+@Composable
+private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> Unit, signOut: () -> Unit) {
+    BackHeader("CONFIGURACIÓN", back)
+    Text("Tu cuenta y tu aplicación.", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+    Spacer(Modifier.height(14.dp))
+    Panel {
+        Text("CUENTA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(prefs.getString("sb_email", "Correo no disponible") ?: "Correo no disponible",
+            color = White, fontWeight = FontWeight.SemiBold)
+        Text("Sesión protegida en este dispositivo.", color = Muted, fontSize = 10.sp)
+    }
+    Panel {
+        Text("PREFERENCIAS", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("Tema oscuro premium activo", color = White, fontWeight = FontWeight.SemiBold)
+        Text("FUTBOL PRO usa una interfaz oscura con acentos verdes para facilitar la lectura.", color = Muted, fontSize = 11.sp)
+    }
+    Button(onClick = signOut, modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38231F), contentColor = Orange)) {
+        Icon(Icons.Filled.Logout, null); Spacer(Modifier.width(8.dp)); Text("Cerrar sesión")
     }
 }
 
