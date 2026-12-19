@@ -256,6 +256,7 @@ private fun drillTips(category: String): String = when (category) {
     else -> "CLAVES: posición preparada · movimientos equilibrados · prioriza técnica y seguridad."
 }
 
+@Composable
 private fun HubPanel(content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = HubCard), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(13.dp), content = content)
