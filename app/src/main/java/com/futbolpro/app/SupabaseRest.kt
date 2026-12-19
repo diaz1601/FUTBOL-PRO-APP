@@ -127,6 +127,9 @@ object SupabaseRest {
                 .putString("level", savedOnboarding.optString("skill_level", prefs.getString("level", "Intermedio")))
                 .putString("goal", savedOnboarding.optString("primary_goal", prefs.getString("goal", "Mejorar rendimiento")))
                 .putString("age_group", savedOnboarding.optString("age_group", ""))
+                .putString("team_status", savedOnboarding.optString("team_status", "No, entreno por mi cuenta"))
+                .putString("training_environment", savedOnboarding.optString("training_environment", "En casa"))
+                .putString("preferred_foot", savedOnboarding.optString("preferred_foot", "Derecho"))
                 .apply()
         }
         if (signUp) "Cuenta creada y sesión iniciada." else "Sesión iniciada correctamente."
