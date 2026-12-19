@@ -44,6 +44,8 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
     var days by remember { mutableStateOf("4 días") }
     var duration by remember { mutableStateOf("45–60 minutos") }
     var location by remember { mutableStateOf("Campo de fútbol") }
+    var teamStatus by remember { mutableStateOf("No, entreno por mi cuenta") }
+    var trainingEnvironment by remember { mutableStateOf("En casa") }
     var equipment by remember { mutableStateOf(setOf("Balón", "Conos")) }
     var style by remember { mutableStateOf("Equilibrado") }
     var busy by remember { mutableStateOf(false) }
@@ -105,7 +107,9 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                 2 -> {
                     OnboardChoice("¿Cuántos días puedes entrenar por semana?", days, listOf("1 día", "2 días", "3 días", "4 días", "5 días", "6 días", "7 días")) { days = it }
                     OnboardChoice("¿Cuánto tiempo tienes por sesión?", duration, listOf("15–20 minutos", "30 minutos", "45–60 minutos", "60–90 minutos", "Más de 90 minutos")) { duration = it }
-                    OnboardChoice("¿Dónde entrenas normalmente?", location, listOf("Campo de fútbol", "Gimnasio", "Casa", "Parque / espacio abierto", "Un poco de todo")) { location = it }
+                    OnboardChoice("¿Actualmente perteneces a un equipo?", teamStatus, listOf("Sí, estoy en un equipo", "No, entreno por mi cuenta", "Estoy en una academia o escuela", "Juego con amigos")) { teamStatus = it }
+                    OnboardChoice("¿Dónde entrenas o qué instalaciones tienes?", trainingEnvironment, listOf("Solo en casa", "En gimnasio", "En campo con mi equipo", "En parque o espacio abierto", "Casa y gimnasio", "Campo y gimnasio", "En varios lugares")) { trainingEnvironment = it }
+                    OnboardChoice("¿Dónde entrenas principalmente?", location, listOf("Campo de fútbol", "Gimnasio", "Casa", "Parque / espacio abierto", "Un poco de todo")) { location = it }
                     OnboardInfo("Selecciona el material que tienes disponible:")
                     equipmentOptions.forEach { item ->
                         Row(
@@ -166,6 +170,8 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                                         .put("training_days_per_week", days)
                                         .put("session_duration", duration)
                                         .put("training_location", location)
+                                        .put("team_status", teamStatus)
+                                        .put("training_environment", trainingEnvironment)
                                         .put("equipment", JSONArray(equipment.toList()))
                                         .put("coach_style", style)
                                     prefs.edit()
@@ -178,6 +184,8 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                                         .putString("level", level)
                                         .putString("goal", goal)
                                         .putString("age_group", ageGroup)
+                                        .putString("team_status", teamStatus)
+                                        .putString("training_environment", trainingEnvironment)
                                         .putString("onboarding_data", data.toString())
                                         .apply()
                                     SupabaseRest.saveOnboarding(prefs, data)
