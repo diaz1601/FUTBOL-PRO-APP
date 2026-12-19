@@ -103,7 +103,7 @@ fun AssignedRoutinesPage(prefs: android.content.SharedPreferences) {
                 Column(Modifier.padding(15.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(color = Color(0xFF13A879).copy(alpha = .12f), shape = RoundedCornerShape(11.dp)) {
-                            Icon(Icons.Filled.SportsSoccer, null, tint = Color(0xFF13A879), modifier = Modifier.padding(10.dp).size(20.dp))
+                            Icon(Icons.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.padding(10.dp).size(20.dp))
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
