@@ -108,6 +108,10 @@ private fun FutbolPro(
                 goal = prefs.getString("goal", "Mejorar rendimiento") ?: "Mejorar rendimiento"
                 onboardingComplete = true
             }
+        } else if (prefs.getString("user_role", "player") == "coach") {
+            CoachDashboard(prefs) {
+                scope.launch { SupabaseRest.signOut(prefs); signedIn = false }
+            }
         } else {
             Scaffold(containerColor = Bg, topBar = {
                 Row(Modifier.fillMaxWidth().background(Bg).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
