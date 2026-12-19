@@ -30,6 +30,10 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
     val scope = rememberCoroutineScope()
     var step by remember { mutableIntStateOf(0) }
     var playerName by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
+    var userRole by remember { mutableStateOf(prefs.getString("user_role", "player") ?: "player") }
+    var coachExperience by remember { mutableStateOf("1–3 años") }
+    var teamName by remember { mutableStateOf("Mi equipo") }
+    var coachingCategory by remember { mutableStateOf("Fútbol base") }
     var ageGroup by remember { mutableStateOf(prefs.getString("age_group", "18–24 años") ?: "18–24 años") }
     var position by remember { mutableStateOf(prefs.getString("position", "Delantero") ?: "Delantero") }
     var foot by remember { mutableStateOf(prefs.getString("preferred_foot", "Derecho") ?: "Derecho") }
@@ -65,24 +69,33 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Text("PASO ${step + 1} DE 4", color = OnboardMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Text(
-                listOf("Tu perfil de jugador", "Tus objetivos", "Tu disponibilidad", "Cómo quieres entrenar")[step],
+                listOf("Tu perfil", "Tus objetivos", "Tu disponibilidad", "Tu FUTBOL PRO")[step],
                 color = OnboardWhite, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold
             )
             Text(
-                listOf("Cuéntanos quién eres dentro del campo.", "Elegiremos un plan que tenga sentido para ti.", "Adaptaremos las sesiones a tu semana y recursos.", "Últimos detalles para personalizar FUTBOL PRO.")[step],
+                listOf("Primero elegiremos tu espacio de trabajo.", "Personalizaremos las herramientas para tu función.", "Ajustaremos tu semana y tus recursos.", "Últimos detalles para configurar tu cuenta.")[step],
                 color = OnboardMuted, fontSize = 12.sp
             )
             Spacer(Modifier.height(18.dp))
             when (step) {
                 0 -> {
-                    OnboardField("¿Cómo te llamas?") {
+                    OnboardChoice("¿Cómo vas a usar FUTBOL PRO?", if (userRole == "coach") "Entrenador" else "Jugador", listOf("Jugador", "Entrenador")) { userRole = if (it == "Entrenador") "coach" else "player" }
+                    OnboardField(if (userRole == "coach") "¿Cómo te llamas, entrenador?" else "¿Cómo te llamas?") {
                         OutlinedTextField(playerName, { playerName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Tu nombre") })
                     }
+                    if (userRole == "coach") {
+                        OnboardChoice("¿Cuánto tiempo llevas entrenando?", coachExperience, listOf("Estoy empezando", "Menos de 1 año", "1–3 años", "4–7 años", "Más de 7 años")) { coachExperience = it }
+                        OnboardChoice("¿A qué categoría entrenas?", coachingCategory, listOf("Fútbol base", "Juvenil", "Amateur", "Semiprofesional", "Profesional", "Entrenamiento personal", "Varias categorías")) { coachingCategory = it }
+                        OnboardField("¿Cómo se llama tu equipo o academia?") {
+                            OutlinedTextField(teamName, { teamName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        }
+                    } else {
                     OnboardChoice("¿En qué grupo de edad estás?", ageGroup, listOf("Menos de 13 años", "13–15 años", "16–17 años", "18–24 años", "25–34 años", "35 años o más", "Prefiero no decirlo")) { ageGroup = it }
                     OnboardChoice("¿Cuál es tu posición principal?", position, positions) { position = it }
                     OnboardChoice("¿Con qué pie juegas mejor?", foot, listOf("Derecho", "Izquierdo", "Ambos")) { foot = it }
                     OnboardChoice("¿Qué nivel tienes actualmente?", level, listOf("Principiante", "Intermedio", "Avanzado", "Competitivo")) { level = it }
                     OnboardChoice("¿Cuánto tiempo llevas jugando?", experience, listOf("Estoy empezando", "Menos de 1 año", "1–3 años", "4–7 años", "Más de 7 años")) { experience = it }
+                    }
                 }
                 1 -> {
                     OnboardChoice("¿Cuál es tu objetivo principal?", goal, goals) { goal = it }
@@ -139,6 +152,10 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                                 try {
                                     val data = JSONObject()
                                         .put("player_name", playerName.trim())
+                                        .put("user_role", userRole)
+                                        .put("coach_experience", coachExperience)
+                                        .put("team_name", teamName.trim())
+                                        .put("coaching_category", coachingCategory)
                                         .put("age_group", ageGroup)
                                         .put("position", position)
                                         .put("preferred_foot", foot)
@@ -153,6 +170,7 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                                         .put("coach_style", style)
                                     prefs.edit()
                                         .putString("name", playerName.trim())
+                                        .putString("user_role", userRole)
                                         .putString("position", position)
                                         .putString("preferred_foot", foot)
                                         .putString("level", level)
