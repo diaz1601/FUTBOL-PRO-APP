@@ -705,6 +705,96 @@ private fun BrandHeader() {
 }
 
 @Composable
+@Composable
+private fun PremiumTrainingArtwork() {
+    Box(Modifier.fillMaxWidth().height(276.dp).clip(RoundedCornerShape(25.dp))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val center = androidx.compose.ui.geometry.Offset(w * .72f, h * .22f)
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF06101F), Color(0xFF123D32), Color(0xFF071A1B))))
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF40E6A0).copy(alpha=.34f), Color.Transparent), center, h*.8f), h*.8f, center)
+            // Gradas y focos del estadio.
+            for (row in 0..4) {
+                val y = h * (.12f + row*.055f)
+                drawLine(Color(0xFF9DEBCB).copy(alpha=.10f), androidx.compose.ui.geometry.Offset(0f,y), androidx.compose.ui.geometry.Offset(w,y), 1.dp.toPx())
+                for (i in 0..17) drawCircle(Color(0xFFD8FFF0).copy(alpha=.22f + (i%3)*.06f), (1.1f + row*.25f).dp.toPx(), androidx.compose.ui.geometry.Offset(w*(i/17f), y-5.dp.toPx()))
+            }
+            // Cancha en perspectiva.
+            val pitch = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w*.10f,h*.61f); lineTo(w*.98f,h*.43f); lineTo(w*1.08f,h*1.08f); lineTo(w*.02f,h*1.08f); close()
+            }
+            drawPath(pitch, Brush.linearGradient(listOf(Color(0xFF1B8058),Color(0xFF0A392C))))
+            for(i in 0..5) drawLine(Color.White.copy(alpha=.09f), androidx.compose.ui.geometry.Offset(w*(.12f-i*.025f),h*(.68f+i*.07f)), androidx.compose.ui.geometry.Offset(w*1.03f,h*(.52f+i*.07f)), 1.dp.toPx())
+            drawOval(Color.White.copy(alpha=.14f), androidx.compose.ui.geometry.Offset(w*.55f,h*.58f), androidx.compose.ui.geometry.Size(w*.35f,h*.30f), style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            // Futbolista protagonista, silueta original con camiseta verde.
+            val px=w*.73f
+            drawOval(Color.Black.copy(alpha=.34f), androidx.compose.ui.geometry.Offset(px-42.dp.toPx(),h*.91f), androidx.compose.ui.geometry.Size(92.dp.toPx(),13.dp.toPx()))
+            drawCircle(Color(0xFFB77C5B), 19.dp.toPx(), androidx.compose.ui.geometry.Offset(px,h*.29f))
+            drawArc(Color(0xFF171B20),180f,180f,false,androidx.compose.ui.geometry.Offset(px-20.dp.toPx(),h*.245f),androidx.compose.ui.geometry.Size(40.dp.toPx(),26.dp.toPx()))
+            val torso=androidx.compose.ui.graphics.Path().apply {
+                moveTo(px-31.dp.toPx(),h*.37f); lineTo(px-48.dp.toPx(),h*.43f); lineTo(px-39.dp.toPx(),h*.67f)
+                lineTo(px-23.dp.toPx(),h*.70f); lineTo(px+24.dp.toPx(),h*.70f); lineTo(px+41.dp.toPx(),h*.66f)
+                lineTo(px+48.dp.toPx(),h*.43f); lineTo(px+30.dp.toPx(),h*.37f); close()
+            }
+            drawPath(torso,Brush.linearGradient(listOf(Color(0xFF27D88B),Color(0xFF087B51),Color(0xFF063D35))))
+            drawPath(torso,Color(0xFF9BFFD4).copy(alpha=.5f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+            drawLine(Color(0xFFB77C5B),androidx.compose.ui.geometry.Offset(px-42.dp.toPx(),h*.44f),androidx.compose.ui.geometry.Offset(px-51.dp.toPx(),h*.68f),11.dp.toPx())
+            drawLine(Color(0xFFB77C5B),androidx.compose.ui.geometry.Offset(px+42.dp.toPx(),h*.44f),androidx.compose.ui.geometry.Offset(px+51.dp.toPx(),h*.68f),11.dp.toPx())
+            drawLine(Color(0xFFD5FFE8),androidx.compose.ui.geometry.Offset(px-12.dp.toPx(),h*.43f),androidx.compose.ui.geometry.Offset(px-12.dp.toPx(),h*.66f),2.dp.toPx())
+            drawLine(Color(0xFFD5FFE8),androidx.compose.ui.geometry.Offset(px+12.dp.toPx(),h*.43f),androidx.compose.ui.geometry.Offset(px+12.dp.toPx(),h*.66f),2.dp.toPx())
+            drawRoundRect(Color(0xFF101B25),androidx.compose.ui.geometry.Offset(px-24.dp.toPx(),h*.69f),androidx.compose.ui.geometry.Size(48.dp.toPx(),48.dp.toPx()),androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()))
+            drawLine(Color(0xFFB77C5B),androidx.compose.ui.geometry.Offset(px-13.dp.toPx(),h*.86f),androidx.compose.ui.geometry.Offset(px-18.dp.toPx(),h*.99f),12.dp.toPx())
+            drawLine(Color(0xFFB77C5B),androidx.compose.ui.geometry.Offset(px+13.dp.toPx(),h*.86f),androidx.compose.ui.geometry.Offset(px+20.dp.toPx(),h*.99f),12.dp.toPx())
+            // Balón y destellos.
+            drawCircle(Color.Black.copy(alpha=.28f),h*.055f,androidx.compose.ui.geometry.Offset(w*.42f,h*.83f))
+            drawCircle(Brush.radialGradient(listOf(Color.White,Color(0xFFBFCFC8)),androidx.compose.ui.geometry.Offset(w*.40f,h*.80f),h*.09f),h*.05f,androidx.compose.ui.geometry.Offset(w*.40f,h*.80f))
+            for(i in 0..3) drawCircle(Color(0xFF8CFFC5).copy(alpha=.55f),2.dp.toPx(),androidx.compose.ui.geometry.Offset(w*(.12f+i*.08f),h*(.47f-i*.035f)))
+        }
+    }
+}
+
+@Composable
+private fun DrillArtwork(index: Int, completed: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(
+        if (completed) listOf(Color(0xFF124B38),Color(0xFF0B2927)) else listOf(Color(0xFF12382D),Color(0xFF101D2B))
+    ))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w=size.width; val h=size.height
+            drawCircle(Color(0xFF42DDA0).copy(alpha=.12f),h*.55f,androidx.compose.ui.geometry.Offset(w*.78f,h*.25f))
+            // Líneas de cancha en miniatura.
+            drawLine(Color.White.copy(alpha=.24f),androidx.compose.ui.geometry.Offset(w*.08f,h*.78f),androidx.compose.ui.geometry.Offset(w*.92f,h*.78f),1.dp.toPx())
+            drawLine(Color.White.copy(alpha=.18f),androidx.compose.ui.geometry.Offset(w*.12f,h*.18f),androidx.compose.ui.geometry.Offset(w*.12f,h*.88f),1.dp.toPx())
+            when(index) {
+                0 -> { // Activación
+                    for(i in 0..2) drawLine(Color(0xFF9BFFD4),androidx.compose.ui.geometry.Offset(w*(.25f+i*.16f),h*.25f),androidx.compose.ui.geometry.Offset(w*(.18f+i*.16f),h*.65f),2.dp.toPx())
+                    drawCircle(Color(0xFFFFD76B),h*.09f,androidx.compose.ui.geometry.Offset(w*.72f,h*.56f))
+                }
+                1 -> { // Balón
+                    drawCircle(Color(0xFFEAF4F0),h*.22f,androidx.compose.ui.geometry.Offset(w*.53f,h*.48f))
+                    drawCircle(Color(0xFF14241E),h*.075f,androidx.compose.ui.geometry.Offset(w*.53f,h*.48f))
+                    drawLine(Color(0xFF14241E),androidx.compose.ui.geometry.Offset(w*.36f,h*.39f),androidx.compose.ui.geometry.Offset(w*.70f,h*.57f),1.4.dp.toPx())
+                }
+                2 -> { // Precisión
+                    for(i in 1..3) drawCircle(Color(0xFFFFD76B).copy(alpha=1f-i*.18f),h*(.27f-i*.055f),androidx.compose.ui.geometry.Offset(w*.52f,h*.46f),style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                    drawCircle(Color.White,h*.045f,androidx.compose.ui.geometry.Offset(w*.52f,h*.46f))
+                }
+                3 -> { // Velocidad
+                    for(i in 0..3) drawLine(Color(0xFF75D7FF).copy(alpha=.75f-i*.12f),androidx.compose.ui.geometry.Offset(w*.18f,h*(.28f+i*.12f)),androidx.compose.ui.geometry.Offset(w*.52f,h*(.28f+i*.12f)),2.dp.toPx())
+                    drawCircle(Color(0xFF75D7FF),h*.13f,androidx.compose.ui.geometry.Offset(w*.72f,h*.46f))
+                }
+                else -> { // Recuperación
+                    drawCircle(Color(0xFF8CFFC5),h*.20f,androidx.compose.ui.geometry.Offset(w*.52f,h*.48f),style=androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                    drawLine(Color(0xFF8CFFC5),androidx.compose.ui.geometry.Offset(w*.52f,h*.28f),androidx.compose.ui.geometry.Offset(w*.52f,h*.68f),2.dp.toPx())
+                    drawLine(Color(0xFF8CFFC5),androidx.compose.ui.geometry.Offset(w*.32f,h*.48f),androidx.compose.ui.geometry.Offset(w*.72f,h*.48f),2.dp.toPx())
+                }
+            }
+        }
+        Text(if (completed) "✓" else "%02d".format(index+1), color=Color.White, fontSize=10.sp, fontWeight=FontWeight.ExtraBold,
+            modifier=Modifier.align(Alignment.TopStart).padding(6.dp).background(Color.Black.copy(alpha=.35f),RoundedCornerShape(5.dp)).padding(horizontal=5.dp,vertical=2.dp))
+    }
+}
+
 private fun HomePage(name: String, position: String, level: String, water: Int, sessions: Int,
     done: Boolean, train: () -> Unit, addWater: () -> Unit, nutrition: () -> Unit, habits: () -> Unit,
     progress: () -> Unit, coach: () -> Unit, profile: () -> Unit, library: () -> Unit, pro: () -> Unit) {
@@ -724,7 +814,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     Spacer(Modifier.height(15.dp))
     Card(shape = RoundedCornerShape(25.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF071C19))) {
         Box {
-            PitchArtwork()
+            PremiumTrainingArtwork()
             Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6071717)))).padding(17.dp)) {
                 Surface(color = Color(0x3335D39A), shape = RoundedCornerShape(30.dp)) {
                     Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1015,12 +1105,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     blocks.forEachIndexed { index, block ->
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.size(54.dp).clip(RoundedCornerShape(15.dp))
-                        .background(if (checked[index]) Lime.copy(alpha = .18f) else Color(0xFF102A25))) {
-                    Text(listOf("⚡", "⚽", "🎯", "🏃", "🧘")[index], fontSize = 20.sp)
-                    Text("%02d".format(index + 1), color = Lime, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp)
-                }
+                DrillArtwork(index = index, completed = checked[index], modifier = Modifier.size(width = 86.dp, height = 72.dp))
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text(block.first, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
