@@ -602,95 +602,109 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     progress: () -> Unit, coach: () -> Unit, profile: () -> Unit, library: () -> Unit, pro: () -> Unit) {
     Eyebrow("TU CENTRO DE RENDIMIENTO")
     Row(verticalAlignment = Alignment.CenterVertically) {
-        FutbolAvatar(66.dp)
-        Spacer(Modifier.width(12.dp))
+        FutbolAvatar(62.dp)
+        Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
             Text("¡Hola, " + name.ifBlank { "Jugador" } + "!", color = White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-            Text("$position  ·  Nivel $level", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text("Hoy es un buen día para mejorar.", color = Muted, fontSize = 10.sp)
+            Text("$position  ·  Nivel $level", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("¿Listo para dar el siguiente paso?", color = Muted, fontSize = 10.sp)
         }
         Surface(color = CardAlt, shape = CircleShape) {
-            Icon(Icons.Filled.EmojiEvents, null, tint = Orange, modifier = Modifier.padding(11.dp).size(21.dp))
+            Icon(Icons.Filled.EmojiEvents, null, tint = Orange, modifier = Modifier.padding(10.dp).size(21.dp))
         }
     }
     Spacer(Modifier.height(15.dp))
-    PitchArtwork()
-    Spacer(Modifier.height(14.dp))
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardAlt)) {
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF174D3D), Color(0xFF142B32), CardBg))).padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = Lime.copy(alpha = .16f), shape = RoundedCornerShape(8.dp)) {
-                    Text("MISIÓN DE HOY", color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
+    Card(shape = RoundedCornerShape(25.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF071C19))) {
+        Box {
+            PitchArtwork()
+            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6071717)))).padding(17.dp)) {
+                Surface(color = Color(0x3335D39A), shape = RoundedCornerShape(30.dp)) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Bolt, null, tint = Color(0xFF8EF0C7), modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("TU CAMINO AL SIGUIENTE NIVEL", color = Color(0xFFB9FFE2), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
+                    }
                 }
-                Spacer(Modifier.weight(1f))
-                Icon(Icons.Filled.Bolt, null, tint = Orange)
+                Spacer(Modifier.height(72.dp))
+                Text(if (done) "MISIÓN COMPLETADA" else "HOY SE ENTRENA", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (done) "Buen trabajo. Dale prioridad a la recuperación." else "Cada sesión cuenta. Trabaja con intención.", color = Color(0xFFD2E4DF), fontSize = 10.sp)
             }
-            Spacer(Modifier.height(10.dp))
-            Text(if (done) "¡Objetivo cumplido!" else "Tu siguiente nivel empieza hoy", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-            Text(if (done) "Ya registraste tu sesión. Ahora toca recuperarte." else "Entrena con intención, mejora un detalle y suma constancia.", color = Color(0xFFD2E4DF), fontSize = 11.sp, lineHeight = 16.sp)
-            Spacer(Modifier.height(14.dp))
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("MISIÓN DE HOY", color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(if (done) "¡Objetivo cumplido!" else "Tu siguiente nivel empieza hoy", color = White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (done) "Ya registraste tu sesión. Recupera energía." else "Completa tu sesión y suma progreso.", color = Muted, fontSize = 10.sp)
+                }
+                Icon(Icons.Filled.EmojiEvents, null, tint = Orange, modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.height(12.dp))
             Button(onClick = train, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Color(0xFF06251B))) {
                 Icon(Icons.Filled.SportsSoccer, null)
                 Spacer(Modifier.width(8.dp))
                 Text(if (done) "Revisar entrenamiento" else "Comenzar entrenamiento", fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f)); Icon(Icons.Filled.ArrowForward, null)
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Filled.ArrowForward, null)
             }
         }
     }
     Spacer(Modifier.height(16.dp))
-    Section("RESUMEN DE TU RENDIMIENTO", "Tus datos registrados en FUTBOL PRO")
+    Section("TU RENDIMIENTO", "Un vistazo rápido a tu actividad")
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Metric("SESIONES", sessions.toString(), "entrenamientos", Icons.Filled.EmojiEvents, Modifier.weight(1f))
         Metric("AGUA", water.toString(), "vasos registrados", Icons.Filled.WaterDrop, Modifier.weight(1f))
     }
-    Spacer(Modifier.height(16.dp))
-    Section("HÁBITOS DEL JUGADOR", "Cuida también lo que haces fuera del campo")
-    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Quick("Nutrición", "Ideas para tus comidas", Icons.Filled.Restaurant, Blue, nutrition, Modifier.weight(1f))
-        Quick("Hábitos", "Agua y recuperación", Icons.Filled.Favorite, Lime, habits, Modifier.weight(1f))
-    }
     Spacer(Modifier.height(15.dp))
-    Section("HIDRATACIÓN", "Registra los vasos de agua que bebes")
+    Section("ACCESO RÁPIDO", "Todo lo que necesitas para mejorar")
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Quick("Entrenador IA", "Tu coach personal", Icons.Filled.AutoAwesome, Lime, coach, Modifier.weight(1f))
+        Quick("Mi progreso", "Gráficas y estadísticas", Icons.Filled.TrendingUp, Blue, progress, Modifier.weight(1f))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Quick("Biblioteca", "Ejercicios y recursos", Icons.Filled.Explore, Orange, library, Modifier.weight(1f))
+        Quick("Centro PRO", "Retos y herramientas", Icons.Filled.Star, Lime, pro, Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(8.dp))
+    Section("CUIDA TU RENDIMIENTO", "Los buenos hábitos también se entrenan")
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Surface(color = Blue.copy(alpha = .13f), shape = RoundedCornerShape(12.dp)) {
-                Icon(Icons.Filled.WaterDrop, null, tint = Blue, modifier = Modifier.padding(10.dp).size(23.dp))
+                Icon(Icons.Filled.WaterDrop, null, tint = Blue, modifier = Modifier.padding(10.dp).size(22.dp))
             }
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("$water vasos", color = White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-                Text("Registro de hoy", color = Muted, fontSize = 10.sp)
+                Text("HIDRATACIÓN", color = Lime, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                Text("$water vasos registrados hoy", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Bebe agua regularmente durante el día.", color = Muted, fontSize = 9.sp)
             }
             FilledTonalButton(onClick = addWater, colors = ButtonDefaults.filledTonalButtonColors(containerColor = CardAlt, contentColor = Blue)) {
                 Icon(Icons.Filled.Add, null); Text("Añadir")
             }
         }
     }
-    Section("TUS HERRAMIENTAS", "Accesos directos a tu preparación")
-    listOf(
-        Triple("Entrenador IA", "Habla sobre técnica y entrenamiento", Icons.Filled.AutoAwesome) to coach,
-        Triple("Mi progreso", "Consulta tus estadísticas", Icons.Filled.TrendingUp) to progress,
-        Triple("Biblioteca y equipo", "Ejercicios y recursos", Icons.Filled.Explore) to library,
-        Triple("Centro PRO", "Retos y herramientas adicionales", Icons.Filled.Star) to pro,
-        Triple("Mi perfil", "Edita tus datos y objetivos", Icons.Filled.Person) to profile
-    ).forEach { (item, action) ->
-        Card(Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable(onClick = action),
-            shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = CardAlt, shape = RoundedCornerShape(11.dp)) {
-                    Icon(item.third, null, tint = Lime, modifier = Modifier.padding(10.dp).size(20.dp))
-                }
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(item.first, color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Text(item.second, color = Muted, fontSize = 10.sp)
-                }
-                Icon(Icons.Filled.ChevronRight, null, tint = Muted)
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Quick("Nutrición", "Ideas para tus comidas", Icons.Filled.Restaurant, Blue, nutrition, Modifier.weight(1f))
+        Quick("Hábitos", "Agua y recuperación", Icons.Filled.Favorite, Lime, habits, Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(8.dp))
+    Card(Modifier.fillMaxWidth().clickable(onClick = profile), shape = RoundedCornerShape(17.dp),
+        colors = CardDefaults.cardColors(containerColor = CardBg)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Person, null, tint = Lime)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("MI PERFIL DE JUGADOR", color = White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text("Actualiza tu posición, nivel y objetivos.", color = Muted, fontSize = 9.sp)
             }
+            Icon(Icons.Filled.ChevronRight, null, tint = Muted)
         }
     }
+    Spacer(Modifier.height(8.dp))
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Favorite, null, tint = Orange)
@@ -698,7 +712,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
             Text("RECUERDA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(5.dp))
-        Text("Calienta antes de entrenar, escucha a tu cuerpo y respeta el descanso. La constancia se construye paso a paso.", color = White, fontSize = 12.sp, lineHeight = 17.sp)
+        Text("Calienta antes de entrenar, escucha a tu cuerpo y respeta el descanso. La constancia se construye paso a paso.", color = White, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
