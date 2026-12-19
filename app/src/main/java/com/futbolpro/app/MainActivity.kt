@@ -49,6 +49,14 @@ private val Muted get() = activePalette.value.muted
 private val White get() = activePalette.value.ink
 private val Blue get() = activePalette.value.blue
 private val Orange get() = activePalette.value.orange
+internal val FutbolThemeBg get() = activePalette.value.bg
+internal val FutbolThemeCard get() = activePalette.value.card
+internal val FutbolThemeInk get() = activePalette.value.ink
+internal val FutbolThemeMuted get() = activePalette.value.muted
+internal fun setFutbolTheme(prefs: android.content.SharedPreferences, dark: Boolean) {
+    prefs.edit().putBoolean("dark_mode", dark).apply()
+    activePalette.value = if (dark) darkPalette else lightPalette
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
