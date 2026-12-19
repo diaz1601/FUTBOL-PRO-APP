@@ -100,7 +100,7 @@ private fun FutbolPro(
     save: (String, String, String, String, Int, Int) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    SideEffect { activePalette.value = if (prefs.getBoolean("dark_mode", false)) darkPalette else lightPalette }
+    SideEffect { activePalette.value = if (prefs.getBoolean("dark_mode", true)) darkPalette else lightPalette }
     var page by remember { mutableIntStateOf(0) }
     var name by remember { mutableStateOf(initialName) }
     var position by remember { mutableStateOf(initialPosition) }
@@ -113,6 +113,7 @@ private fun FutbolPro(
     var signedIn by remember { mutableStateOf(!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) }
     var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("onboarding_complete", false)) }
     var menuOpen by remember { mutableStateOf(false) }
+    var notificationsOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(name, position, level, goal, water, sessions) {
         save(name, position, level, goal, water, sessions)
@@ -141,6 +142,11 @@ private fun FutbolPro(
                 Row(Modifier.fillMaxWidth().background(Bg).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { BrandHeader() }
+                    IconButton(onClick = { notificationsOpen = true }) {
+                        BadgedBox(badge = { Badge(containerColor = Orange) }) {
+                            Icon(Icons.Filled.Notifications, "Notificaciones", tint = Lime)
+                        }
+                    }
                     Box {
                         IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime) }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, modifier = Modifier.background(CardBg)) {
@@ -164,7 +170,25 @@ private fun FutbolPro(
                         }
                     }
                 }
+            }, bottomBar = {
+                NavigationBar(containerColor = CardBg, contentColor = Lime) {
+                    listOf(Triple("Inicio", Icons.Filled.Home, 0), Triple("Entreno", Icons.Filled.FitnessCenter, 1),
+                        Triple("Progreso", Icons.Filled.TrendingUp, 2), Triple("Perfil", Icons.Filled.Person, 4)).forEach { item ->
+                        NavigationBarItem(selected = page == item.third && extra.isEmpty(),
+                            onClick = { page = item.third; extra = "" }, icon = { Icon(item.second, null) },
+                            label = { Text(item.first, fontSize = 10.sp) }, colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Lime, selectedTextColor = Lime, indicatorColor = CardAlt,
+                                unselectedIconColor = Muted, unselectedTextColor = Muted))
+                    }
+                }
             }) { padding ->
+                if (notificationsOpen) AlertDialog(onDismissRequest = { notificationsOpen = false },
+                    containerColor = CardBg, title = { Text("Notificaciones", color = White, fontWeight = FontWeight.Bold) },
+                    text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("¡Bienvenido a FUTBOL PRO!", color = White)
+                        Text("Completa tu entrenamiento de hoy y registra tu progreso.", color = Muted)
+                        Text("Recuerda hidratarte y descansar después de entrenar.", color = Muted)
+                    } }, confirmButton = { TextButton(onClick = { notificationsOpen = false }) { Text("Entendido", color = Lime) } })
                 if (extra == "logout") {
                     LaunchedEffect(extra) { SupabaseRest.signOut(prefs); signedIn = false; extra = "" }
                 }
@@ -450,7 +474,7 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
 
 @Composable
 private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> Unit, signOut: () -> Unit) {
-    var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", false)) }
+    var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
     BackHeader("CONFIGURACIÓN", back)
     Text("Tu cuenta y tu aplicación.", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
     Spacer(Modifier.height(14.dp))
