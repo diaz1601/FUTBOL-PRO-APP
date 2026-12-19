@@ -735,8 +735,9 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var historyRefresh by remember { mutableIntStateOf(0) }
     val weeklyScope = rememberCoroutineScope()
     val shareContext = LocalContext.current
-    var restSecondsLeft by remember { mutableIntStateOf(60) }
-    var restDuration by remember { mutableIntStateOf(60) }
+    val savedRestDuration = prefs.getInt("rest_duration_seconds", 60).let { if (it in listOf(30, 60, 90, 120)) it else 60 }
+    var restSecondsLeft by remember { mutableIntStateOf(savedRestDuration) }
+    var restDuration by remember { mutableIntStateOf(savedRestDuration) }
     var restRunning by remember { mutableStateOf(false) }
     val restTone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
     DisposableEffect(Unit) {
@@ -823,6 +824,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         restDuration = seconds
                         restSecondsLeft = seconds
                         restRunning = false
+                        prefs.edit().putInt("rest_duration_seconds", seconds).apply()
                     },
                     label = { Text("${seconds}s", fontSize = 10.sp) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Lime, selectedLabelColor = Bg)
