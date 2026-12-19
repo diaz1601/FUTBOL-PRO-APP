@@ -253,7 +253,7 @@ object SupabaseRest {
         val token = readToken(prefs) ?: error("Inicia sesión para actualizar tu rutina.")
         val playerId = prefs.getString("sb_user_id", null) ?: error("No se encontró tu cuenta.")
         val path = "/rest/v1/coach_routines?id=eq.$routineId&player_id=eq.$playerId"
-        request(path, "PATCH", token, JSONObject().put("status", "completed").put("completed_at", java.time.Instant.now().toString()).toString(),
+        request(path, "PATCH", token, JSONObject().put("status", "completed").put("completed_at", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).format(java.util.Date())).toString(),
             "application/json", mapOf("Prefer" to "return=minimal"))
         "Rutina marcada como completada."
     }
