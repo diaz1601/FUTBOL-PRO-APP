@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -732,6 +733,17 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var historyRefresh by remember { mutableIntStateOf(0) }
     val weeklyScope = rememberCoroutineScope()
     val shareContext = LocalContext.current
+    var restSecondsLeft by remember { mutableIntStateOf(60) }
+    var restDuration by remember { mutableIntStateOf(60) }
+    var restRunning by remember { mutableStateOf(false) }
+    LaunchedEffect(restRunning, restSecondsLeft) {
+        if (restRunning && restSecondsLeft > 0) {
+            delay(1000)
+            restSecondsLeft -= 1
+        } else if (restSecondsLeft == 0) {
+            restRunning = false
+        }
+    }
     val blocks = listOf(
         Triple("Activación y movilidad", "8 min", "Trote suave y movilidad de tobillos, cadera y rodillas."),
         Triple("Dominio del balón", "10 min", "Conducción con ambos pies y cambios de dirección."),
@@ -784,6 +796,53 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         }
         Spacer(Modifier.height(6.dp))
         LinearProgressIndicator(progress = { finished / blocks.size.toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = Lime, trackColor = CardAlt)
+    }
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("TEMPORIZADOR DE DESCANSO", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                Text("Recupérate entre series", color = Muted, fontSize = 11.sp)
+            }
+            Icon(Icons.Filled.Timer, null, tint = Lime, modifier = Modifier.size(25.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("%02d:%02d".format(restSecondsLeft / 60, restSecondsLeft % 60), color = White,
+            fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(30, 60, 90, 120).forEach { seconds ->
+                FilterChip(
+                    selected = restDuration == seconds,
+                    onClick = {
+                        restDuration = seconds
+                        restSecondsLeft = seconds
+                        restRunning = false
+                    },
+                    label = { Text("${seconds}s", fontSize = 10.sp) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Lime, selectedLabelColor = Bg)
+                )
+            }
+        }
+        Spacer(Modifier.height(7.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (restSecondsLeft <= 0) restSecondsLeft = restDuration
+                restRunning = !restRunning
+            }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)) {
+                Icon(if (restRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow, null)
+                Spacer(Modifier.width(5.dp))
+                Text(if (restRunning) "Pausar" else if (restSecondsLeft == 0) "Repetir" else "Iniciar")
+            }
+            OutlinedButton(onClick = {
+                restRunning = false
+                restSecondsLeft = restDuration
+            }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Filled.Refresh, null)
+                Spacer(Modifier.width(5.dp))
+                Text("Reiniciar")
+            }
+        }
+        Text("Elige 30, 60, 90 o 120 segundos. Ajusta el descanso según el ejercicio y cómo te sientas.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+        if (restSecondsLeft == 0) Text("¡Descanso terminado! Continúa cuando estés listo.", color = Lime, fontWeight = FontWeight.Bold, fontSize = 11.sp)
     }
     Section("TU ENTRENAMIENTO", "Marca cada bloque cuando lo hayas terminado")
     blocks.forEachIndexed { index, block ->
