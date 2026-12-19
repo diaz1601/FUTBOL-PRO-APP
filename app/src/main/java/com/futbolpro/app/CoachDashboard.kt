@@ -20,9 +20,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 private val CoachGreen = Color(0xFF13A879)
-private val CoachInk = Color(0xFF172B3A)
-private val CoachMuted = Color(0xFF60758A)
-private val CoachBg = Color(0xFFF3F7FB)
+private val CoachInk get() = FutbolThemeInk
+private val CoachMuted get() = FutbolThemeMuted
+private val CoachBg get() = FutbolThemeBg
 
 @Composable
 fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Unit) {
@@ -49,12 +49,20 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
     }
     Column(Modifier.fillMaxSize().background(CoachBg).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            FutbolAvatar(58.dp, coach = true)
+            Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text("FUTBOL PRO · MODO ENTRENADOR", color = CoachGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text("Hola, $coachName", color = CoachInk, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                 Text(team, color = CoachMuted, fontSize = 12.sp)
             }
-            IconButton(onClick = onLogout) { Icon(Icons.Filled.Logout, "Cerrar sesión", tint = CoachMuted) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", false)) }
+                IconButton(onClick = { darkMode = !darkMode; setFutbolTheme(prefs, darkMode) }) {
+                    Icon(if (darkMode) Icons.Filled.LightMode else Icons.Filled.DarkMode, "Cambiar tema", tint = CoachGreen)
+                }
+                IconButton(onClick = onLogout) { Icon(Icons.Filled.Logout, "Cerrar sesión", tint = CoachMuted) }
+            }
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -188,7 +196,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
 }
 
 @Composable private fun CoachCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = FutbolThemeCard)) {
         Column(Modifier.padding(15.dp), content = content)
     }
 }
