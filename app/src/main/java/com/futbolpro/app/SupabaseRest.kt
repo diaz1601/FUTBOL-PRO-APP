@@ -79,7 +79,9 @@ object SupabaseRest {
     suspend fun authenticate(email: String, password: String, signUp: Boolean, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
         require(email.contains("@") && password.length >= 8) { "Escribe un correo válido y una contraseña de al menos 8 caracteres." }
         val endpoint = if (signUp) "/auth/v1/signup?redirect_to=futbolpro%3A%2F%2Fauth%2Fcallback" else "/auth/v1/token?grant_type=password"
-        val result = JSONObject(request(endpoint, "POST", body=JSONObject().put("email",email.trim()).put("password",password).toString()))
+        val authBody = JSONObject().put("email", email.trim()).put("password", password)
+        if (signUp) authBody.put("data", JSONObject().put("display_name", prefs.getString("pending_registration_name", "Jugador")))
+        val result = JSONObject(request(endpoint, "POST", body=authBody.toString()))
         val access = result.optString("access_token")
         val user = result.optJSONObject("user") ?: result
         val userId = user.optString("id")
@@ -93,7 +95,7 @@ object SupabaseRest {
             prefs.edit()
                 .putBoolean("onboarding_complete", false)
                 .remove("onboarding_data")
-                .putString("name", "Jugador")
+                .putString("name", user.optJSONObject("user_metadata")?.optString("display_name", "Jugador") ?: "Jugador")
                 .putString("position", "Delantero")
                 .putString("preferred_foot", "Derecho")
                 .putString("level", "Principiante")
