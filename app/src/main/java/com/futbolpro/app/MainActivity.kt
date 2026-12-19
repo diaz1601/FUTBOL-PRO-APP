@@ -705,7 +705,6 @@ private fun BrandHeader() {
 }
 
 @Composable
-@Composable
 private fun PremiumTrainingArtwork() {
     Box(Modifier.fillMaxWidth().height(276.dp).clip(RoundedCornerShape(25.dp))) {
         Canvas(Modifier.fillMaxSize()) {
@@ -795,6 +794,7 @@ private fun DrillArtwork(index: Int, completed: Boolean, modifier: Modifier = Mo
     }
 }
 
+@Composable
 private fun HomePage(name: String, position: String, level: String, water: Int, sessions: Int,
     done: Boolean, train: () -> Unit, addWater: () -> Unit, nutrition: () -> Unit, habits: () -> Unit,
     progress: () -> Unit, coach: () -> Unit, profile: () -> Unit, library: () -> Unit, pro: () -> Unit) {
