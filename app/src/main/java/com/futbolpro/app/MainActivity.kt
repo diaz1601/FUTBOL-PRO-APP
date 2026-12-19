@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("futbol_pro", MODE_PRIVATE)
+        if (intent?.data?.scheme == "futbolpro") prefs.edit().putBoolean("email_confirmed", true).apply()
         setContent {
             FutbolPro(
                 prefs,
@@ -57,6 +58,14 @@ class MainActivity : ComponentActivity() {
             )
         }
     }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.data?.scheme == "futbolpro") {
+            getSharedPreferences("futbol_pro", MODE_PRIVATE).edit().putBoolean("email_confirmed", true).apply()
+        }
+    }
 }
 
 @Composable
@@ -66,6 +75,7 @@ private fun FutbolPro(
     initialWater: Int, initialSessions: Int,
     save: (String, String, String, String, Int, Int) -> Unit
 ) {
+    val scope = rememberCoroutineScope()
     var page by remember { mutableIntStateOf(0) }
     var name by remember { mutableStateOf(initialName) }
     var position by remember { mutableStateOf(initialPosition) }
@@ -124,7 +134,7 @@ private fun FutbolPro(
                         "nutrition" -> NutritionPage { extra = "" }
                         "habits" -> HabitsPage { extra = "" }
                         "settings" -> SettingsPage(prefs, { extra = "" }, {
-                            SupabaseRest.signOut(prefs); signedIn = false
+                            scope.launch { SupabaseRest.signOut(prefs); signedIn = false }
                         })
                         else -> when (page) {
                             0 -> HomePage(name, position, level, water, sessions, doneToday,
@@ -188,7 +198,7 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
     var password by remember { mutableStateOf("") }
     var playerName by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf(if (prefs.getBoolean("email_confirmed", false)) "¡Correo confirmado! Ahora inicia sesión con tu correo y contraseña." else "") }
     var error by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -216,7 +226,10 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
                     if (register) {
                         if (playerName.isNotBlank()) prefs.edit().putString("name", playerName).apply()
                         if (!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) onSignedIn()
-                    } else onSignedIn()
+                    } else {
+                        prefs.edit().putBoolean("email_confirmed", false).apply()
+                        onSignedIn()
+                    }
                 } catch (e: Exception) { message = e.message ?: "No se pudo completar la operación."; error = true }
                 busy = false
             }
