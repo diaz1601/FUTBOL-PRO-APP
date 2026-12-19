@@ -93,7 +93,7 @@ fun FeaturesHub(prefs: SharedPreferences) {
     var matchCount by remember { mutableIntStateOf(prefs.getInt("match_count", 0)) }
     var goals by remember { mutableIntStateOf(prefs.getInt("match_goals", 0)) }
     var assists by remember { mutableIntStateOf(prefs.getInt("match_assists", 0)) }
-    val categories = listOf("Todos", "Control", "Pase", "Disparo", "Regate", "Velocidad", "Agilidad", "Fuerza", "Movilidad", "Táctica", "Defensa", "Portero")
+    val categories = listOf("Todos", "Favoritos", "Control", "Pase", "Disparo", "Regate", "Velocidad", "Agilidad", "Fuerza", "Movilidad", "Táctica", "Defensa", "Portero")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Text("CENTRO DE DESARROLLO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         Text("Explora FUTBOL PRO", color = HubWhite, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
@@ -112,7 +112,22 @@ fun FeaturesHub(prefs: SharedPreferences) {
         Spacer(Modifier.height(14.dp))
         when (section) {
             "Biblioteca" -> {
-                Text("${drills.size} EJERCICIOS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                HubPanel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("ENTRENAMIENTO DESTACADO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                            Text("Empieza con técnica y control", color = HubWhite, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Una buena sesión empieza dominando el balón.", color = HubMuted, fontSize = 10.sp)
+                        }
+                        DrillVisual("Control")
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    HubStat("EJERCICIOS", drills.size.toString(), Modifier.weight(1f))
+                    HubStat("CATEGORÍAS", (categories.size - 2).toString(), Modifier.weight(1f))
+                    HubStat("FAVORITOS", drills.count { prefs.getBoolean("favorite_${it.name}", false) }.toString(), Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
                 OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text("Buscar ejercicio...", color = HubMuted) },
                     leadingIcon = { Icon(Icons.Filled.Search, null, tint = HubMuted) }, colors = hubFieldColors())
@@ -122,8 +137,10 @@ fun FeaturesHub(prefs: SharedPreferences) {
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = HubLime, selectedLabelColor = Color(0xFF080B09)))
                     }
                 }
-                val filtered = drills.filter { (category == "Todos" || it.category == category) &&
-                    (query.isBlank() || it.name.contains(query, true) || it.detail.contains(query, true)) }
+                val filtered = drills.filter {
+                    (category == "Todos" || (category == "Favoritos" && prefs.getBoolean("favorite_${it.name}", false)) || it.category == category) &&
+                    (query.isBlank() || it.name.contains(query, true) || it.detail.contains(query, true))
+                }
                 Text("${filtered.size} ejercicios encontrados", color = HubMuted, fontSize = 10.sp)
                 filtered.forEach { drill ->
                     HubPanel {
@@ -134,7 +151,15 @@ fun FeaturesHub(prefs: SharedPreferences) {
                                 Text(drill.name, color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 Text("${drill.category} · ${drill.level} · ${drill.minutes} min", color = HubLime, fontSize = 9.sp)
                             }
-                            Icon(Icons.Filled.SportsSoccer, null, tint = HubLime)
+                            var favorite by remember(drill.name) { mutableStateOf(prefs.getBoolean("favorite_${drill.name}", false)) }
+                            IconButton(onClick = {
+                                favorite = !favorite
+                                prefs.edit().putBoolean("favorite_${drill.name}", favorite).apply()
+                            }) {
+                                Icon(if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                                    contentDescription = if (favorite) "Quitar de favoritos" else "Añadir a favoritos",
+                                    tint = if (favorite) Color(0xFFFFC56B) else HubMuted)
+                            }
                         }
                         Spacer(Modifier.height(5.dp))
                         Text(drill.detail, color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
