@@ -206,8 +206,14 @@ private fun FutbolPro(
             Scaffold(containerColor = Bg, topBar = {
                 Row(Modifier.fillMaxWidth().background(Bg).padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                        Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime)
+                        }
+                        TextButton(onClick = { scope.launch { drawerState.open() } },
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
+                            Text("Más", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                     Box(Modifier.weight(1f)) { BrandHeader() }
                     IconButton(onClick = {
