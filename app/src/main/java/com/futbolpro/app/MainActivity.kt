@@ -818,8 +818,19 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             Icon(Icons.Filled.Timer, null, tint = Lime, modifier = Modifier.size(25.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text("%02d:%02d".format(restSecondsLeft / 60, restSecondsLeft % 60), color = White,
-            fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth())
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    progress = { restSecondsLeft.toFloat() / restDuration.toFloat() },
+                    modifier = Modifier.fillMaxSize(),
+                    strokeWidth = 7.dp,
+                    color = Lime,
+                    trackColor = CardAlt
+                )
+                Text("%02d:%02d".format(restSecondsLeft / 60, restSecondsLeft % 60),
+                    color = White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(30, 60, 90, 120).forEach { seconds ->
                 FilterChip(
