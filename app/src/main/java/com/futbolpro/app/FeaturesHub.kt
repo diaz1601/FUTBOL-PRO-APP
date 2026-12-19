@@ -251,12 +251,43 @@ private fun DrillVisual(category: String) {
         "Táctica", "Defensa" -> Icons.Filled.SportsScore
         else -> Icons.Filled.Sports
     }
-    Box(Modifier.size(76.dp, 64.dp).background(
-        androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF173F35), Color(0xFF2E8062))),
-        RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = category, tint = Color.White, modifier = Modifier.size(31.dp))
-        Text(category.uppercase(), color = Color.White.copy(alpha = .82f), fontSize = 7.sp,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp), fontWeight = FontWeight.Bold)
+    Box(
+        Modifier.size(86.dp, 72.dp)
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xFF0B2C24), Color(0xFF176247), Color(0xFF102D31))
+                ),
+                RoundedCornerShape(15.dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val line = Color.White.copy(alpha = .22f)
+            drawRoundRect(
+                line,
+                topLeft = androidx.compose.ui.geometry.Offset(size.width * .12f, size.height * .12f),
+                size = androidx.compose.ui.geometry.Size(size.width * .76f, size.height * .76f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+            )
+            drawLine(line, androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .12f),
+                androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .88f), 1.dp.toPx())
+            drawCircle(line, size.minDimension * .13f,
+                androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .5f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+            drawCircle(Color(0xFFB5FFD9).copy(alpha = .75f), 3.dp.toPx(),
+                androidx.compose.ui.geometry.Offset(size.width * .72f, size.height * .33f))
+        }
+        Icon(icon, contentDescription = category, tint = Color(0xFFD9FFEB),
+            modifier = Modifier.size(29.dp))
+        Text(
+            category.uppercase(),
+            color = Color.White.copy(alpha = .9f),
+            fontSize = 7.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = .8.sp
+        )
     }
 }
 
