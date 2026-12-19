@@ -1529,20 +1529,37 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         } else {
             chat.forEach { (role, message) ->
                 val isUser = role == "user"
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    if (!isUser) {
+                        CoachAvatar(Modifier.size(30.dp))
+                        Spacer(Modifier.width(7.dp))
+                    }
                     Surface(
-                        color = if (isUser) Color(0xFF176B55) else CardAlt,
-                        shape = RoundedCornerShape(15.dp),
-                        modifier = Modifier.fillMaxWidth(if (isUser) .88f else .96f)
+                        color = if (isUser) Color(0xFF176B55) else Color(0xFF172B2C),
+                        shape = RoundedCornerShape(
+                            topStart = 17.dp, topEnd = 17.dp,
+                            bottomEnd = if (isUser) 5.dp else 17.dp,
+                            bottomStart = if (isUser) 17.dp else 5.dp
+                        ),
+                        modifier = Modifier.fillMaxWidth(if (isUser) .82f else .82f)
                     ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(if (isUser) "TÚ" else "FUTBOL PRO COACH", color = if (isUser) Color(0xFFC5F5E4) else Lime, fontWeight = FontWeight.Bold, fontSize = 9.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(message, color = White, fontSize = 12.sp, lineHeight = 18.sp)
+                        Column(Modifier.padding(horizontal = 13.dp, vertical = 11.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (isUser) "TÚ" else "FUTBOL PRO COACH", color = if (isUser) Color(0xFFC5F5E4) else Lime, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp, letterSpacing = .5.sp)
+                                Spacer(Modifier.weight(1f))
+                                Icon(if (isUser) Icons.Filled.Person else Icons.Filled.Verified, null,
+                                    tint = if (isUser) Color(0xFFC5F5E4) else Lime, modifier = Modifier.size(13.dp))
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(message, color = White, fontSize = 12.sp, lineHeight = 19.sp)
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
             }
         }
         if (error.isNotBlank()) {
@@ -1579,7 +1596,11 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
             Spacer(Modifier.width(7.dp))
             Text("Enviar mensaje", fontWeight = FontWeight.Bold)
         }
-        Text("Disponible sin iniciar sesión y sin internet. Las respuestas se generan en el dispositivo.", color = Lime, fontSize = 10.sp)
+        Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Lock, null, tint = Lime, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(5.dp))
+            Text("Chat local y gratuito · No necesitas créditos ni iniciar sesión.", color = Lime, fontSize = 10.sp)
+        }
     }
     Section("PRUEBA PREGUNTÁNDOLE", "Toca una idea para enviarla al chat")
     listOf(
