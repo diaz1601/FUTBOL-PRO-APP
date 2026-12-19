@@ -1,6 +1,7 @@
 package com.futbolpro.app
 
 import android.content.SharedPreferences
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
