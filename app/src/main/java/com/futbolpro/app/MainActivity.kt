@@ -173,7 +173,8 @@ private fun FutbolPro(
                             Triple("GPS y actividad", Icons.Filled.MyLocation, 13),
                             Triple("Mis videos", Icons.Filled.VideoLibrary, 14),
                             Triple("Conexiones", Icons.Filled.CloudSync, 15),
-                            Triple("Mis rutinas", Icons.Filled.Assignment, 16)
+                            Triple("Mis rutinas", Icons.Filled.Assignment, 16),
+                            Triple("Pizarra táctica", Icons.Filled.Sports, 17)
                         ).forEach { item ->
                             NavigationDrawerItem(
                                 label = { Text(item.first, fontWeight = if (page == item.third && extra.isEmpty()) FontWeight.Bold else FontWeight.Normal) },
@@ -292,11 +293,12 @@ private fun FutbolPro(
                         else -> "Metas"
                     }
                     Box(Modifier.fillMaxSize().padding(padding)) { FeaturesHub(prefs, initialSection = section) }
-                } else if (extra.isEmpty() && page in 12..15) {
+                } else if (extra.isEmpty() && (page in 12..15 || page == 17)) {
                     val tool = when (page) {
                         12 -> "Equipo"
                         13 -> "GPS"
                         14 -> "Media"
+                        17 -> "Pizarra"
                         else -> "Conexiones"
                     }
                     Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs, initialTab = tool) }
