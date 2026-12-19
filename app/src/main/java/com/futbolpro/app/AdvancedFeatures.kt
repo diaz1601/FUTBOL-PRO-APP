@@ -20,6 +20,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -55,7 +56,7 @@ private val PB get() = FutbolThemeBg
   Text("FUTBOL PRO · LAB",color=PX,fontWeight=FontWeight.Bold,fontSize=10.sp)
   Text("Centro PRO",color=PW,fontWeight=FontWeight.ExtraBold,fontSize=27.sp)
   Text("Herramientas avanzadas para tu fútbol.",color=PM,fontSize=12.sp)
-  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
    listOf("Equipo","Pizarra","GPS","Media","Conexiones").forEach { t ->
     FilterChip(selected=tab==t,onClick={tab=t},label={Text(t,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=PX,selectedLabelColor=PB))
    }
@@ -176,7 +177,7 @@ private val PB get() = FutbolThemeBg
  }
  ProCard {
   Text("BIBLIOTECA AUDIOVISUAL",color=PX,fontWeight=FontWeight.Bold)
-  Text("Sube un vídeo de tu entrenamiento y recibe un informe técnico de la IA.",color=PM,fontSize=11.sp)
+  Text("Guarda tus vídeos de entrenamiento en tu biblioteca. El análisis automático todavía no está disponible.",color=PM,fontSize=11.sp)
   Button(onClick={pick.launch(arrayOf("video/*"))},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Añadir vídeos o audios")}
   Text("\${files.size} archivos guardados",color=PW)
   files.toList().forEachIndexed{i,s->
@@ -184,7 +185,7 @@ private val PB get() = FutbolThemeBg
    Row(verticalAlignment=Alignment.CenterVertically){
     Text("Archivo \${i+1}",color=PW,modifier=Modifier.weight(1f),fontSize=12.sp)
     TextButton(onClick={try{ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,ctx.contentResolver.getType(uri)?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(_:Exception){}}){Text("Abrir")}
-    TextButton(onClick={scope.launch { uploadMessage="Subiendo vídeo...";uploadMessage=try{SupabaseRest.uploadVideo(ctx,uri,prefs).also { analyses.clear(); analyses.addAll(SupabaseRest.getVideoAnalyses(prefs)) }}catch(e:Exception){"Error: "+(e.message?:"No se pudo subir")}}}){Text("Analizar IA")}
+    TextButton(onClick={scope.launch { uploadMessage="Subiendo vídeo...";uploadMessage=try{SupabaseRest.uploadVideo(ctx,uri,prefs).also { analyses.clear(); analyses.addAll(SupabaseRest.getVideoAnalyses(prefs)) }}catch(e:Exception){"Error: "+(e.message?:"No se pudo subir")}}}){Text("Subir vídeo")}
     IconButton(onClick={files.remove(s);prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply()}){Icon(Icons.Filled.DeleteOutline,null,tint=PM)}
    }
   }
@@ -203,7 +204,7 @@ private val PB get() = FutbolThemeBg
  }
  ProCard {
   Text("ANÁLISIS DE VÍDEO CON IA",color=PX,fontWeight=FontWeight.Bold)
-  Text("La IA revisa el vídeo y devuelve puntos fuertes, mejoras prioritarias y ejercicios recomendados. El análisis requiere conexión a internet y puede consumir créditos de la API de IA.",color=PM,fontSize=11.sp)
+  Text("Por ahora puedes guardar y consultar tus vídeos. El análisis técnico automático se añadirá cuando exista una opción gratuita; no se gastarán créditos ni se mostrarán informes inventados.",color=PM,fontSize=11.sp)
  }
 }
 @Composable private fun ConnectionPanel(prefs:android.content.SharedPreferences) {
@@ -233,11 +234,11 @@ private val PB get() = FutbolThemeBg
   OutlinedButton(enabled=signedIn&&!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.saveTraining(prefs,"Entrenamiento registrado","Sesiones completadas: "+prefs.getInt("sessions",0))}catch(e:Exception){e.message ?: "Error al guardar"};busy=false }},modifier=Modifier.fillMaxWidth()){Text("Guardar registro de entrenamiento")}
  }
  ProCard {
-  Text("IA GENERATIVA PERSONALIZADA",color=PX,fontWeight=FontWeight.Bold)
-  Text("FUTBOL PRO Coach usa tu posición, nivel y objetivo para personalizar sus respuestas.",color=PM,fontSize=11.sp)
+  Text("COACH IA · MODO GRATUITO",color=PX,fontWeight=FontWeight.Bold)
+  Text("El Coach responde desde el propio teléfono usando tu posición, nivel y objetivo. No necesita créditos ni una API de pago.",color=PM,fontSize=11.sp)
   OutlinedTextField(coachQuestion,{coachQuestion=it},modifier=Modifier.fillMaxWidth(),minLines=2,label={Text("Pregunta a tu entrenador IA")})
   Button(enabled=signedIn&&!busy&&coachQuestion.isNotBlank(),onClick={scope.launch { busy=true;message=try{SupabaseRest.askCoach(prefs,coachQuestion)}catch(e:Exception){e.message ?: "No se pudo contactar al entrenador IA"};busy=false }},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Preguntar al Coach IA")}
-  Text("Para recibir respuestas reales, falta añadir OPENAI_API_KEY como secreto de la función en Supabase.",color=Color(0xFFFFC477),fontSize=11.sp,fontWeight=FontWeight.Bold)
+  Text("Modo local gratuito: las respuestas se generan en el dispositivo.",color=PX,fontSize=10.sp)
  }
  ProCard {
   Text("ANÁLISIS AUTOMÁTICO DE VÍDEOS",color=PX,fontWeight=FontWeight.Bold)
