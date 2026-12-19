@@ -81,6 +81,10 @@ fun FeaturesHub(prefs: SharedPreferences) {
     var section by remember { mutableStateOf("Biblioteca") }
     val nutritionDay = remember { java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date()) }
     var waterGlasses by remember { mutableIntStateOf(if (prefs.getString("nutrition_water_day", "") == nutritionDay) prefs.getInt("nutrition_water_glasses", 0) else 0) }
+    var mealBreakfast by remember { mutableStateOf(prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_breakfast", false)) }
+    var mealLunch by remember { mutableStateOf(prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_lunch", false)) }
+    var mealDinner by remember { mutableStateOf(prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_dinner", false)) }
+    var mealSnack by remember { mutableStateOf(prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_snack", false)) }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Todos") }
     var favoritesRevision by remember { mutableIntStateOf(0) }
@@ -206,6 +210,34 @@ fun FeaturesHub(prefs: SharedPreferences) {
                     Divider(color = HubCard)
                     Text("Después de entrenar", color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text("Haz una comida normal que combine alimentos con carbohidratos y proteína, además de agua.", color = HubMuted, fontSize = 11.sp)
+                }
+                HubPanel {
+                    val completedMeals = listOf(mealBreakfast, mealLunch, mealDinner, mealSnack).count { it }
+                    Text("REGISTRO DE COMIDAS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("$completedMeals de 4 momentos registrados", color = HubWhite, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    LinearProgressIndicator(progress = { completedMeals / 4f }, modifier = Modifier.fillMaxWidth(),
+                        color = HubLime, trackColor = Color(0xFF263128))
+                    Text("Marca lo que ya comiste hoy. Es solo un recordatorio, no una obligación ni una meta de cantidad.",
+                        color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                    listOf(
+                        Triple("Desayuno", mealBreakfast, "nutrition_breakfast"),
+                        Triple("Comida", mealLunch, "nutrition_lunch"),
+                        Triple("Merienda", mealSnack, "nutrition_snack"),
+                        Triple("Cena", mealDinner, "nutrition_dinner")
+                    ).forEach { (label, checked, key) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Checkbox(checked = checked, onCheckedChange = { value ->
+                                when (key) {
+                                    "nutrition_breakfast" -> mealBreakfast = value
+                                    "nutrition_lunch" -> mealLunch = value
+                                    "nutrition_snack" -> mealSnack = value
+                                    "nutrition_dinner" -> mealDinner = value
+                                }
+                                prefs.edit().putString("nutrition_meals_day", nutritionDay).putBoolean(key, value).apply()
+                            }, colors = CheckboxDefaults.colors(checkedColor = HubLime, uncheckedColor = HubMuted))
+                            Text(label, color = HubWhite, fontSize = 12.sp)
+                        }
+                    }
                 }
                 HubPanel {
                     Text("HIDRATACIÓN DE HOY", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
