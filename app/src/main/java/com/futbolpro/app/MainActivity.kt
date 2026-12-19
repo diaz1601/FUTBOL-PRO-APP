@@ -182,8 +182,11 @@ private fun FutbolPro(
                 }
             ) {
             Scaffold(containerColor = Bg, topBar = {
-                Row(Modifier.fillMaxWidth().background(Bg).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                Row(Modifier.fillMaxWidth().background(Bg).padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                        Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime)
+                    }
                     Box(Modifier.weight(1f)) { BrandHeader() }
                     IconButton(onClick = {
                         notificationsOpen = true
@@ -195,9 +198,6 @@ private fun FutbolPro(
                         }) {
                             Icon(Icons.Filled.Notifications, "Notificaciones", tint = Lime)
                         }
-                    }
-                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                        Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime)
                     }
                 }
             }, bottomBar = {
