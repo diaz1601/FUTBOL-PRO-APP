@@ -666,42 +666,85 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var weeklyBusy by remember { mutableStateOf(false) }
     var weeklyError by remember { mutableStateOf("") }
     val weeklyScope = rememberCoroutineScope()
-    Eyebrow("PLAN PERSONALIZADO")
-    Text("Día de entrenamiento", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-    Text("Sesión orientativa · $position · $level", color = Muted, fontSize = 12.sp)
-    Spacer(Modifier.height(15.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        InfoBox("DURACIÓN", "45–55 min", Modifier.weight(1f))
-        InfoBox("ENFOQUE", focus(position), Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(17.dp))
-    Section("TU SESIÓN", "Cinco bloques para trabajar con intención")
-    val drills = listOf(
-        Triple("01", "Activación y movilidad", "8 min · Trote suave y movilidad de tobillos, cadera y rodillas."),
-        Triple("02", "Dominio del balón", "10 min · Conducción con ambos pies y cambios de dirección."),
-        Triple("03", "Técnica específica", "12 min · " + drill(position)),
-        Triple("04", "Velocidad y coordinación", "8 min · 4–6 aceleraciones cortas, descansando bien."),
-        Triple("05", "Vuelta a la calma", "5 min · Caminar, respirar y movilidad suave.")
+    val blocks = listOf(
+        Triple("Activación y movilidad", "8 min", "Trote suave y movilidad de tobillos, cadera y rodillas."),
+        Triple("Dominio del balón", "10 min", "Conducción con ambos pies y cambios de dirección."),
+        Triple("Técnica específica", "12 min", drill(position)),
+        Triple("Velocidad y coordinación", "8 min", "4–6 aceleraciones cortas, descansando bien."),
+        Triple("Vuelta a la calma", "5 min", "Caminar, respirar y movilidad suave.")
     )
-    drills.forEach { d ->
-        Panel {
-            Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFD8EDE4)), contentAlignment = Alignment.Center) {
-                    Text(d.first, color = Lime, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(d.second, color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Spacer(Modifier.height(4.dp)); Text(d.third, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
-                    Spacer(Modifier.height(8.dp))
-                    ExerciseVideoButton(d.second, "Entrenamiento")
-                }
-            }
+    val dayKey = todayKey()
+    val checked = remember(dayKey) {
+        mutableStateListOf<Boolean>().apply {
+            addAll(blocks.indices.map { prefs.getBoolean("training_block_${dayKey}_$it", false) })
         }
     }
+    val finished = checked.count { it }
+    Eyebrow("CENTRO DE ENTRENAMIENTO")
+    Text("Tu sesión de hoy", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Un entrenamiento adaptado a tu posición: $position · $level", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(14.dp))
     Panel {
-        Text("PLAN SEMANAL PERSONALIZADO CON IA", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Text("Pídele al entrenador que organice tus sesiones según tu posición, nivel y objetivo.", color = Muted, fontSize = 11.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("MISIÓN DEL DÍA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(focus(position), color = White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                Text("45–55 minutos · Ritmo adaptado a tu nivel", color = Muted, fontSize = 10.sp)
+            }
+            Surface(color = Lime.copy(alpha = .14f), shape = RoundedCornerShape(16.dp)) {
+                Icon(Icons.Filled.SportsSoccer, null, tint = Lime, modifier = Modifier.padding(13.dp).size(30.dp))
+            }
+        }
+        Spacer(Modifier.height(13.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("$finished de ${blocks.size} bloques", color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${finished * 20}%", color = Lime, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Spacer(Modifier.height(6.dp))
+        LinearProgressIndicator(progress = { finished / blocks.size.toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = Lime, trackColor = CardAlt)
+    }
+    Section("TU ENTRENAMIENTO", "Marca cada bloque cuando lo hayas terminado")
+    blocks.forEachIndexed { index, block ->
+        Panel {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (checked[index]) Lime.copy(alpha = .18f) else CardAlt), contentAlignment = Alignment.Center) {
+                    Text("%02d".format(index + 1), color = Lime, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(block.first, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(block.second, color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Checkbox(
+                    checked = checked[index],
+                    onCheckedChange = { value ->
+                        checked[index] = value
+                        prefs.edit().putBoolean("training_block_${dayKey}_$index", value).apply()
+                    },
+                    colors = CheckboxDefaults.colors(checkedColor = Lime, checkmarkColor = Bg, uncheckedColor = Muted)
+                )
+            }
+            Text(block.third, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+            Spacer(Modifier.height(7.dp))
+            ExerciseVideoButton(block.first, "Entrenamiento")
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = {
+            blocks.indices.forEach { i -> checked[i] = false; prefs.edit().putBoolean("training_block_${dayKey}_$i", false).apply() }
+        }, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(5.dp)); Text("Reiniciar")
+        }
+        Button(onClick = complete, enabled = !done, modifier = Modifier.weight(1f),
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg, disabledContainerColor = CardAlt, disabledContentColor = Lime)) {
+            Icon(if (done) Icons.Filled.CheckCircle else Icons.Filled.Flag, null)
+            Spacer(Modifier.width(5.dp)); Text(if (done) "Registrada" else "Finalizar", fontWeight = FontWeight.Bold)
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Panel {
+        Text("PLAN SEMANAL PERSONALIZADO", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Organiza tus sesiones según tu posición, nivel y objetivo. Esta función utiliza el entrenador disponible en tu cuenta.", color = Muted, fontSize = 11.sp)
         if (weeklyPlan.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
             Text(weeklyPlan, color = White, fontSize = 12.sp, lineHeight = 18.sp)
@@ -727,25 +770,19 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             },
             enabled = !weeklyBusy && !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White)
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)
         ) {
             Icon(Icons.Filled.AutoAwesome, null)
             Spacer(Modifier.width(7.dp))
-            Text(if (weeklyBusy) "Creando tu semana..." else if (weeklyPlan.isBlank()) "Crear mi plan semanal con IA" else "Actualizar mi plan semanal")
+            Text(if (weeklyBusy) "Creando tu semana..." else if (weeklyPlan.isBlank()) "Crear mi plan semanal" else "Actualizar mi plan semanal")
         }
         if (prefs.getString("sb_access_token_enc", null).isNullOrBlank()) {
-            Text("Inicia sesión para generar el plan con IA.", color = Orange, fontSize = 10.sp)
+            Text("Inicia sesión para generar el plan semanal.", color = Orange, fontSize = 10.sp)
         }
     }
     Panel {
-        Text("ANTES DE EMPEZAR", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Text("Ten agua cerca, usa un espacio seguro y adapta las repeticiones a tu nivel. No entrenes con dolor.", color = White, fontSize = 11.sp)
-    }
-    Button(onClick = complete, enabled = !done, modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White,
-            disabledContainerColor = Color(0xFFD8EDE4), disabledContentColor = Lime)) {
-        Icon(if (done) Icons.Filled.CheckCircle else Icons.Filled.Flag, null)
-        Spacer(Modifier.width(8.dp)); Text(if (done) "Sesión registrada" else "Marcar sesión completada", fontWeight = FontWeight.Bold)
+        Text("ENTRENA CON SEGURIDAD", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Ten agua cerca, usa un espacio seguro y adapta las repeticiones a tu nivel. No entrenes con dolor; detente si aparece mareo o malestar.", color = White, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
