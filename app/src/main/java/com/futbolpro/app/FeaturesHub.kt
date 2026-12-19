@@ -207,6 +207,11 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         NutritionPlateVisual()
                     }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MealHighlight("DESAYUNO", "Energía", Icons.Filled.WbSunny, Color(0xFFFFC56B), Modifier.weight(1f))
+                    MealHighlight("COMIDA", "Recarga", Icons.Filled.Restaurant, Color(0xFF79D99D), Modifier.weight(1f))
+                    MealHighlight("RECUPERAR", "Después", Icons.Filled.Favorite, Color(0xFF8BCBFF), Modifier.weight(1f))
+                }
                 HubPanel {
                     Text("GUÍA DE COMIDAS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text("Desayuno", color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -791,6 +796,27 @@ private fun NutritionPlateVisual() {
             drawCircle(Color(0xFFB98255), size.minDimension * .055f,
                 androidx.compose.ui.geometry.Offset(size.width * .49f, size.height * .49f))
         }
+    }
+}
+
+@Composable
+private fun MealHighlight(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, accent: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier.background(
+            androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF142B27), Color(0xFF203B35))),
+            RoundedCornerShape(15.dp)
+        ).padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            Modifier.size(42.dp).background(accent.copy(alpha = .16f), RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(23.dp))
+        }
+        Text(title, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+        Text(subtitle, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
     }
 }
 
