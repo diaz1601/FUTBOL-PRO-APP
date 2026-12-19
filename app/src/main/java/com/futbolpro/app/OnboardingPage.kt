@@ -171,6 +171,8 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                                     prefs.edit()
                                         .putString("name", playerName.trim())
                                         .putString("user_role", userRole)
+                                        .putString("team_name", teamName.trim())
+                                        .putString("coaching_category", coachingCategory)
                                         .putString("position", position)
                                         .putString("preferred_foot", foot)
                                         .putString("level", level)
