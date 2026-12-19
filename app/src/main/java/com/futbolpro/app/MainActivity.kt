@@ -335,56 +335,116 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf(if (prefs.getBoolean("email_confirmed", false)) "¡Correo confirmado! Ahora inicia sesión con tu correo y contraseña." else "") }
     var error by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(22.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(28.dp))
-        PitchArtwork()
-        Spacer(Modifier.height(24.dp))
-        Text("FUTBOL PRO", color = White, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-        Text(if (register) "CREA TU CUENTA DE JUGADOR" else "TU SIGUIENTE NIVEL COMIENZA AQUÍ",
-            color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Spacer(Modifier.height(18.dp))
-        if (register) OutlinedTextField(value = playerName, onValueChange = { playerName = it },
-            modifier = Modifier.fillMaxWidth(), label = { Text("Nombre del jugador") }, singleLine = true)
-        OutlinedTextField(value = email, onValueChange = { email = it }, modifier = Modifier.fillMaxWidth(),
-            label = { Text("Correo electrónico") }, singleLine = true)
-        OutlinedTextField(value = password, onValueChange = { password = it }, modifier = Modifier.fillMaxWidth(),
-            label = { Text("Contraseña (mínimo 8 caracteres)") }, singleLine = true,
-            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
-        Spacer(Modifier.height(14.dp))
-        Button(onClick = {
-            scope.launch {
-                busy = true; message = ""; error = false
-                try {
-                    if (register) prefs.edit().putString("pending_registration_name", playerName).apply()
-                    val result = SupabaseRest.authenticate(email, password, register, prefs)
-                    message = result
-                    if (register) {
-                        if (playerName.isNotBlank()) prefs.edit().putString("name", playerName).apply()
-                        if (!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) onSignedIn()
-                    } else {
-                        prefs.edit().putBoolean("email_confirmed", false).apply()
-                        onSignedIn()
-                    }
-                } catch (e: Exception) { message = e.message ?: "No se pudo completar la operación."; error = true }
-                busy = false
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        focusedBorderColor = Color(0xFF72E5B2),
+        unfocusedBorderColor = Color(0xFF668078),
+        focusedLabelColor = Color(0xFF9AF2C6),
+        unfocusedLabelColor = Color(0xFFB5C9C1),
+        cursorColor = Color(0xFF9AF2C6)
+    )
+    Box(Modifier.fillMaxSize().background(
+        Brush.verticalGradient(listOf(Color(0xFF061712), Color(0xFF102D24), Color(0xFF07131D)))
+    )) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF2DD68B).copy(alpha = .20f), Color.Transparent),
+                center = androidx.compose.ui.geometry.Offset(w * .82f, h * .12f), radius = h * .36f),
+                radius = h * .36f, center = androidx.compose.ui.geometry.Offset(w * .82f, h * .12f))
+            drawCircle(Color.White.copy(alpha = .035f), w * .43f, androidx.compose.ui.geometry.Offset(w * .08f, h * .78f))
+            for (i in 0..5) {
+                val x = w * (.08f + i * .17f)
+                drawLine(Color.White.copy(alpha = .045f), androidx.compose.ui.geometry.Offset(x, h * .08f),
+                    androidx.compose.ui.geometry.Offset(x + w * .08f, h * .92f), 1.dp.toPx())
             }
-        }, enabled = !busy && email.contains("@") && password.length >= 8 && (!register || playerName.isNotBlank()),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White),
-            shape = RoundedCornerShape(14.dp)) {
-            Text(if (busy) "Un momento..." else if (register) "Crear mi cuenta" else "Iniciar sesión",
-                fontWeight = FontWeight.Bold)
         }
-        TextButton(onClick = { register = !register; message = ""; error = false }) {
-            Text(if (register) "Ya tengo cuenta · Iniciar sesión" else "Soy nuevo · Crear una cuenta",
-                color = Lime)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(8.dp))
+            PitchArtwork()
+            Spacer(Modifier.height(20.dp))
+            Text("FUTBOL PRO", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+            Text(if (register) "TU CARRERA EMPIEZA AQUÍ" else "VUELVE AL CAMPO", color = Color(0xFF8DE8B8),
+                fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+            Spacer(Modifier.height(17.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF10241F).copy(alpha = .96f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (register) "CREAR CUENTA" else "INICIAR SESIÓN", color = Color.White,
+                        fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (register) "Guarda tu progreso y personaliza tus entrenamientos."
+                        else "Entra y continúa tu plan de entrenamiento.",
+                        color = Color(0xFFB5C9C1), fontSize = 11.sp)
+                    Spacer(Modifier.height(15.dp))
+                    if (register) OutlinedTextField(
+                        value = playerName, onValueChange = { playerName = it },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Nombre del jugador") },
+                        singleLine = true, shape = RoundedCornerShape(13.dp), colors = fieldColors
+                    )
+                    OutlinedTextField(
+                        value = email, onValueChange = { email = it },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Correo electrónico") },
+                        singleLine = true, shape = RoundedCornerShape(13.dp), colors = fieldColors
+                    )
+                    OutlinedTextField(
+                        value = password, onValueChange = { password = it },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Contraseña (mínimo 8 caracteres)") },
+                        singleLine = true, shape = RoundedCornerShape(13.dp),
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        colors = fieldColors
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = {
+                        scope.launch {
+                            busy = true; message = ""; error = false
+                            try {
+                                if (register) prefs.edit().putString("pending_registration_name", playerName).apply()
+                                val result = SupabaseRest.authenticate(email, password, register, prefs)
+                                message = result
+                                if (register) {
+                                    if (playerName.isNotBlank()) prefs.edit().putString("name", playerName).apply()
+                                    if (!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) onSignedIn()
+                                } else {
+                                    prefs.edit().putBoolean("email_confirmed", false).apply()
+                                    onSignedIn()
+                                }
+                            } catch (e: Exception) { message = e.message ?: "No se pudo completar la operación."; error = true }
+                            busy = false
+                        }
+                    }, enabled = !busy && email.contains("@") && password.length >= 8 && (!register || playerName.isNotBlank()),
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF20C889), contentColor = Color(0xFF062018)),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(if (busy) "Un momento..." else if (register) "Crear mi cuenta" else "Iniciar sesión",
+                            fontWeight = FontWeight.ExtraBold)
+                    }
+                    TextButton(onClick = { register = !register; message = ""; error = false }) {
+                        Text(if (register) "Ya tengo cuenta · Iniciar sesión" else "Soy nuevo · Crear una cuenta",
+                            color = Color(0xFF9AF2C6), fontWeight = FontWeight.Bold)
+                    }
+                    if (message.isNotBlank()) {
+                        Surface(color = if (error) Color(0xFF512C27) else Color(0xFF183D30),
+                            shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                            Text(message, color = if (error) Color(0xFFFFB49E) else Color(0xFF9AF2C6),
+                                fontSize = 11.sp, modifier = Modifier.padding(12.dp))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Al registrarte recibirás un correo para confirmar tu dirección. Después vuelve aquí e inicia sesión.",
+                color = Color(0xFFB5C9C1), fontSize = 10.sp, lineHeight = 15.sp)
+            Spacer(Modifier.height(12.dp))
         }
-        if (message.isNotBlank()) {
-            Panel { Text(message, color = if (error) Orange else Lime, fontSize = 12.sp) }
-        }
-        Text("Al registrarte recibirás un correo para confirmar tu dirección. Después vuelve aquí e inicia sesión.",
-            color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
 }
 
