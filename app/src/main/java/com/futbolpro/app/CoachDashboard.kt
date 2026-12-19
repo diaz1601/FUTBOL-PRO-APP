@@ -1,0 +1,148 @@
+package com.futbolpro.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+
+private val CoachGreen = Color(0xFF13A879)
+private val CoachInk = Color(0xFF172B3A)
+private val CoachMuted = Color(0xFF60758A)
+private val CoachBg = Color(0xFFF3F7FB)
+
+@Composable
+fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf("Panel") }
+    var inviteCode by remember { mutableStateOf("") }
+    var generatedCode by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var players by remember { mutableStateOf(listOf<String>()) }
+    val coachName = prefs.getString("name", "Entrenador") ?: "Entrenador"
+    val team = prefs.getString("team_name", "Mi equipo") ?: "Mi equipo"
+
+    LaunchedEffect(Unit) {
+        if (prefs.getBoolean("coach_link_sql_ready", false)) {
+            try { players = SupabaseRest.getCoachPlayers(prefs) } catch (_: Exception) {}
+        }
+    }
+    Column(Modifier.fillMaxSize().background(CoachBg).verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("FUTBOL PRO · MODO ENTRENADOR", color = CoachGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Hola, $coachName", color = CoachInk, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                Text(team, color = CoachMuted, fontSize = 12.sp)
+            }
+            IconButton(onClick = onLogout) { Icon(Icons.Filled.Logout, "Cerrar sesión", tint = CoachMuted) }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Panel", "Plantilla", "Planificación", "Táctica").forEach {
+                FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) })
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        when (tab) {
+            "Panel" -> {
+                CoachCard {
+                    Text("CENTRO DE MANDO", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("Organiza tu equipo desde un solo lugar.", color = CoachInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CoachStat("Jugadores vinculados", players.size.toString(), Modifier.weight(1f))
+                        CoachStat("Categoría", prefs.getString("coaching_category", "Fútbol base") ?: "Fútbol base", Modifier.weight(1f))
+                    }
+                    Text("Herramientas disponibles para preparar sesiones, revisar el progreso y coordinar a tu plantilla.", color = CoachMuted, fontSize = 11.sp)
+                }
+                CoachCard {
+                    Text("VINCULAR JUGADORES", color = CoachGreen, fontWeight = FontWeight.Bold)
+                    Text("Genera una invitación. Comparte el código con tu jugador; él debe introducirlo y aceptar desde su propia cuenta.", color = CoachMuted, fontSize = 11.sp)
+                    Button(enabled = !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                            message = try {
+                                generatedCode = SupabaseRest.createCoachInvite(prefs)
+                                "Código creado. Compártelo únicamente con el jugador correspondiente."
+                            } catch (e: Exception) { e.message ?: "No se pudo crear el código." }
+                            busy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
+                        Text(if (busy) "Generando..." else "Generar código de invitación")
+                    }
+                    if (generatedCode.isNotBlank()) {
+                        Text("CÓDIGO DE INVITACIÓN", color = CoachMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(generatedCode, color = CoachInk, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("El jugador debe confirmar la invitación desde su cuenta.", color = CoachMuted, fontSize = 10.sp)
+                    }
+                    if (message.isNotBlank()) Text(message, color = CoachGreen, fontSize = 11.sp)
+                }
+            }
+            "Plantilla" -> {
+                CoachCard {
+                    Text("MI PLANTILLA", color = CoachGreen, fontWeight = FontWeight.Bold)
+                    Text("${players.size} cuentas vinculadas", color = CoachInk, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                    if (players.isEmpty()) Text("Todavía no hay jugadores vinculados. Genera un código en el Panel y compártelo.", color = CoachMuted, fontSize = 11.sp)
+                    players.forEachIndexed { index, player ->
+                        ListItem(headlineContent = { Text(player, color = CoachInk) }, supportingContent = { Text("Jugador vinculado", color = CoachMuted) }, leadingContent = { Icon(Icons.Filled.Person, null, tint = CoachGreen) })
+                        if (index < players.lastIndex) HorizontalDivider()
+                    }
+                    OutlinedButton(enabled = !busy, onClick = {
+                        scope.launch { busy = true; message = try { players = SupabaseRest.getCoachPlayers(prefs); "Plantilla actualizada." } catch(e:Exception) { e.message ?: "No se pudo actualizar." }; busy = false }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Actualizar plantilla") }
+                }
+            }
+            "Planificación" -> {
+                CoachCard {
+                    Text("PLANIFICACIÓN DE ENTRENAMIENTOS", color = CoachGreen, fontWeight = FontWeight.Bold)
+                    Text("Plan semanal", color = CoachInk, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("• Lunes: técnica individual y control orientado\n• Martes: velocidad y coordinación\n• Miércoles: recuperación activa\n• Jueves: táctica por líneas\n• Viernes: balón parado y estrategia\n• Sábado: partido o juego aplicado\n• Domingo: descanso", color = CoachMuted, fontSize = 12.sp, lineHeight = 20.sp)
+                    Text("Ajusta las cargas a la edad, nivel, calendario y recuperación de cada jugador.", color = CoachMuted, fontSize = 10.sp)
+                }
+                CoachCard {
+                    Text("GESTIÓN DEL CUERPO TÉCNICO", color = CoachGreen, fontWeight = FontWeight.Bold)
+                    Text("Usa el apartado de notas para registrar objetivos de la semana, observaciones y acuerdos del equipo.", color = CoachMuted, fontSize = 11.sp)
+                    var notes by remember { mutableStateOf(prefs.getString("pro_coach_notes", "") ?: "") }
+                    OutlinedTextField(notes, { notes = it; prefs.edit().putString("pro_coach_notes", it).apply() }, modifier = Modifier.fillMaxWidth(), minLines = 4, label = { Text("Notas del entrenador") })
+                }
+            }
+            else -> {
+                CoachCard {
+                    Text("PIZARRA TÁCTICA", color = CoachGreen, fontWeight = FontWeight.Bold)
+                    Text("Diseña tu formación y prepara movimientos de equipo.", color = CoachMuted, fontSize = 11.sp)
+                    Text("La pizarra interactiva está disponible en Centro PRO.", color = CoachInk, fontSize = 13.sp)
+                }
+                AdvancedHub(prefs)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        CoachCard {
+            Text("HERRAMIENTAS DEL ENTRENADOR", color = CoachGreen, fontWeight = FontWeight.Bold)
+            Text("Evaluación individual · control de asistencia · informes de rendimiento · biblioteca de ejercicios · seguimiento de objetivos · planificación táctica · calendario de partidos.", color = CoachMuted, fontSize = 11.sp, lineHeight = 18.sp)
+            Text("Algunas herramientas avanzadas se irán activando conforme conectemos sus datos reales.", color = CoachMuted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable private fun CoachCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Column(Modifier.padding(15.dp), content = content)
+    }
+}
+@Composable private fun CoachStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.background(Color(0xFFEAF4F0), RoundedCornerShape(12.dp)).padding(11.dp)) {
+        Text(label, color = CoachMuted, fontSize = 9.sp)
+        Text(value, color = CoachInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
