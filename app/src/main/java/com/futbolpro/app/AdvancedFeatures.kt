@@ -154,6 +154,10 @@ private val PB get() = FutbolThemeBg
  val ctx=LocalContext.current
  val scope=rememberCoroutineScope()
  var uploadMessage by remember { mutableStateOf("") }
+ val analyses = remember { mutableStateListOf<VideoAnalysisRecord>() }
+ LaunchedEffect(Unit) {
+  try { analyses.clear(); analyses.addAll(SupabaseRest.getVideoAnalyses(prefs)) } catch (_: Exception) { }
+ }
  val files=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("pro_media_uris",emptySet())?:emptySet())}}
  val pick=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
   uris.forEach{u->try{ctx.contentResolver.takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};if(!files.contains(u.toString()))files.add(u.toString())}
@@ -169,11 +173,22 @@ private val PB get() = FutbolThemeBg
    Row(verticalAlignment=Alignment.CenterVertically){
     Text("Archivo \${i+1}",color=PW,modifier=Modifier.weight(1f),fontSize=12.sp)
     TextButton(onClick={try{ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,ctx.contentResolver.getType(uri)?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(_:Exception){}}){Text("Abrir")}
-    TextButton(onClick={scope.launch { uploadMessage="Subiendo vídeo...";uploadMessage=try{SupabaseRest.uploadVideo(ctx,uri,prefs)}catch(e:Exception){"Error: "+(e.message?:"No se pudo subir")}}}){Text("Analizar IA")}
+    TextButton(onClick={scope.launch { uploadMessage="Subiendo vídeo...";uploadMessage=try{SupabaseRest.uploadVideo(ctx,uri,prefs).also { analyses.clear(); analyses.addAll(SupabaseRest.getVideoAnalyses(prefs)) }}catch(e:Exception){"Error: "+(e.message?:"No se pudo subir")}}}){Text("Analizar IA")}
     IconButton(onClick={files.remove(s);prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply()}){Icon(Icons.Filled.DeleteOutline,null,tint=PM)}
    }
   }
   if(uploadMessage.isNotBlank()) Text(uploadMessage,color=PX,fontSize=11.sp)
+ }
+ if (analyses.isNotEmpty()) {
+  ProCard {
+   Text("MIS ANÁLISIS RECIENTES",color=PX,fontWeight=FontWeight.Bold)
+   analyses.take(5).forEachIndexed { index, item ->
+    Text("ANÁLISIS ${index + 1} · ${item.status.uppercase()}",color=PW,fontSize=10.sp,fontWeight=FontWeight.Bold)
+    if (item.report.isNotBlank()) Text(item.report,color=PM,fontSize=11.sp,lineHeight=16.sp)
+    else Text("Este vídeo todavía no tiene un informe disponible.",color=PM,fontSize=10.sp)
+    if (index < analyses.take(5).lastIndex) Divider(color=PM.copy(alpha=.2f))
+   }
+  }
  }
  ProCard {
   Text("ANÁLISIS DE VÍDEO CON IA",color=PX,fontWeight=FontWeight.Bold)
