@@ -93,6 +93,13 @@ fun FeaturesHub(prefs: SharedPreferences) {
     var matchCount by remember { mutableIntStateOf(prefs.getInt("match_count", 0)) }
     var goals by remember { mutableIntStateOf(prefs.getInt("match_goals", 0)) }
     var assists by remember { mutableIntStateOf(prefs.getInt("match_assists", 0)) }
+    val performanceSkills = listOf("Técnica", "Velocidad", "Resistencia", "Control del balón", "Pase", "Disparo")
+    val performanceScores = remember {
+        mutableStateListOf<Float>().apply {
+            performanceSkills.forEach { add(prefs.getFloat("performance_$it", 5f)) }
+        }
+    }
+    val performanceAverage = performanceScores.average().toFloat()
     val categories = listOf("Todos", "Favoritos", "Control", "Pase", "Disparo", "Regate", "Velocidad", "Agilidad", "Fuerza", "Movilidad", "Táctica", "Defensa", "Portero")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Text("CENTRO DE DESARROLLO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -100,7 +107,7 @@ fun FeaturesHub(prefs: SharedPreferences) {
         Text("Herramientas para entrenar, competir y progresar.", color = HubMuted, fontSize = 11.sp)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("Biblioteca", "Retos", "Partidos", "Táctica").forEach { tab ->
+            listOf("Biblioteca", "Retos", "Partidos", "Táctica", "Rendimiento").forEach { tab ->
                 val selected = section == tab
                 Surface(onClick = { section = tab }, color = if (selected) HubLime else HubCard,
                     shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
@@ -230,6 +237,67 @@ fun FeaturesHub(prefs: SharedPreferences) {
                     HubPanel { Text("ÚLTIMO REGISTRO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold); Text(last, color = HubWhite, fontSize = 12.sp) }
                 }
                 Text("Registro manual: las estadísticas no se verifican automáticamente.", color = HubMuted, fontSize = 10.sp)
+            }
+            "Rendimiento" -> {
+                Text("EVALUACIÓN DEL JUGADOR", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Valora tu nivel del 1 al 10. Actualiza las puntuaciones cuando notes avances.", color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                HubPanel {
+                    Text("ÍNDICE GENERAL", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(String.format("%.1f / 10", performanceAverage), color = HubWhite, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                    LinearProgressIndicator(progress = { performanceAverage / 10f }, modifier = Modifier.fillMaxWidth(),
+                        color = HubLime, trackColor = Color(0xFF263128))
+                    Text(
+                        if (performanceAverage >= 8f) "Buen nivel general. Mantén la constancia y trabaja los detalles."
+                        else if (performanceAverage >= 6f) "Vas por buen camino. Refuerza la habilidad con menor puntuación."
+                        else "Empieza con objetivos pequeños y mejora una habilidad cada vez.",
+                        color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp
+                    )
+                }
+                performanceSkills.forEachIndexed { index, skill ->
+                    HubPanel {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(skill, color = HubWhite, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f))
+                            Text("${performanceScores[index].toInt()} / 10", color = HubLime,
+                                fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Slider(value = performanceScores[index], onValueChange = { value ->
+                            performanceScores[index] = value
+                            prefs.edit().putFloat("performance_$skill", value).apply()
+                        }, valueRange = 1f..10f, steps = 8,
+                            colors = SliderDefaults.colors(thumbColor = HubLime, activeTrackColor = HubLime))
+                        Text(
+                            when (skill) {
+                                "Técnica" -> "Dominio de fundamentos, golpeo y ejecución de movimientos."
+                                "Velocidad" -> "Rapidez en arrancadas y desplazamientos cortos."
+                                "Resistencia" -> "Capacidad para mantener el esfuerzo durante el partido."
+                                "Control del balón" -> "Primer toque, conducción y protección del balón."
+                                "Pase" -> "Precisión, fuerza adecuada y elección del pase."
+                                else -> "Precisión y calidad al finalizar las jugadas."
+                            },
+                            color = HubMuted, fontSize = 10.sp, lineHeight = 14.sp
+                        )
+                    }
+                }
+                val weakestIndex = performanceScores.indices.minByOrNull { performanceScores[it] } ?: 0
+                HubPanel {
+                    Text("TU PRIORIDAD DE MEJORA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(performanceSkills[weakestIndex], color = HubWhite, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Dedica una parte de tus próximas sesiones a esta habilidad. Repite la evaluación cada dos semanas para comparar tu progreso.",
+                        color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text("Consejo: sé sincero al puntuarte. Esta evaluación es orientativa y no mide automáticamente tu rendimiento.",
+                        color = HubMuted, fontSize = 9.sp, lineHeight = 14.sp)
+                }
+                OutlinedButton(onClick = {
+                    performanceSkills.forEachIndexed { index, skill ->
+                        performanceScores[index] = 5f
+                        prefs.edit().putFloat("performance_$skill", 5f).apply()
+                    }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Refresh, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Reiniciar evaluación")
+                }
             }
             else -> {
                 Text("PIZARRA TÁCTICA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
