@@ -28,14 +28,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-private val Bg = Color(0xFF080B09)
-private val CardBg = Color(0xFF121914)
-private val CardAlt = Color(0xFF1B261E)
-private val Lime = Color(0xFFC2F36B)
-private val Muted = Color(0xFF91A095)
-private val White = Color(0xFFF4F7F1)
-private val Blue = Color(0xFF7CC8FF)
-private val Orange = Color(0xFFFFB86B)
+private val Bg = Color(0xFFF3F7FB)
+private val CardBg = Color(0xFFFFFFFF)
+private val CardAlt = Color(0xFFE6F0F4)
+private val Lime = Color(0xFF13A879)
+private val Muted = Color(0xFF60758A)
+private val White = Color(0xFF172B3A)
+private val Blue = Color(0xFF2878C7)
+private val Orange = Color(0xFFE28A34)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,7 +94,7 @@ private fun FutbolPro(
         save(name, position, level, goal, water, sessions)
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White, onBackground = White, onPrimary = Color.White, onSecondary = White)) {
         if (!signedIn) {
             AuthPage(prefs) {
                 signedIn = true
@@ -176,9 +176,9 @@ private fun FutbolPro(
 
 @Composable
 private fun PitchArtwork() {
-    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF17251B))) {
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD9EEE5))) {
         Box(Modifier.fillMaxWidth().height(154.dp).background(
-            Brush.linearGradient(listOf(Color(0xFF27442A), Color(0xFF101B14))))) {
+            Brush.linearGradient(listOf(Color(0xFFB7E7D1), Color(0xFFE7F4EF))))) {
             Canvas(Modifier.fillMaxSize()) {
                 val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
                 drawRoundRect(color = Color.White.copy(alpha = .48f), topLeft = androidx.compose.ui.geometry.Offset(size.width * .43f, 12.dp.toPx()),
@@ -276,11 +276,11 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
     }
     Panel {
         Text("PREFERENCIAS", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text("Tema oscuro premium activo", color = White, fontWeight = FontWeight.SemiBold)
-        Text("FUTBOL PRO usa una interfaz oscura con acentos verdes para facilitar la lectura.", color = Muted, fontSize = 11.sp)
+        Text("Nuevo tema claro deportivo", color = White, fontWeight = FontWeight.SemiBold)
+        Text("FUTBOL PRO ahora usa fondos claros, verde esmeralda y azul para una lectura más cómoda.", color = Muted, fontSize = 11.sp)
     }
     Button(onClick = signOut, modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38231F), contentColor = Orange)) {
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE9D6), contentColor = Orange)) {
         Icon(Icons.Filled.Logout, null); Spacer(Modifier.width(8.dp)); Text("Cerrar sesión")
     }
 }
@@ -318,7 +318,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     PitchArtwork()
     Spacer(Modifier.height(14.dp))
     Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardAlt)) {
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF2B3B20), CardAlt, CardBg))).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFFDDF4E9), CardAlt, CardBg))).padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("MISIÓN DEL DÍA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.weight(1f)); Icon(Icons.Filled.Bolt, null, tint = Lime)
