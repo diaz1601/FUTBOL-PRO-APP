@@ -246,7 +246,7 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
             }
         }, enabled = !busy && email.contains("@") && password.length >= 8 && (!register || playerName.isNotBlank()),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg),
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White),
             shape = RoundedCornerShape(14.dp)) {
             Text(if (busy) "Un momento..." else if (register) "Crear mi cuenta" else "Iniciar sesión",
                 fontWeight = FontWeight.Bold)
@@ -327,7 +327,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
             Text(if (done) "¡Trabajo completado!" else "Construye tu mejor versión", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text(if (done) "Sesión registrada. Ahora dale prioridad a la recuperación." else "Una sesión enfocada vale más que entrenar sin un plan.", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(15.dp))
-            Button(onClick = train, shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)) {
+            Button(onClick = train, shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White)) {
                 Text(if (done) "Ver mi plan" else "Empezar entrenamiento", fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(7.dp)); Icon(Icons.Filled.ArrowForward, null, modifier = Modifier.size(16.dp))
             }
@@ -413,7 +413,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     drills.forEach { d ->
         Panel {
             Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF29391D)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFD8EDE4)), contentAlignment = Alignment.Center) {
                     Text(d.first, color = Lime, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
                 Spacer(Modifier.width(10.dp))
@@ -454,7 +454,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             },
             enabled = !weeklyBusy && !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White)
         ) {
             Icon(Icons.Filled.AutoAwesome, null)
             Spacer(Modifier.width(7.dp))
@@ -469,8 +469,8 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         Text("Ten agua cerca, usa un espacio seguro y adapta las repeticiones a tu nivel. No entrenes con dolor.", color = White, fontSize = 11.sp)
     }
     Button(onClick = complete, enabled = !done, modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg,
-            disabledContainerColor = Color(0xFF29391D), disabledContentColor = Lime)) {
+        shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White,
+            disabledContainerColor = Color(0xFFD8EDE4), disabledContentColor = Lime)) {
         Icon(if (done) Icons.Filled.CheckCircle else Icons.Filled.Flag, null)
         Spacer(Modifier.width(8.dp)); Text(if (done) "Sesión registrada" else "Marcar sesión completada", fontWeight = FontWeight.Bold)
     }
@@ -494,7 +494,7 @@ private fun ProgressPage(sessions: Int, water: Int, done: Boolean) {
             days.forEachIndexed { i, day ->
                 val active = (i == 2 && done) || (i == 0 && sessions > 0)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(if (active) Color(0xFF29391D) else CardAlt), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(if (active) Color(0xFFD8EDE4) else CardAlt), contentAlignment = Alignment.Center) {
                         if (active) Icon(Icons.Filled.Check, null, tint = Lime) else Text("·", color = Muted)
                     }
                     Spacer(Modifier.height(5.dp)); Text(day, color = Muted, fontSize = 10.sp)
@@ -579,7 +579,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White)
         ) {
             Icon(Icons.Filled.AutoAwesome, null)
             Spacer(Modifier.width(7.dp))
@@ -625,7 +625,7 @@ private fun ProfilePage(
         FieldLabel("NOMBRE")
         OutlinedTextField(name, setName, modifier = Modifier.fillMaxWidth(), singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = White, unfocusedTextColor = White,
-                focusedBorderColor = Lime, unfocusedBorderColor = Color(0xFF3B493F), cursorColor = Lime))
+                focusedBorderColor = Lime, unfocusedBorderColor = Color(0xFFCAD8DF), cursorColor = Lime))
         Spacer(Modifier.height(10.dp))
         Choice("POSICIÓN", position, listOf("Portero", "Defensa", "Mediocampista", "Delantero"), setPosition)
         Spacer(Modifier.height(9.dp))
