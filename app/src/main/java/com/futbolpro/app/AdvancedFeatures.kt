@@ -79,6 +79,34 @@ private val PB get() = FutbolThemeBg
  var newName by remember { mutableStateOf("") }
  var notes by remember { mutableStateOf(prefs.getString("pro_coach_notes","") ?: "") }
  ProCard {
+  Row(verticalAlignment=Alignment.CenterVertically) {
+   Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+    Text("GESTIÓN DE PLANTILLA",color=PX,fontWeight=FontWeight.ExtraBold,fontSize=9.sp,letterSpacing=1.2.sp)
+    Text("Tu equipo.\nTu estrategia.",color=PW,fontWeight=FontWeight.ExtraBold,fontSize=22.sp,lineHeight=25.sp)
+    Text("Organiza jugadores y prepara tus sesiones.",color=PM,fontSize=10.sp)
+   }
+   Box(Modifier.size(86.dp).background(Color(0xFF123D2B),RoundedCornerShape(18.dp)),contentAlignment=Alignment.Center) {
+    Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+     val line=Color.White.copy(alpha=.45f)
+     drawRoundRect(line,topLeft=Offset(size.width*.08f,size.height*.08f),size=androidx.compose.ui.geometry.Size(size.width*.84f,size.height*.84f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()),style=Stroke(1.dp.toPx()))
+     drawLine(line,Offset(size.width*.5f,size.height*.08f),Offset(size.width*.5f,size.height*.92f),1.dp.toPx())
+     drawCircle(line,size.minDimension*.14f,Offset(size.width*.5f,size.height*.5f),style=Stroke(1.dp.toPx()))
+     listOf(.28f to .28f,.5f to .22f,.72f to .28f,.35f to .68f,.65f to .68f).forEach { (x,y) -> drawCircle(Color(0xFFB8FF70),4.dp.toPx(),Offset(size.width*x,size.height*y)) }
+    }
+   }
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+   Column(Modifier.weight(1f).background(Color(0xFF172C25),RoundedCornerShape(10.dp)).padding(9.dp)) {
+    Text("JUGADORES",color=PM,fontSize=8.sp,fontWeight=FontWeight.Bold)
+    Text(names.size.toString(),color=PW,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
+   }
+   Column(Modifier.weight(1f).background(Color(0xFF172C25),RoundedCornerShape(10.dp)).padding(9.dp)) {
+    Text("LÍMITE",color=PM,fontSize=8.sp,fontWeight=FontWeight.Bold)
+    Text("30",color=PW,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
+   }
+  }
+ }
+ ProCard {
   Text("MODO ENTRENADOR",color=PX,fontWeight=FontWeight.Bold)
   OutlinedTextField(title,{title=it;prefs.edit().putString("pro_team_name",it).apply()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Equipo")})
   Text("\${names.size} jugadores",color=PM,fontSize=11.sp)
