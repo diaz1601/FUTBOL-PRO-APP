@@ -108,6 +108,9 @@ object SupabaseRest {
         if (savedOnboarding != null) {
             prefs.edit()
                 .putString("onboarding_data", savedOnboarding.toString())
+                .putString("user_role", savedOnboarding.optString("user_role", "player"))
+                .putString("team_name", savedOnboarding.optString("team_name", "Mi equipo"))
+                .putString("coaching_category", savedOnboarding.optString("coaching_category", "Fútbol base"))
                 .putBoolean("onboarding_complete", true)
                 .putString("name", savedOnboarding.optString("player_name", prefs.getString("name", "Jugador")))
                 .putString("position", savedOnboarding.optString("position", prefs.getString("position", "Delantero")))
@@ -173,6 +176,32 @@ object SupabaseRest {
         val response=JSONObject(request("/functions/v1/futbol-coach","POST",token,
             JSONObject().put("message",question).put("player",player).toString()))
         response.optString("answer").ifBlank { response.optString("error","La IA no devolvió una respuesta.") }
+    }
+
+
+    suspend fun createCoachInvite(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión primero.")
+        val result = request("/rest/v1/rpc/create_coach_invite", "POST", token, "{}")
+        val value = result.trim().removeSurrounding("\"").trim()
+        if (value.isBlank()) error("No se recibió un código.")
+        value
+    }
+
+    suspend fun acceptCoachInvite(prefs: android.content.SharedPreferences, code: String): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión primero.")
+        require(code.trim().length >= 6) { "Escribe el código que te compartió tu entrenador." }
+        val body = JSONObject().put("invite_code", code.trim().uppercase()).toString()
+        val result = request("/rest/v1/rpc/accept_coach_invite", "POST", token, body)
+        result.trim().removeSurrounding("\"").ifBlank { "Vinculación confirmada." }
+    }
+
+    suspend fun getCoachPlayers(prefs: android.content.SharedPreferences): List<String> = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión primero.")
+        val result = JSONArray(request("/rest/v1/rpc/get_coach_players", "POST", token, "{}"))
+        (0 until result.length()).mapNotNull { i ->
+            val row = result.optJSONObject(i)
+            row?.optString("display_name")?.takeIf { it.isNotBlank() }
+        }
     }
 
     suspend fun uploadVideo(context: Context, uri: Uri, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
