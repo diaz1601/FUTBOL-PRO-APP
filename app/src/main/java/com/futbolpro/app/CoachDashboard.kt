@@ -33,6 +33,9 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var players by remember { mutableStateOf(listOf<String>()) }
+    var playerRecords by remember { mutableStateOf(listOf<CoachPlayerRecord>()) }
+    var selectedPlayerIds by remember { mutableStateOf(setOf<String>()) }
+    var routineMessage by remember { mutableStateOf("") }
     var routineTitle by remember { mutableStateOf("Sesión técnica individual") }
     var routineBody by remember { mutableStateOf("Calentamiento: 10 min\nControl orientado: 3 x 5 min\nPase y recepción: 4 x 4 min\nJuego aplicado: 10 min\nVuelta a la calma: 5 min") }
     var aiQuestion by remember { mutableStateOf("") }
@@ -43,8 +46,11 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
     val team = prefs.getString("team_name", "Mi equipo") ?: "Mi equipo"
 
     LaunchedEffect(Unit) {
-        if (prefs.getBoolean("coach_link_sql_ready", false)) {
-            try { players = SupabaseRest.getCoachPlayers(prefs) } catch (_: Exception) {}
+        if (prefs.getBoolean("coach_link_sql_ready", true)) {
+            try {
+                players = SupabaseRest.getCoachPlayers(prefs)
+                playerRecords = SupabaseRest.getCoachPlayerRecords(prefs)
+            } catch (_: Exception) {}
         }
     }
     Column(Modifier.fillMaxSize().background(CoachBg).verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -140,14 +146,45 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                     OutlinedTextField(routineTitle, { routineTitle = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Nombre de la rutina") })
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(routineBody, { routineBody = it }, modifier = Modifier.fillMaxWidth(), minLines = 7, label = { Text("Bloques, ejercicios, series, descansos y duración") })
-                    Button(enabled = routineTitle.isNotBlank() && routineBody.isNotBlank(), onClick = {
+                    Text("ASIGNAR DENTRO DE FUTBOL PRO", color = CoachGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    if (playerRecords.isEmpty()) {
+                        Text("Todavía no hay jugadores vinculados. En Panel genera un código y pide a cada jugador que lo acepte.", color = CoachMuted, fontSize = 10.sp)
+                    } else {
+                        playerRecords.forEach { player ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = player.userId in selectedPlayerIds, onCheckedChange = { checked ->
+                                    selectedPlayerIds = if (checked) selectedPlayerIds + player.userId else selectedPlayerIds - player.userId
+                                })
+                                Text(player.displayName, color = CoachInk, fontSize = 12.sp)
+                            }
+                        }
+                        Button(enabled = !busy && selectedPlayerIds.isNotEmpty() && routineTitle.isNotBlank() && routineBody.isNotBlank(), onClick = {
+                            scope.launch {
+                                busy = true
+                                routineMessage = ""
+                                try {
+                                    selectedPlayerIds.forEach { playerId ->
+                                        SupabaseRest.assignCoachRoutine(prefs, playerId, routineTitle, routineBody)
+                                    }
+                                    routineMessage = "Rutina enviada dentro de FUTBOL PRO a ${selectedPlayerIds.size} jugador(es)."
+                                    selectedPlayerIds = emptySet()
+                                } catch (e: Exception) {
+                                    routineMessage = e.message ?: "No se pudo asignar la rutina."
+                                }
+                                busy = false
+                            }
+                        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
+                            Icon(Icons.Filled.Send, null); Spacer(Modifier.width(7.dp)); Text(if (busy) "Enviando..." else "Asignar rutina a jugadores")
+                        }
+                    }
+                    if (routineMessage.isNotBlank()) Text(routineMessage, color = CoachGreen, fontSize = 10.sp)
+                    OutlinedButton(enabled = routineTitle.isNotBlank() && routineBody.isNotBlank(), onClick = {
                         val shareText = "FUTBOL PRO · RUTINA: $routineTitle\n\n$routineBody\n\nCompleta la sesión y registra tu progreso en FUTBOL PRO."
                         val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, routineTitle); putExtra(Intent.EXTRA_TEXT, shareText) }
-                        context.startActivity(Intent.createChooser(send, "Enviar rutina a jugadores"))
-                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
-                        Icon(Icons.Filled.Send, null); Spacer(Modifier.width(7.dp)); Text("Compartir rutina con jugadores")
+                        context.startActivity(Intent.createChooser(send, "Compartir rutina"))
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Compartir también por WhatsApp o correo")
                     }
-                    Text("Se abrirá el menú de compartir de Android. Elige WhatsApp, correo u otra aplicación y selecciona a tus jugadores.", color = CoachMuted, fontSize = 10.sp)
                 }
                 CoachCard {
                     Text("PLANTILLA DE SESIÓN", color = CoachGreen, fontWeight = FontWeight.Bold)
