@@ -890,6 +890,27 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
     Text("Progreso", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
     Text("Datos registrados de tus entrenamientos.", color = Muted, fontSize = 12.sp)
     Spacer(Modifier.height(14.dp))
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF10382F))) {
+        Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF174C3D), Color(0xFF101E2B)))).padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("TU OBJETIVO DE ESTA SEMANA", color = Color(0xFF9DECCB), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("$weekCount de $goal sesiones", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(if (weekCount >= goal) "¡Meta semanal conseguida!" else "Sigue avanzando a tu propio ritmo.", color = Color(0xFFD0E8DF), fontSize = 10.sp)
+                }
+                Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawArc(Color.White.copy(alpha = .18f), -90f, 360f, false,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7.dp.toPx()))
+                        drawArc(Color(0xFF55E6AD), -90f, 360f * completion, false,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    }
+                    Text("${(completion * 100).toInt()}%", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
     Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF12372F))) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -908,7 +929,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
         Metric("VASOS HOY", water.toString(), "registro actual", Icons.Filled.WaterDrop, Modifier.weight(1f))
     }
     Spacer(Modifier.height(18.dp))
-    Section("CONSTANCIA SEMANAL", "$weekCount de $goal sesiones objetivo")
+    Section("TU ACTIVIDAD SEMANAL", "$weekCount de $goal sesiones objetivo")
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -966,7 +987,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
         Spacer(Modifier.height(9.dp))
         Text(if (weekCount == 0) "Aún no hay sesiones registradas esta semana. Completa un entrenamiento para comenzar tu gráfico." else "El gráfico muestra únicamente los días en los que marcaste una sesión como completada.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
-    Section("TUS ÁREAS DE MEJORA", "Construye una base equilibrada")
+    Section("ÁREAS PARA SEGUIR MEJORANDO", "Construye una base equilibrada")
     listOf("Técnica" to "Control, pase y primer toque", "Físico" to "Velocidad, fuerza y resistencia", "Recuperación" to "Sueño, descanso e hidratación").forEachIndexed { i, pair ->
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
