@@ -1418,6 +1418,16 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
                 }
             }
         }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+            Surface(color=Lime,shape=CircleShape,modifier=Modifier.size(7.dp)) {}
+            Spacer(Modifier.width(5.dp))
+            Text("Sesión completada",color=Muted,fontSize=9.sp)
+            Spacer(Modifier.width(14.dp))
+            Surface(color=CardAlt,shape=CircleShape,modifier=Modifier.size(7.dp)) {}
+            Spacer(Modifier.width(5.dp))
+            Text("Día sin sesión",color=Muted,fontSize=9.sp)
+        }
+        Spacer(Modifier.height(7.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             week.forEach { item ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
