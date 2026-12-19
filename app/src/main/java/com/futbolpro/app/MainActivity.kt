@@ -1,6 +1,7 @@
 package com.futbolpro.app
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -18,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -729,6 +731,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var editingDiaryDate by remember { mutableStateOf<String?>(null) }
     var historyRefresh by remember { mutableIntStateOf(0) }
     val weeklyScope = rememberCoroutineScope()
+    val shareContext = LocalContext.current
     val blocks = listOf(
         Triple("Activación y movilidad", "8 min", "Trote suave y movilidad de tobillos, cadera y rodillas."),
         Triple("Dominio del balón", "10 min", "Conducción con ambos pies y cambios de dirección."),
@@ -949,6 +952,34 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                     Spacer(Modifier.height(5.dp))
                     Text(effortAdvice, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                 }
+            }
+            OutlinedButton(
+                onClick = {
+                    val report = buildString {
+                        appendLine("FUTBOL PRO · RESUMEN DE ENTRENAMIENTOS")
+                        appendLine("Registros incluidos: ${diaryDays.size}")
+                        appendLine("Esfuerzo promedio: ${String.format(Locale.US, "%.1f", averageEffort)}/10")
+                        appendLine()
+                        diaryDays.forEach { date ->
+                            appendLine(date + " · Esfuerzo " + prefs.getFloat("session_effort_$date", 5f).toInt() + "/10")
+                            val note = prefs.getString("session_note_$date", "").orEmpty()
+                            appendLine(if (note.isBlank()) "Sin notas." else note)
+                            appendLine()
+                        }
+                        appendLine("Resumen creado desde FUTBOL PRO.")
+                    }
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "Mi progreso en FUTBOL PRO")
+                        putExtra(Intent.EXTRA_TEXT, report)
+                    }
+                    shareContext.startActivity(Intent.createChooser(sendIntent, "Compartir resumen"))
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.Share, null, tint = Lime)
+                Spacer(Modifier.width(7.dp))
+                Text("Compartir resumen de entrenamientos", color = Lime)
             }
             if (averageEffort >= 8f) {
                 Panel {
