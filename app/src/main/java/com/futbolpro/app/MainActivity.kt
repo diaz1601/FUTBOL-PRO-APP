@@ -888,6 +888,41 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         }
         if (noteSaved) Text("Diario guardado en este teléfono.", color = Lime, fontSize = 10.sp)
     }
+    val diaryDays = remember(sessionNote, sessionEffort, noteSaved) {
+        prefs.all.keys
+            .filter { it.startsWith("session_note_") }
+            .map { it.removePrefix("session_note_") }
+            .filter { prefs.getString("session_note_$it", "").orEmpty().isNotBlank() || prefs.contains("session_effort_$it") }
+            .distinct()
+            .sortedDescending()
+            .take(7)
+    }
+    Panel {
+        Text("HISTORIAL DE ENTRENAMIENTOS", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Tus últimas sesiones guardadas aparecen aquí.", color = Muted, fontSize = 11.sp)
+        Spacer(Modifier.height(8.dp))
+        if (diaryDays.isEmpty()) {
+            Text("Todavía no tienes sesiones guardadas. Escribe tu primera nota y pulsa Guardar mi diario.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+        } else {
+            diaryDays.forEach { date ->
+                Surface(color = CardAlt, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
+                    Column(Modifier.padding(11.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(date, color = Lime, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                            Text("Esfuerzo ${prefs.getFloat("session_effort_$date", 5f).toInt()}/10", color = White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        val savedNote = prefs.getString("session_note_$date", "").orEmpty()
+                        if (savedNote.isNotBlank()) {
+                            Spacer(Modifier.height(5.dp))
+                            Text(savedNote, color = White, fontSize = 11.sp, lineHeight = 16.sp)
+                        } else {
+                            Text("Sin notas escritas.", color = Muted, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
     Panel {
         Text("ENTRENA CON SEGURIDAD", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
         Text("Ten agua cerca, usa un espacio seguro y adapta las repeticiones a tu nivel. No entrenes con dolor; detente si aparece mareo o malestar.", color = White, fontSize = 11.sp, lineHeight = 16.sp)
