@@ -180,9 +180,18 @@ private val PB get() = FutbolThemeBg
     @Deprecated("Deprecated") override fun onStatusChanged(p:String?,s:Int,b:Bundle?){}
     override fun onProviderEnabled(p:String){};override fun onProviderDisabled(p:String){msg="Activa el GPS del teléfono."}
    }
-   try {val provider=if(lm.isProviderEnabled(LocationManager.GPS_PROVIDER))LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER;lm.requestLocationUpdates(provider,2000L,2f,listener)}
-   catch(_:SecurityException){msg="Permiso de ubicación no disponible.";active=false}
-   onDispose{lm.removeUpdates(listener)}
+   val provider=listOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER)
+    .firstOrNull { candidate -> runCatching { lm.isProviderEnabled(candidate) }.getOrDefault(false) }
+   if(provider==null) {
+    msg="No hay un proveedor de ubicación disponible. Activa el GPS e inténtalo de nuevo."
+    active=false
+   } else {
+    try { lm.requestLocationUpdates(provider,2000L,2f,listener) }
+    catch(_:SecurityException) { msg="Permiso de ubicación no disponible.";active=false }
+    catch(_:IllegalArgumentException) { msg="El proveedor GPS no está disponible en este dispositivo.";active=false }
+    catch(_:Exception) { msg="No se pudo iniciar el GPS. Comprueba la ubicación del teléfono.";active=false }
+   }
+   onDispose{runCatching { lm.removeUpdates(listener) }}
   } else onDispose{}
  }
  ProCard {
