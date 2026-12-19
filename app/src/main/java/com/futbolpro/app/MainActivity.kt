@@ -88,7 +88,6 @@ private fun FutbolPro(
     var extra by remember { mutableStateOf("") }
     var signedIn by remember { mutableStateOf(!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) }
     var menuOpen by remember { mutableStateOf(false) }
-    var jokeOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(name, position, level, goal, water, sessions) {
         save(name, position, level, goal, water, sessions)
@@ -158,15 +157,6 @@ private fun FutbolPro(
                         }
                     }
                 }
-            }
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-                FloatingActionButton(onClick = { jokeOpen = true },
-                    modifier = Modifier.padding(end = 18.dp, bottom = 18.dp).size(48.dp),
-                    containerColor = Lime, contentColor = Bg) { Icon(Icons.Filled.EmojiEmotions, "Una broma") }
-                if (jokeOpen) AlertDialog(onDismissRequest = { jokeOpen = false }, containerColor = CardBg,
-                    title = { Text("Pausa de vestuario ⚽", color = Lime) },
-                    text = { Text("¿Por qué el balón fue al psicólogo? ¡Porque tenía demasiada presión! 😄", color = White) },
-                    confirmButton = { TextButton(onClick = { jokeOpen = false }) { Text("Jajaja", color = Lime) } })
             }
         }
     }
