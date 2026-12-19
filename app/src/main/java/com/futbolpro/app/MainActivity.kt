@@ -935,14 +935,29 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
         Spacer(Modifier.height(8.dp))
         LinearProgressIndicator(progress = { completion }, modifier = Modifier.fillMaxWidth().height(9.dp).clip(CircleShape), color = Lime, trackColor = CardAlt)
         Spacer(Modifier.height(12.dp))
-        Canvas(Modifier.fillMaxWidth().height(112.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(126.dp)) {
             val slot = size.width / 7f
-            val maxHeight = size.height * .82f
+            val maxHeight = size.height * .78f
+            // Líneas guía suaves para que el gráfico sea más fácil de leer.
+            for (line in 1..3) {
+                val y = size.height - (size.height * .20f * line)
+                drawLine(color = Muted.copy(alpha = .18f), start = androidx.compose.ui.geometry.Offset(0f, y), end = androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
+            }
             week.forEachIndexed { index, item ->
-                val barWidth = slot * .42f
-                val barHeight = if (item.third > 0) maxHeight else 5.dp.toPx()
+                val barWidth = slot * .44f
+                val barHeight = if (item.third > 0) maxHeight else 8.dp.toPx()
                 val left = slot * index + (slot - barWidth) / 2f
-                drawRoundRect(color = if (item.third > 0) Lime else CardAlt, topLeft = androidx.compose.ui.geometry.Offset(left, size.height - barHeight), size = androidx.compose.ui.geometry.Size(barWidth, barHeight), cornerRadius = androidx.compose.ui.geometry.CornerRadius(7.dp.toPx()))
+                val top = size.height - barHeight
+                drawRoundRect(
+                    color = if (item.third > 0) Lime else CardAlt,
+                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                    size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx())
+                )
+                if (item.third > 0) {
+                    drawCircle(color = Lime.copy(alpha = .22f), radius = barWidth * .9f,
+                        center = androidx.compose.ui.geometry.Offset(left + barWidth / 2f, top))
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
