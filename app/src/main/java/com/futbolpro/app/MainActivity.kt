@@ -2,6 +2,8 @@ package com.futbolpro.app
 
 import android.os.Bundle
 import android.content.Intent
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -736,12 +738,17 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var restSecondsLeft by remember { mutableIntStateOf(60) }
     var restDuration by remember { mutableIntStateOf(60) }
     var restRunning by remember { mutableStateOf(false) }
+    val restTone = remember { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80) }
+    DisposableEffect(Unit) {
+        onDispose { restTone.release() }
+    }
     LaunchedEffect(restRunning, restSecondsLeft) {
         if (restRunning && restSecondsLeft > 0) {
             delay(1000)
             restSecondsLeft -= 1
         } else if (restSecondsLeft == 0) {
             restRunning = false
+            restTone.startTone(ToneGenerator.TONE_PROP_BEEP, 700)
         }
     }
     val blocks = listOf(
