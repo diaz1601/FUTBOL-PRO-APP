@@ -26,19 +26,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val AvatarBg = Color(0xFF17231A)
-private val AvatarLime = Color(0xFFC2F36B)
+private val AvatarLime = Color(0xFF13A879)
 private val skinOptions = listOf(Color(0xFFF4C9A8), Color(0xFFD99B72), Color(0xFFAD704C), Color(0xFF75452F), Color(0xFF5A382B))
 private val hairOptions = listOf(Color(0xFF241A16), Color(0xFF573A25), Color(0xFFB77A35), Color(0xFF292D35), Color(0xFFB9B6A8))
 private val shirtOptions = listOf(Color(0xFFC2F36B), Color(0xFF2878D0), Color(0xFFE64B4B), Color(0xFFF2F2F2), Color(0xFF8C54C8), Color(0xFF20252B))
 
 @Composable
 fun CoachAvatar(modifier: Modifier = Modifier) {
-    AvatarArt(
-        skin = Color(0xFFD99B72),
-        shirt = AvatarLime,
-        hair = Color(0xFF20252B),
-        modifier = modifier
-    )
+    Box(modifier, contentAlignment = Alignment.Center) { FutbolAvatar(112.dp, coach = true) }
 }
 
 @Composable
@@ -46,22 +41,29 @@ fun PlayerAvatarEditor(prefs: SharedPreferences) {
     var skinIndex by remember { mutableIntStateOf(prefs.getInt("avatar_skin", 1).coerceIn(skinOptions.indices)) }
     var hairIndex by remember { mutableIntStateOf(prefs.getInt("avatar_hair", 0).coerceIn(hairOptions.indices)) }
     var shirtIndex by remember { mutableIntStateOf(prefs.getInt("avatar_shirt", 0).coerceIn(shirtOptions.indices)) }
+    var avatarStyle by remember { mutableStateOf(prefs.getString("avatar_style", "realistic") ?: "realistic") }
 
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("MI AVATAR", color = AvatarLime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Text("Crea tu jugador", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Personaliza su aspecto y uniforme.", color = Color(0xFF91A095), fontSize = 11.sp)
+                Text("Elige un avatar realista o crea uno a tu gusto.", color = FutbolThemeMuted, fontSize = 11.sp)
             }
-            AvatarArt(
-                skinOptions[skinIndex],
-                shirtOptions[shirtIndex],
-                hairOptions[hairIndex],
-                Modifier.size(116.dp)
+            if (avatarStyle == "realistic") FutbolAvatar(116.dp) else AvatarArt(
+                skinOptions[skinIndex], shirtOptions[shirtIndex], hairOptions[hairIndex], Modifier.size(116.dp)
             )
         }
         Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = avatarStyle == "realistic", onClick = {
+                avatarStyle = "realistic"; prefs.edit().putString("avatar_style", avatarStyle).apply()
+            }, label = { Text("Avatar 3D realista") })
+            FilterChip(selected = avatarStyle == "custom", onClick = {
+                avatarStyle = "custom"; prefs.edit().putString("avatar_style", avatarStyle).apply()
+            }, label = { Text("Crear el mío") })
+        }
+        if (avatarStyle == "custom") {
         Text("TONO DE PIEL", color = Color(0xFF91A095), fontSize = 9.sp, fontWeight = FontWeight.Bold)
         PaletteRow(skinOptions, skinIndex) {
             skinIndex = it
@@ -79,7 +81,8 @@ fun PlayerAvatarEditor(prefs: SharedPreferences) {
             shirtIndex = it
             prefs.edit().putInt("avatar_shirt", it).apply()
         }
-        Text("Tu avatar queda guardado en este teléfono.", color = Color(0xFF91A095), fontSize = 9.sp)
+        }
+        Text("Tu avatar queda guardado en este teléfono.", color = FutbolThemeMuted, fontSize = 9.sp)
     }
 }
 
