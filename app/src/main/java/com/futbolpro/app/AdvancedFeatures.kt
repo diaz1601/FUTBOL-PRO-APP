@@ -43,11 +43,11 @@ import androidx.work.*
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 
-private val PX=Color(0xFFC2F36B)
-private val PM=Color(0xFF91A095)
-private val PW=Color(0xFFF4F7F1)
-private val PC=Color(0xFF121914)
-private val PB=Color(0xFF080B09)
+private val PX=Color(0xFF13A879)
+private val PM get() = FutbolThemeMuted
+private val PW get() = FutbolThemeInk
+private val PC get() = FutbolThemeCard
+private val PB get() = FutbolThemeBg
 
 @Composable fun AdvancedHub(prefs:android.content.SharedPreferences) {
  var tab by remember { mutableStateOf("Equipo") }
