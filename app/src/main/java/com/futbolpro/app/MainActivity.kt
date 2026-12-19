@@ -32,14 +32,23 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val Bg = Color(0xFFF3F7FB)
-private val CardBg = Color(0xFFFFFFFF)
-private val CardAlt = Color(0xFFE6F0F4)
-private val Lime = Color(0xFF13A879)
-private val Muted = Color(0xFF60758A)
-private val White = Color(0xFF172B3A)
-private val Blue = Color(0xFF2878C7)
-private val Orange = Color(0xFFE28A34)
+private data class FutbolPalette(
+    val bg: Color, val card: Color, val cardAlt: Color, val lime: Color,
+    val muted: Color, val ink: Color, val blue: Color, val orange: Color, val dark: Boolean
+)
+private val lightPalette = FutbolPalette(Color(0xFFF3F7FB), Color(0xFFFFFFFF), Color(0xFFE6F0F4),
+    Color(0xFF13A879), Color(0xFF60758A), Color(0xFF172B3A), Color(0xFF2878C7), Color(0xFFE28A34), false)
+private val darkPalette = FutbolPalette(Color(0xFF0B1220), Color(0xFF151F30), Color(0xFF202D40),
+    Color(0xFF35D39A), Color(0xFF9DB0C5), Color(0xFFF2F6FC), Color(0xFF69AFFF), Color(0xFFFFB15C), true)
+private val activePalette = mutableStateOf(lightPalette)
+private val Bg get() = activePalette.value.bg
+private val CardBg get() = activePalette.value.card
+private val CardAlt get() = activePalette.value.cardAlt
+private val Lime get() = activePalette.value.lime
+private val Muted get() = activePalette.value.muted
+private val White get() = activePalette.value.ink
+private val Blue get() = activePalette.value.blue
+private val Orange get() = activePalette.value.orange
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,6 +90,7 @@ private fun FutbolPro(
     save: (String, String, String, String, Int, Int) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    SideEffect { activePalette.value = if (prefs.getBoolean("dark_mode", false)) darkPalette else lightPalette }
     var page by remember { mutableIntStateOf(0) }
     var name by remember { mutableStateOf(initialName) }
     var position by remember { mutableStateOf(initialPosition) }
@@ -282,6 +292,7 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
 
 @Composable
 private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> Unit, signOut: () -> Unit) {
+    var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", false)) }
     BackHeader("CONFIGURACIÓN", back)
     Text("Tu cuenta y tu aplicación.", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
     Spacer(Modifier.height(14.dp))
@@ -292,9 +303,22 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
         Text("Sesión protegida en este dispositivo.", color = Muted, fontSize = 10.sp)
     }
     Panel {
-        Text("PREFERENCIAS", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text("Nuevo tema claro deportivo", color = White, fontWeight = FontWeight.SemiBold)
-        Text("FUTBOL PRO ahora usa fondos claros, verde esmeralda y azul para una lectura más cómoda.", color = Muted, fontSize = 11.sp)
+        Text("APARIENCIA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (darkMode) "Modo oscuro" else "Modo claro", color = White, fontWeight = FontWeight.SemiBold)
+                Text(if (darkMode) "Fondo oscuro, tarjetas profundas y acentos verdes." else "Fondo claro, tarjetas blancas y acentos verdes.", color = Muted, fontSize = 11.sp)
+            }
+            Switch(checked = darkMode, onCheckedChange = {
+                darkMode = it
+                prefs.edit().putBoolean("dark_mode", it).apply()
+                activePalette.value = if (it) darkPalette else lightPalette
+            })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !darkMode, onClick = { darkMode = false; prefs.edit().putBoolean("dark_mode", false).apply(); activePalette.value = lightPalette }, label = { Text("☀ Claro") })
+            FilterChip(selected = darkMode, onClick = { darkMode = true; prefs.edit().putBoolean("dark_mode", true).apply(); activePalette.value = darkPalette }, label = { Text("☾ Oscuro") })
+        }
     }
     Button(onClick = signOut, modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE9D6), contentColor = Orange)) {
@@ -329,8 +353,14 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     done: Boolean, train: () -> Unit, addWater: () -> Unit, nutrition: () -> Unit, habits: () -> Unit,
     progress: () -> Unit, coach: () -> Unit, profile: () -> Unit, library: () -> Unit, pro: () -> Unit) {
     Eyebrow("BIENVENIDO DE VUELTA")
-    Text("Vamos con todo, " + name.ifBlank { "Jugador" } + ".", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-    Text("$position  ·  Nivel $level", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        FutbolAvatar(68.dp)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text("Vamos con todo, " + name.ifBlank { "Jugador" } + ".", color = White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("$position  ·  Nivel $level", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
     Spacer(Modifier.height(14.dp))
     PitchArtwork()
     Spacer(Modifier.height(14.dp))
