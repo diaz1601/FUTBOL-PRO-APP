@@ -724,6 +724,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var sessionNote by remember { mutableStateOf(prefs.getString("session_note_${todayKey()}", "") ?: "") }
     var sessionEffort by remember { mutableFloatStateOf(prefs.getFloat("session_effort_${todayKey()}", 5f)) }
     var noteSaved by remember { mutableStateOf(false) }
+    var recoveryMarked by remember(todayKey()) { mutableStateOf(prefs.getBoolean("recovery_marked_${todayKey()}", false)) }
     val weeklyScope = rememberCoroutineScope()
     val blocks = listOf(
         Triple("Activación y movilidad", "8 min", "Trote suave y movilidad de tobillos, cadera y rodillas."),
@@ -933,6 +934,30 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                     }
                     Spacer(Modifier.height(5.dp))
                     Text(effortAdvice, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
+            }
+            if (averageEffort >= 8f) {
+                Panel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.SelfImprovement, null, tint = Orange, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(9.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("RECUPERACIÓN PRIORITARIA", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            Text("Tus registros muestran esfuerzo alto. Considera una jornada suave o descanso, hidrátate y duerme bien.", color = White, fontSize = 11.sp, lineHeight = 16.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            recoveryMarked = !recoveryMarked
+                            prefs.edit().putBoolean("recovery_marked_${todayKey()}", recoveryMarked).apply()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(if (recoveryMarked) Icons.Filled.CheckCircle else Icons.Filled.EventAvailable, null, tint = Lime)
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (recoveryMarked) "Recuperación de hoy registrada" else "Registrar hoy como día de recuperación", color = Lime)
+                    }
                 }
             }
             diaryDays.forEach { date ->
