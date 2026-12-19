@@ -81,6 +81,7 @@ fun FeaturesHub(prefs: SharedPreferences) {
     var section by remember { mutableStateOf("Biblioteca") }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Todos") }
+    var favoritesRevision by remember { mutableIntStateOf(0) }
     var formation by remember { mutableStateOf("4-3-3") }
     var formationMenu by remember { mutableStateOf(false) }
     var opponent by remember { mutableStateOf("") }
@@ -137,7 +138,7 @@ fun FeaturesHub(prefs: SharedPreferences) {
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     HubStat("EJERCICIOS", drills.size.toString(), Modifier.weight(1f))
                     HubStat("CATEGORÍAS", (categories.size - 2).toString(), Modifier.weight(1f))
-                    HubStat("FAVORITOS", drills.count { prefs.getBoolean("favorite_${it.name}", false) }.toString(), Modifier.weight(1f))
+                    HubStat("FAVORITOS", remember(favoritesRevision) { drills.count { prefs.getBoolean("favorite_${it.name}", false) } }.toString(), Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -149,9 +150,11 @@ fun FeaturesHub(prefs: SharedPreferences) {
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = HubLime, selectedLabelColor = Color(0xFF080B09)))
                     }
                 }
-                val filtered = drills.filter {
-                    (category == "Todos" || (category == "Favoritos" && prefs.getBoolean("favorite_${it.name}", false)) || it.category == category) &&
-                    (query.isBlank() || it.name.contains(query, true) || it.detail.contains(query, true))
+                val filtered = remember(category, query, favoritesRevision) {
+                    drills.filter {
+                        (category == "Todos" || (category == "Favoritos" && prefs.getBoolean("favorite_${it.name}", false)) || it.category == category) &&
+                        (query.isBlank() || it.name.contains(query, true) || it.detail.contains(query, true))
+                    }
                 }
                 Text("${filtered.size} ejercicios encontrados", color = HubMuted, fontSize = 10.sp)
                 filtered.forEach { drill ->
@@ -167,6 +170,7 @@ fun FeaturesHub(prefs: SharedPreferences) {
                             IconButton(onClick = {
                                 favorite = !favorite
                                 prefs.edit().putBoolean("favorite_${drill.name}", favorite).apply()
+                                favoritesRevision++
                             }) {
                                 Icon(if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
                                     contentDescription = if (favorite) "Quitar de favoritos" else "Añadir a favoritos",
