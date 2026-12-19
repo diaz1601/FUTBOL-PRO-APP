@@ -739,7 +739,23 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     Eyebrow("CENTRO DE ENTRENAMIENTO")
     Text("Tu sesión de hoy", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
     Text("Un entrenamiento adaptado a tu posición: $position · $level", color = Muted, fontSize = 12.sp)
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(13.dp))
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF071C19))) {
+        Box {
+            PitchArtwork()
+            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6071717)))).padding(16.dp)) {
+                Surface(color = Color(0x3335D39A), shape = RoundedCornerShape(30.dp)) {
+                    Text("PLAN DE JUEGO · PERSONALIZADO", color = Color(0xFFB9FFE2), fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = .7.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                }
+                Spacer(Modifier.height(72.dp))
+                Text("ENTRENA COMO UN PRO", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Técnica · Velocidad · Control · Resistencia", color = Color(0xFFD2E4DF), fontSize = 10.sp)
+            }
+        }
+    }
+    Spacer(Modifier.height(13.dp))
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
