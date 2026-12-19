@@ -157,10 +157,10 @@ private fun FutbolPro(
                                 0 -> HomePage(name, position, level, water, sessions, doneToday,
                                     { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
                                     { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
-                                1 -> TrainingPage(position, level, doneToday, { if (!doneToday) sessions++; doneToday = true })
+                                1 -> TrainingPage(position, level, doneToday, prefs, { if (!doneToday) sessions++; doneToday = true })
                                 2 -> ProgressPage(sessions, water, doneToday)
                                 3 -> CoachPage(name, position, level, goal, prefs)
-                                4 -> ProfilePage(name, { name = it }, position, { position = it }, level, { level = it },
+                                4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
                                     { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
@@ -388,7 +388,11 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
 }
 
 @Composable
-private fun TrainingPage(position: String, level: String, done: Boolean, complete: () -> Unit) {
+private fun TrainingPage(position: String, level: String, done: Boolean, prefs: android.content.SharedPreferences, complete: () -> Unit) {
+    var weeklyPlan by remember { mutableStateOf(prefs.getString("weekly_ai_plan", "") ?: "") }
+    var weeklyBusy by remember { mutableStateOf(false) }
+    var weeklyError by remember { mutableStateOf("") }
+    val weeklyScope = rememberCoroutineScope()
     Eyebrow("PLAN PERSONALIZADO")
     Text("Día de entrenamiento", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
     Text("Sesión orientativa · $position · $level", color = Muted, fontSize = 12.sp)
@@ -416,8 +420,48 @@ private fun TrainingPage(position: String, level: String, done: Boolean, complet
                 Column {
                     Text(d.second, color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Spacer(Modifier.height(4.dp)); Text(d.third, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                    Spacer(Modifier.height(8.dp))
+                    ExerciseVideoButton(d.second, "Entrenamiento")
                 }
             }
+        }
+    }
+    Panel {
+        Text("PLAN SEMANAL PERSONALIZADO CON IA", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Pídele al entrenador que organice tus sesiones según tu posición, nivel y objetivo.", color = Muted, fontSize = 11.sp)
+        if (weeklyPlan.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(weeklyPlan, color = White, fontSize = 12.sp, lineHeight = 18.sp)
+        }
+        if (weeklyError.isNotBlank()) Text(weeklyError, color = Orange, fontSize = 10.sp)
+        Button(
+            onClick = {
+                weeklyScope.launch {
+                    weeklyBusy = true
+                    weeklyError = ""
+                    try {
+                        val result = SupabaseRest.askCoach(
+                            prefs,
+                            "Diseña un plan semanal de fútbol realista y progresivo para mi posición y nivel. Incluye días, objetivo, ejercicios, duración, descanso y adaptación a mi objetivo principal. Evita cargas excesivas y explica cómo ajustar si siento dolor o fatiga."
+                        )
+                        weeklyPlan = result
+                        prefs.edit().putString("weekly_ai_plan", result).apply()
+                    } catch (e: Exception) {
+                        weeklyError = e.message ?: "No se pudo generar el plan. Comprueba tu conexión."
+                    }
+                    weeklyBusy = false
+                }
+            },
+            enabled = !weeklyBusy && !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)
+        ) {
+            Icon(Icons.Filled.AutoAwesome, null)
+            Spacer(Modifier.width(7.dp))
+            Text(if (weeklyBusy) "Creando tu semana..." else if (weeklyPlan.isBlank()) "Crear mi plan semanal con IA" else "Actualizar mi plan semanal")
+        }
+        if (prefs.getString("sb_access_token_enc", null).isNullOrBlank()) {
+            Text("Inicia sesión para generar el plan con IA.", color = Orange, fontSize = 10.sp)
         }
     }
     Panel {
@@ -485,9 +529,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     Spacer(Modifier.height(14.dp))
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(Color(0xFF29391D)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.AutoAwesome, null, tint = Lime, modifier = Modifier.size(25.dp))
-            }
+            CoachAvatar(Modifier.size(70.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("FUTBOL PRO COACH", color = White, fontWeight = FontWeight.Bold)
@@ -569,6 +611,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
 
 @Composable
 private fun ProfilePage(
+    prefs: android.content.SharedPreferences,
     name: String, setName: (String) -> Unit, position: String, setPosition: (String) -> Unit,
     level: String, setLevel: (String) -> Unit, goal: String, setGoal: (String) -> Unit,
     water: Int, setWater: (Int) -> Unit, nutrition: () -> Unit, habits: () -> Unit
@@ -577,6 +620,7 @@ private fun ProfilePage(
     Text("Mi perfil", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
     Text("Ajusta tus datos para orientar el plan.", color = Muted, fontSize = 12.sp)
     Spacer(Modifier.height(15.dp))
+    Panel { PlayerAvatarEditor(prefs) }
     Panel {
         FieldLabel("NOMBRE")
         OutlinedTextField(name, setName, modifier = Modifier.fillMaxWidth(), singleLine = true,
