@@ -128,25 +128,32 @@ private fun FutbolPro(
                 if (extra == "logout") {
                     LaunchedEffect(extra) { SupabaseRest.signOut(prefs); signedIn = false; extra = "" }
                 }
-                Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    when (extra) {
-                        "nutrition" -> NutritionPage { extra = "" }
-                        "habits" -> HabitsPage { extra = "" }
-                        "settings" -> SettingsPage(prefs, { extra = "" }, {
-                            scope.launch { SupabaseRest.signOut(prefs); signedIn = false }
-                        })
-                        else -> when (page) {
-                            0 -> HomePage(name, position, level, water, sessions, doneToday,
-                                { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
-                                { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
-                            1 -> TrainingPage(position, level, doneToday, { if (!doneToday) sessions++; doneToday = true })
-                            2 -> ProgressPage(sessions, water, doneToday)
-                            3 -> CoachPage(name, position, level, goal, prefs)
-                            4 -> ProfilePage(name, { name = it }, position, { position = it }, level, { level = it },
-                                goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
-                            5 -> FeaturesHub(prefs)
-                            else -> AdvancedHub(prefs)
+                if (extra.isEmpty() && page == 5) {
+                    Box(Modifier.fillMaxSize().padding(padding)) { FeaturesHub(prefs) }
+                } else if (extra.isEmpty() && page == 6) {
+                    Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs) }
+                } else {
+                    Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 10.dp)) {
+                        when (extra) {
+                            "nutrition" -> NutritionPage { extra = "" }
+                            "habits" -> HabitsPage { extra = "" }
+                            "settings" -> SettingsPage(prefs, { extra = "" }, {
+                                scope.launch { SupabaseRest.signOut(prefs); signedIn = false }
+                            })
+                            else -> when (page) {
+                                0 -> HomePage(name, position, level, water, sessions, doneToday,
+                                    { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
+                                    { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
+                                1 -> TrainingPage(position, level, doneToday, { if (!doneToday) sessions++; doneToday = true })
+                                2 -> ProgressPage(sessions, water, doneToday)
+                                3 -> CoachPage(name, position, level, goal, prefs)
+                                4 -> ProfilePage(name, { name = it }, position, { position = it }, level, { level = it },
+                                    goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
+                                else -> HomePage(name, position, level, water, sessions, doneToday,
+                                    { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
+                                    { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
+                            }
                         }
                     }
                 }
