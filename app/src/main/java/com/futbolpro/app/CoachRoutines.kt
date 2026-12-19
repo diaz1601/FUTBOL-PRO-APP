@@ -40,48 +40,99 @@ fun AssignedRoutinesPage(prefs: android.content.SharedPreferences) {
     LaunchedEffect(Unit) { reload() }
 
     Column(
-        Modifier.fillMaxSize().background(FutbolThemeBg).verticalScroll(rememberScrollState()).padding(16.dp)
+        Modifier.fillMaxSize().background(FutbolThemeBg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
-        Text("TU PLAN DE EQUIPO", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text("Mis rutinas", color = FutbolThemeInk, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Aquí aparecen las sesiones que tu entrenador te asigna.", color = FutbolThemeMuted, fontSize = 12.sp)
-        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("TU PLAN DE EQUIPO", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("Mis rutinas", color = FutbolThemeInk, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Organiza tus sesiones y sigue las indicaciones de tu entrenador.", color = FutbolThemeMuted, fontSize = 11.sp, lineHeight = 16.sp)
+            }
+            Surface(color = FutbolThemeCard, shape = RoundedCornerShape(16.dp)) {
+                Icon(Icons.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.padding(13.dp).size(25.dp))
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("RESUMEN DE SESIONES", color = FutbolThemeMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                    Text(routines.size.toString() + " rutinas recibidas", color = FutbolThemeInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(routines.count { it.status == "completed" }.toString() + " completadas", color = Color(0xFF13A879), fontSize = 10.sp)
+                }
+                Surface(color = Color(0xFF13A879).copy(alpha = .12f), shape = RoundedCornerShape(14.dp)) {
+                    Icon(Icons.Filled.CheckCircle, null, tint = Color(0xFF13A879), modifier = Modifier.padding(12.dp).size(26.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = { scope.launch { reload() } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(7.dp))
-            Text(if (busy) "Actualizando..." else "Actualizar rutinas")
+            Text(if (busy) "Actualizando rutinas..." else "Actualizar rutinas")
+        }
+        if (busy) {
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Color(0xFF13A879))
         }
         if (message.isNotBlank()) {
             Text(message, color = Color(0xFFE28A34), fontSize = 11.sp, modifier = Modifier.padding(vertical = 10.dp))
         }
         if (!busy && routines.isEmpty() && message.isBlank()) {
-            Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.size(38.dp))
-                    Spacer(Modifier.height(8.dp))
-                    Text("Todavía no tienes rutinas asignadas", color = FutbolThemeInk, fontWeight = FontWeight.Bold)
-                    Text("Cuando un entrenador te envíe una sesión, la verás aquí.", color = FutbolThemeMuted, fontSize = 11.sp)
+            Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(color = Color(0xFF13A879).copy(alpha = .12f), shape = RoundedCornerShape(18.dp)) {
+                        Icon(Icons.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.padding(16.dp).size(34.dp))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("Tu plan está esperando", color = FutbolThemeInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Text("Cuando tu entrenador te asigne una sesión, aparecerá aquí con sus instrucciones.", color = FutbolThemeMuted, fontSize = 11.sp, lineHeight = 16.sp)
                 }
             }
         }
-        routines.forEach { routine ->
+        if (routines.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("TODAS TUS SESIONES", color = FutbolThemeMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        }
+        routines.forEachIndexed { index, routine ->
             Card(
                 Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 colors = CardDefaults.cardColors(containerColor = FutbolThemeCard),
-                shape = RoundedCornerShape(18.dp)
+                shape = RoundedCornerShape(19.dp)
             ) {
                 Column(Modifier.padding(15.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(routine.title, color = FutbolThemeInk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Surface(color = Color(0xFF13A879).copy(alpha = .12f), shape = RoundedCornerShape(11.dp)) {
+                            Icon(Icons.Filled.SportsSoccer, null, tint = Color(0xFF13A879), modifier = Modifier.padding(10.dp).size(20.dp))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("SESIÓN " + (index + 1), color = Color(0xFF13A879), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                            Text(routine.title, color = FutbolThemeInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
                         if (routine.status == "completed") {
-                            Icon(Icons.Filled.CheckCircle, null, tint = Color(0xFF13A879))
+                            Surface(color = Color(0xFF13A879).copy(alpha = .12f), shape = RoundedCornerShape(20.dp)) {
+                                Text("COMPLETADA", color = Color(0xFF13A879), fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
+                            }
+                        } else {
+                            Surface(color = Color(0xFFE28A34).copy(alpha = .13f), shape = RoundedCornerShape(20.dp)) {
+                                Text("PENDIENTE", color = Color(0xFFE28A34), fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp))
+                            }
                         }
                     }
-                    Text(routine.createdAt.take(10), color = FutbolThemeMuted, fontSize = 9.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Text("ASIGNADA: " + routine.createdAt.take(10), color = FutbolThemeMuted, fontSize = 9.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(routine.instructions, color = FutbolThemeInk, fontSize = 12.sp, lineHeight = 18.sp)
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     if (routine.status == "completed") {
-                        Text("SESIÓN COMPLETADA", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.CheckCircle, null, tint = Color(0xFF13A879), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("¡Buen trabajo! Esta sesión ya está completada.", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
                     } else {
                         Button(
                             onClick = {
@@ -99,8 +150,12 @@ fun AssignedRoutinesPage(prefs: android.content.SharedPreferences) {
                             },
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF13A879))
-                        ) { Text("Marcar como completada") }
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF13A879)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Filled.CheckCircle, null); Spacer(Modifier.width(7.dp))
+                            Text("Marcar como completada", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
