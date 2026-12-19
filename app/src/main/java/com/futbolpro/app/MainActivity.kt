@@ -215,25 +215,111 @@ private fun FutbolPro(
 
 @Composable
 private fun PitchArtwork() {
-    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD9EEE5))) {
-        Box(Modifier.fillMaxWidth().height(154.dp).background(
-            Brush.linearGradient(listOf(Color(0xFFB7E7D1), Color(0xFFE7F4EF))))) {
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF071C19))
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(190.dp).background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF071C19), Color(0xFF123C30), Color(0xFF071923))
+                )
+            )
+        ) {
             Canvas(Modifier.fillMaxSize()) {
-                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
-                drawRoundRect(color = Color.White.copy(alpha = .48f), topLeft = androidx.compose.ui.geometry.Offset(size.width * .43f, 12.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(size.width * .53f, size.height - 24.dp.toPx()), style = stroke)
-                drawLine(Color.White.copy(alpha = .48f), androidx.compose.ui.geometry.Offset(size.width * .69f, 12.dp.toPx()),
-                    androidx.compose.ui.geometry.Offset(size.width * .69f, size.height - 12.dp.toPx()), 2.dp.toPx())
-                drawCircle(Color.White.copy(alpha = .48f), size.minDimension * .13f, androidx.compose.ui.geometry.Offset(size.width * .69f, size.height / 2), style = stroke)
-                drawCircle(Lime, 13.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * .75f, size.height * .55f))
-                drawCircle(Color.White, 8.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * .57f, size.height * .28f))
-                drawCircle(Orange, 7.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * .86f, size.height * .73f))
+                val w = size.width
+                val h = size.height
+                val whiteLine = Color.White.copy(alpha = .34f)
+                // Luces del estadio y resplandor superior.
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color(0xFFB8FFE0).copy(alpha = .22f), Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(w * .78f, h * .08f),
+                        radius = h * .72f
+                    ),
+                    radius = h * .72f,
+                    center = androidx.compose.ui.geometry.Offset(w * .78f, h * .08f)
+                )
+                for (i in 0..5) {
+                    drawCircle(
+                        Color(0xFFD9FFF0).copy(alpha = .45f - i * .045f),
+                        radius = (2.5f - i * .25f).dp.toPx(),
+                        center = androidx.compose.ui.geometry.Offset(w * (.58f + i * .065f), h * .10f)
+                    )
+                }
+                // Césped en perspectiva.
+                val field = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * .40f, h * .47f)
+                    lineTo(w * 1.04f, h * .35f)
+                    lineTo(w * 1.04f, h * 1.08f)
+                    lineTo(w * .25f, h * 1.08f)
+                    close()
+                }
+                drawPath(field, Brush.linearGradient(listOf(Color(0xFF1B7554), Color(0xFF0C382D))))
+                for (i in 0..4) {
+                    val y = h * (.57f + i * .105f)
+                    drawLine(
+                        Color.White.copy(alpha = .045f),
+                        androidx.compose.ui.geometry.Offset(w * (.36f - i * .035f), y),
+                        androidx.compose.ui.geometry.Offset(w * 1.04f, y - h * .10f),
+                        1.dp.toPx()
+                    )
+                }
+                drawLine(whiteLine, androidx.compose.ui.geometry.Offset(w * .69f, h * .43f),
+                    androidx.compose.ui.geometry.Offset(w * .69f, h * 1.03f), 1.4.dp.toPx())
+                drawCircle(
+                    whiteLine, radius = h * .17f,
+                    center = androidx.compose.ui.geometry.Offset(w * .69f, h * .76f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
+                )
+                drawRoundRect(
+                    whiteLine,
+                    topLeft = androidx.compose.ui.geometry.Offset(w * .79f, h * .57f),
+                    size = androidx.compose.ui.geometry.Size(w * .23f, h * .38f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
+                )
+                // Balón con volumen y sombra.
+                drawCircle(Color.Black.copy(alpha = .25f), h * .075f,
+                    androidx.compose.ui.geometry.Offset(w * .84f, h * .86f))
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color.White, Color(0xFFE0E8E5), Color(0xFF71827C)),
+                        center = androidx.compose.ui.geometry.Offset(w * .82f, h * .81f),
+                        radius = h * .12f
+                    ),
+                    h * .065f,
+                    androidx.compose.ui.geometry.Offset(w * .82f, h * .81f)
+                )
+                drawCircle(Color(0xFF17251F), h * .018f,
+                    androidx.compose.ui.geometry.Offset(w * .82f, h * .81f))
+                drawLine(Color(0xFF17251F), androidx.compose.ui.geometry.Offset(w * .78f, h * .79f),
+                    androidx.compose.ui.geometry.Offset(w * .86f, h * .83f), 1.dp.toPx())
+                drawLine(Color(0xFF17251F), androidx.compose.ui.geometry.Offset(w * .80f, h * .86f),
+                    androidx.compose.ui.geometry.Offset(w * .84f, h * .76f), 1.dp.toPx())
             }
-            Column(Modifier.align(Alignment.CenterStart).padding(18.dp)) {
-                Text("ENTRENA CON INTENCIÓN", color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Spacer(Modifier.height(6.dp))
-                Text("Cada toque te acerca\na tu mejor versión.", color = White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 23.sp)
-                Text("TÉCNICA · VISIÓN · POTENCIA", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+            Column(Modifier.align(Alignment.CenterStart).padding(start = 18.dp, top = 12.dp, bottom = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF35D39A)))
+                    Spacer(Modifier.width(6.dp))
+                    Text("CENTRO DE ALTO RENDIMIENTO", color = Color(0xFF9FFFD1),
+                        fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                }
+                Spacer(Modifier.height(9.dp))
+                Text("ENTRENA COMO\nUN PROFESIONAL", color = Color.White,
+                    fontSize = 21.sp, fontWeight = FontWeight.Black, lineHeight = 24.sp)
+                Spacer(Modifier.height(7.dp))
+                Text("TÉCNICA  ·  VISIÓN  ·  POTENCIA", color = Color(0xFFB7D8CC),
+                    fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+            }
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(12.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xFF0A211C).copy(alpha = .88f))
+                    .padding(horizontal = 9.dp, vertical = 6.dp)
+            ) {
+                Text("FUTBOL PRO  /  TRAINING", color = Color(0xFF9FFFD1),
+                    fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
             }
         }
     }
