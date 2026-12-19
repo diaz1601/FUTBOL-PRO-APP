@@ -226,7 +226,7 @@ private fun FutbolPro(
                         .padding(horizontal = 18.dp, vertical = 10.dp)) {
                         when (extra) {
                             "nutrition" -> NutritionPage { extra = "" }
-                            "habits" -> HabitsPage { extra = "" }
+                            "habits" -> HabitsPage(prefs) { extra = "" }
                             "settings" -> SettingsPage(prefs, { extra = "" }, {
                                 scope.launch { SupabaseRest.signOut(prefs); signedIn = false }
                             })
@@ -1126,11 +1126,8 @@ private fun NutritionPage(back: () -> Unit) {
 }
 
 @Composable
-private fun HabitsPage(back: () -> Unit) {
-    BackHeader("RUTINA DIARIA", back)
-    Text("Hábitos de campeón.", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-    Text("Pequeñas acciones para cuidar tu rendimiento.", color = Muted, fontSize = 12.sp)
-    Spacer(Modifier.height(15.dp))
+private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Unit) {
+    val day = todayKey()
     val items = listOf(
         "Preparar el agua" to "Ten una botella disponible y bebe regularmente.",
         "Hacer calentamiento" to "Prepara el cuerpo antes de la parte intensa.",
@@ -1138,28 +1135,41 @@ private fun HabitsPage(back: () -> Unit) {
         "Dormir y descansar" to "Mantén una rutina de sueño y respeta la recuperación.",
         "Escuchar al cuerpo" to "Detente si aparece dolor, mareo o malestar."
     )
-    var checked by remember { mutableStateOf(setOf<Int>()) }
+    val checked = remember(day) {
+        mutableStateListOf<Boolean>().apply {
+            addAll(items.indices.map { prefs.getBoolean("habit_${day}_$it", false) })
+        }
+    }
+    BackHeader("RUTINA DIARIA", back)
+    Text("Hábitos de campeón.", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Pequeñas acciones para cuidar tu rendimiento.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(15.dp))
     Panel {
-        Text(checked.size.toString() + " de " + items.size + " hábitos marcados", color = Lime, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(checked.count { it }.toString() + " de " + items.size + " hábitos marcados", color = Lime, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text("HOY", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
         Spacer(Modifier.height(8.dp))
-        LinearProgressIndicator(progress = { checked.size.toFloat() / items.size.toFloat() },
+        LinearProgressIndicator(progress = { checked.count { it }.toFloat() / items.size.toFloat() },
             modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape), color = Lime, trackColor = CardAlt)
     }
     items.forEachIndexed { i, item ->
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = i in checked, onCheckedChange = { yes ->
-                    checked = if (yes) checked + i else checked - i
+                Checkbox(checked = checked[i], onCheckedChange = { yes ->
+                    checked[i] = yes
+                    prefs.edit().putBoolean("habit_${day}_$i", yes).apply()
                 }, colors = CheckboxDefaults.colors(checkedColor = Lime, checkmarkColor = Bg, uncheckedColor = Muted))
                 Spacer(Modifier.width(5.dp))
                 Column(Modifier.weight(1f)) {
                     Text(item.first, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(item.second, color = Muted, fontSize = 10.sp)
                 }
+                if (checked[i]) Icon(Icons.Filled.CheckCircle, null, tint = Lime, modifier = Modifier.size(18.dp))
             }
         }
     }
-    Text("Por ahora, la lista se reinicia al salir de esta pantalla.", color = Muted, fontSize = 10.sp)
+    Text("Tus marcas se guardan en este teléfono y se reinician automáticamente cada día.", color = Muted, fontSize = 10.sp)
 }
 
 @Composable
