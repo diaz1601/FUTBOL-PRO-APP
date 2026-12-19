@@ -602,12 +602,9 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
 }
 @Composable
 private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences) {
-    val scope = rememberCoroutineScope()
     var question by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val userKey = prefs.getString("sb_user_id", "local") ?: "local"
-    val signedIn = !prefs.getString("sb_access_token_enc", null).isNullOrBlank()
     val chat = remember(userKey) {
         mutableStateListOf<Pair<String, String>>().apply {
             try {
@@ -631,7 +628,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
 
     Eyebrow("ENTRENADOR INTELIGENTE")
     Text("Tu Coach IA", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-    Text("Habla con tu entrenador: te escucha, recuerda esta conversación y adapta sus consejos a tu perfil.", color = Muted, fontSize = 12.sp)
+    Text("Tu entrenador gratuito funciona dentro de la app, adapta sus consejos a tu perfil y no necesita créditos ni conexión.", color = Muted, fontSize = 12.sp)
     Spacer(Modifier.height(14.dp))
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -639,7 +636,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("FUTBOL PRO COACH", color = White, fontWeight = FontWeight.Bold)
-                Text(if (signedIn) "ENTRENADOR IA CONECTADO" else "INICIA SESIÓN PARA ACTIVAR LA IA", color = Lime, fontSize = 9.sp, letterSpacing = .7.sp)
+                Text("MODO GRATUITO · SIN CRÉDITOS", color = Lime, fontSize = 9.sp, letterSpacing = .7.sp)
             }
             Icon(Icons.Filled.SportsSoccer, null, tint = Lime)
         }
@@ -652,24 +649,24 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("CHAT CON TU ENTRENADOR", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                Text("Puedes hacer preguntas y continuar hablando sobre la respuesta.", color = Muted, fontSize = 10.sp)
+                Text("Pregunta, recibe consejos y continúa la conversación. El historial se guarda en este dispositivo.", color = Muted, fontSize = 10.sp)
             }
             TextButton(onClick = {
                 chat.clear()
                 saveChat()
                 error = ""
-            }, enabled = chat.isNotEmpty() && !busy) { Text("Borrar chat", color = Orange, fontSize = 10.sp) }
+            }, enabled = chat.isNotEmpty()) { Text("Borrar chat", color = Orange, fontSize = 10.sp) }
         }
         if (chat.isEmpty()) {
             Surface(color = CardAlt, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(13.dp)) {
-                    Text("¡Hola, $name! Soy tu entrenador de FUTBOL PRO. ⚽", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("¡Hola, $name! Soy tu entrenador gratuito de FUTBOL PRO. ⚽", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Spacer(Modifier.height(5.dp))
-                    Text("Pregúntame lo que quieras sobre fútbol. Puedo ayudarte con técnica, táctica, fuerza, velocidad, recuperación y planificación.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text("Puedo ayudarte con técnica, táctica, fuerza, velocidad, recuperación, alimentación general y planificación de entrenamientos.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
                 }
             }
         } else {
-            chat.forEach { (role, content) ->
+            chat.forEach { (role, message) ->
                 val isUser = role == "user"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start) {
                     Surface(
@@ -680,18 +677,11 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                         Column(Modifier.padding(12.dp)) {
                             Text(if (isUser) "TÚ" else "FUTBOL PRO COACH", color = if (isUser) Color(0xFFC5F5E4) else Lime, fontWeight = FontWeight.Bold, fontSize = 9.sp)
                             Spacer(Modifier.height(4.dp))
-                            Text(content, color = White, fontSize = 12.sp, lineHeight = 18.sp)
+                            Text(message, color = White, fontSize = 12.sp, lineHeight = 18.sp)
                         }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-            }
-        }
-        if (busy) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(18.dp), color = Lime, strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text("Tu entrenador está pensando...", color = Muted, fontSize = 11.sp)
             }
         }
         if (error.isNotBlank()) {
@@ -706,51 +696,37 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
             minLines = 2,
             maxLines = 5,
             label = { Text("Escribe tu mensaje") },
-            placeholder = { Text("Ej.: Me cuesta controlar el balón cuando voy rápido. ¿Cómo puedo mejorar?") },
-            enabled = !busy
+            placeholder = { Text("Ej.: Me cuesta controlar el balón cuando voy rápido. ¿Cómo puedo mejorar?") }
         )
         Spacer(Modifier.height(8.dp))
         Button(
-            enabled = signedIn && !busy && question.isNotBlank(),
+            enabled = question.isNotBlank(),
             onClick = {
                 val prompt = question.trim()
                 val previous = chat.toList()
                 chat.add("user" to prompt)
+                val response = CoachBrain.reply(prompt, previous, name, position, level, goal, prefs)
+                chat.add("assistant" to response)
                 saveChat()
                 question = ""
                 error = ""
-                busy = true
-                scope.launch {
-                    try {
-                        val response = SupabaseRest.askCoach(prefs, prompt, previous)
-                        chat.add("assistant" to response)
-                        saveChat()
-                    } catch (e: Exception) {
-                        error = e.message ?: "No se pudo conectar con el entrenador IA."
-                        chat.add("assistant" to "No pude responder esta vez. Revisa el mensaje de error y vuelve a intentarlo.")
-                        saveChat()
-                    } finally {
-                        busy = false
-                    }
-                }
             },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White)
         ) {
             Icon(Icons.Filled.Send, null)
             Spacer(Modifier.width(7.dp))
-            Text(if (busy) "Enviando..." else "Enviar mensaje", fontWeight = FontWeight.Bold)
+            Text("Enviar mensaje", fontWeight = FontWeight.Bold)
         }
-        if (!signedIn) {
-            Text("Para activar el entrenador, entra en Más → PRO → Conexiones e inicia sesión.", color = Orange, fontSize = 11.sp)
-        }
+        Text("Disponible sin iniciar sesión y sin internet. Las respuestas se generan en el dispositivo.", color = Lime, fontSize = 10.sp)
     }
     Section("PRUEBA PREGUNTÁNDOLE", "Toca una idea para enviarla al chat")
     listOf(
         "¿Qué debería entrenar hoy según mi posición?",
         "Me cuesta controlar el balón cuando voy rápido. Ayúdame.",
         "Hazme un plan semanal para mejorar mi velocidad.",
-        "Explícame cómo mejorar mi primer toque."
+        "Explícame cómo mejorar mi primer toque.",
+        "¿Qué puedo comer antes y después de entrenar?"
     ).forEach { suggestion ->
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -761,7 +737,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     }
     Panel {
         Text("ENTRENAMIENTO RESPONSABLE", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Text("La IA ofrece orientación deportiva general. No diagnostica lesiones ni reemplaza a un entrenador cualificado o profesional sanitario.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+        Text("Los consejos son orientación deportiva general. No diagnostican lesiones ni reemplazan a un entrenador cualificado o profesional sanitario. Si sientes dolor, detén el ejercicio.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
