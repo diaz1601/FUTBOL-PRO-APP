@@ -1398,10 +1398,35 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            week.forEach { item -> Text(item.second, color = if (item.third > 0) Lime else Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            week.forEach { item ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Box(Modifier.size(23.dp).clip(CircleShape)
+                        .background(if (item.third > 0) Lime.copy(alpha = .16f) else CardAlt),
+                        contentAlignment = Alignment.Center) {
+                        if (item.third > 0) Icon(Icons.Filled.Check, null, tint = Lime, modifier = Modifier.size(13.dp))
+                        else Text("·", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(item.second, color = if (item.third > 0) Lime else Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(modifier = Modifier.weight(1f), color = Color(0xFF12372F), shape = RoundedCornerShape(12.dp)) {
+                Column(Modifier.padding(10.dp)) {
+                    Text("DÍAS ACTIVOS", color = Color(0xFF9DECCB), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text("$weekCount", color = White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            Surface(modifier = Modifier.weight(1f), color = CardAlt, shape = RoundedCornerShape(12.dp)) {
+                Column(Modifier.padding(10.dp)) {
+                    Text("DÍAS POR COMPLETAR", color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text("${(goal - weekCount).coerceAtLeast(0)}", color = Lime, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
         }
         Spacer(Modifier.height(9.dp))
-        Text(if (weekCount == 0) "Aún no hay sesiones registradas esta semana. Completa un entrenamiento para comenzar tu gráfico." else "El gráfico muestra únicamente los días en los que marcaste una sesión como completada.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+        Text(if (weekCount == 0) "Aún no hay sesiones registradas esta semana. Completa un entrenamiento para comenzar tu gráfico." else "Cada marca verde representa un día en el que completaste una sesión. ¡La constancia cuenta!", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
     Section("TUS INSIGNIAS", "Reconoce cada paso que das")
     val achievements = listOf(
