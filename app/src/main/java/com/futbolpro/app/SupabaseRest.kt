@@ -21,6 +21,10 @@ data class AssignedCoachRoutine(
     val id: String, val title: String, val instructions: String,
     val status: String, val createdAt: String
 )
+data class VideoAnalysisRecord(
+    val id: String, val storagePath: String, val status: String,
+    val report: String, val createdAt: String
+)
 
 object SupabaseRest {
     private const val BASE_URL = "https://onywsxnxfwsuedmjajkm.supabase.co"
@@ -259,6 +263,22 @@ object SupabaseRest {
         request(path, "PATCH", token, JSONObject().put("status", "completed").put("completed_at", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).format(java.util.Date())).toString(),
             "application/json", mapOf("Prefer" to "return=minimal"))
         "Rutina marcada como completada."
+    }
+
+    suspend fun getVideoAnalyses(prefs: android.content.SharedPreferences): List<VideoAnalysisRecord> = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para ver tus análisis.")
+        val rows = JSONArray(request("/rest/v1/video_analyses?select=id,storage_path,status,analysis,created_at&order=created_at.desc&limit=10", "GET", token))
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val analysis = row.optJSONObject("analysis") ?: JSONObject()
+            VideoAnalysisRecord(
+                row.optString("id"),
+                row.optString("storage_path"),
+                row.optString("status"),
+                analysis.optString("report"),
+                row.optString("created_at")
+            )
+        }
     }
 
     suspend fun uploadVideo(context: Context, uri: Uri, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
