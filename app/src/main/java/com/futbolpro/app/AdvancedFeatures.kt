@@ -140,7 +140,16 @@ private val PB get() = FutbolThemeBg
  var selected by remember { mutableIntStateOf(-1) }
  ProCard {
   Text("PIZARRA TÁCTICA · 4-3-3",color=PX,fontWeight=FontWeight.Bold)
-  Text("Arrastra los círculos para mover a los jugadores.",color=PM,fontSize=11.sp)
+  Text("Diseña tu estrategia y ajusta la posición de cada jugador.",color=PM,fontSize=11.sp)
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+   listOf("1 PORTERO","4 DEFENSAS","3 MEDIOS","3 ATAQUE").forEach { item ->
+    Column(Modifier.weight(1f).background(Color(0xFF172C25),RoundedCornerShape(9.dp)).padding(vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+     Text(item.substringBefore(" "),color=PX,fontWeight=FontWeight.ExtraBold,fontSize=16.sp)
+     Text(item.substringAfter(" "),color=PM,fontWeight=FontWeight.Bold,fontSize=8.sp)
+    }
+   }
+  }
+  Text("Mueve los círculos para cambiar la formación.",color=PM,fontSize=10.sp)
   Canvas(Modifier.fillMaxWidth().height(360.dp).background(Color(0xFF16502F),RoundedCornerShape(12.dp)).pointerInput(Unit) {
    detectDragGestures(onDragStart={p->selected=players.indices.minByOrNull { i -> val dx=players[i].x*size.width-p.x;val dy=players[i].y*size.height-p.y;dx*dx+dy*dy } ?: -1},
     onDrag={change,delta->change.consume();if(selected>=0){val p=players[selected];players[selected]=Offset((p.x+delta.x/size.width).coerceIn(.03f,.97f),(p.y+delta.y/size.height).coerceIn(.03f,.97f))}},
