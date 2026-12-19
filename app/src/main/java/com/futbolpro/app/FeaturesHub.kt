@@ -79,6 +79,8 @@ private val drills = listOf(
 @Composable
 fun FeaturesHub(prefs: SharedPreferences) {
     var section by remember { mutableStateOf("Biblioteca") }
+    val nutritionDay = remember { java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date()) }
+    var waterGlasses by remember { mutableIntStateOf(if (prefs.getString("nutrition_water_day", "") == nutritionDay) prefs.getInt("nutrition_water_glasses", 0) else 0) }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Todos") }
     var favoritesRevision by remember { mutableIntStateOf(0) }
@@ -113,7 +115,7 @@ fun FeaturesHub(prefs: SharedPreferences) {
         Text("Herramientas para entrenar, competir y progresar.", color = HubMuted, fontSize = 11.sp)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            listOf("Biblioteca", "Retos", "Partidos", "Táctica", "Rendimiento", "Metas").forEach { tab ->
+            listOf("Biblioteca", "Retos", "Partidos", "Táctica", "Rendimiento", "Nutrición", "Metas").forEach { tab ->
                 val selected = section == tab
                 Surface(onClick = { section = tab }, color = if (selected) HubLime else HubCard,
                     shape = RoundedCornerShape(10.dp), modifier = Modifier.width(88.dp)) {
@@ -187,6 +189,52 @@ fun FeaturesHub(prefs: SharedPreferences) {
                     }
                 }
                 if (filtered.isEmpty()) Text("No hay ejercicios con esa búsqueda.", color = HubMuted, fontSize = 12.sp)
+            }
+            "Nutrición" -> {
+                Text("ENERGÍA PARA TU FÚTBOL", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Ideas sencillas para comer variado, recuperarte y mantenerte hidratado.", color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                HubPanel {
+                    Text("GUÍA DE COMIDAS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Desayuno", color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Avena o pan integral, yogur o leche y una fruta.", color = HubMuted, fontSize = 11.sp)
+                    Divider(color = HubCard)
+                    Text("Comida principal", color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Arroz, pasta o patata; acompaña con pollo, pescado, huevo o legumbres y verduras.", color = HubMuted, fontSize = 11.sp)
+                    Divider(color = HubCard)
+                    Text("Antes de entrenar", color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Si tienes hambre, una fruta, tostada o yogur puede ser una opción sencilla.", color = HubMuted, fontSize = 11.sp)
+                    Divider(color = HubCard)
+                    Text("Después de entrenar", color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Haz una comida normal que combine alimentos con carbohidratos y proteína, además de agua.", color = HubMuted, fontSize = 11.sp)
+                }
+                HubPanel {
+                    Text("HIDRATACIÓN DE HOY", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("$waterGlasses vasos registrados", color = HubWhite, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Registra cada vaso que bebas. La cantidad que necesitas cambia según el calor, el esfuerzo y tus necesidades.", color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = {
+                                waterGlasses = (waterGlasses - 1).coerceAtLeast(0)
+                                prefs.edit().putString("nutrition_water_day", nutritionDay).putInt("nutrition_water_glasses", waterGlasses).apply()
+                            },
+                            modifier = Modifier.weight(1f),
+                            enabled = waterGlasses > 0
+                        ) { Text("− 1 vaso") }
+                        Button(
+                            onClick = {
+                                waterGlasses += 1
+                                prefs.edit().putString("nutrition_water_day", nutritionDay).putInt("nutrition_water_glasses", waterGlasses).apply()
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))
+                        ) { Text("+ 1 vaso") }
+                    }
+                    Text("El contador comienza de nuevo cada día y se guarda en este teléfono.", color = HubMuted, fontSize = 9.sp)
+                }
+                HubPanel {
+                    Text("RECUERDA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("No necesitas suplementos para empezar ni saltarte comidas. Evita dietas restrictivas: esta es una guía general, no un plan médico o nutricional personalizado. Si necesitas cantidades concretas por edad, salud o entrenamiento, consulta a un profesional de nutrición.", color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                }
             }
             "Metas" -> {
                 Text("TUS OBJETIVOS SEMANALES", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
