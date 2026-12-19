@@ -16,6 +16,12 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
+data class CoachPlayerRecord(val userId: String, val displayName: String)
+data class AssignedCoachRoutine(
+    val id: String, val title: String, val instructions: String,
+    val status: String, val createdAt: String
+)
+
 object SupabaseRest {
     private const val BASE_URL = "https://onywsxnxfwsuedmjajkm.supabase.co"
     private const val PUBLIC_KEY = "sb_publishable_lzebv0yZSVZePmczoip9NQ_-9mj1OHw"
@@ -205,6 +211,51 @@ object SupabaseRest {
             val row = result.optJSONObject(i)
             row?.optString("display_name")?.takeIf { it.isNotBlank() }
         }
+    }
+
+
+    suspend fun getCoachPlayerRecords(prefs: android.content.SharedPreferences): List<CoachPlayerRecord> = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión primero.")
+        val rows = JSONArray(request("/rest/v1/rpc/get_coach_players", "POST", token, "{}"))
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val id = row.optString("user_id")
+            val name = row.optString("display_name")
+            if (id.isBlank()) null else CoachPlayerRecord(id, name.ifBlank { "Jugador" })
+        }
+    }
+
+    suspend fun assignCoachRoutine(
+        prefs: android.content.SharedPreferences, playerId: String, title: String, instructions: String
+    ): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión como entrenador.")
+        val coachId = prefs.getString("sb_user_id", null) ?: error("No se encontró la cuenta del entrenador.")
+        require(playerId.isNotBlank() && title.isNotBlank() && instructions.isNotBlank()) { "Completa la rutina y elige al menos un jugador." }
+        val row = JSONObject().put("coach_id", coachId).put("player_id", playerId)
+            .put("title", title.trim()).put("instructions", instructions.trim())
+        request("/rest/v1/coach_routines", "POST", token, row.toString(), "application/json", mapOf("Prefer" to "return=minimal"))
+        "Rutina asignada correctamente."
+    }
+
+    suspend fun getMyCoachRoutines(prefs: android.content.SharedPreferences): List<AssignedCoachRoutine> = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para ver tus rutinas.")
+        val playerId = prefs.getString("sb_user_id", null) ?: error("No se encontró tu cuenta.")
+        val path = "/rest/v1/coach_routines?select=id,title,instructions,status,created_at&player_id=eq.$playerId&order=created_at.desc"
+        val rows = JSONArray(request(path, "GET", token))
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            AssignedCoachRoutine(row.optString("id"), row.optString("title"), row.optString("instructions"),
+                row.optString("status", "assigned"), row.optString("created_at"))
+        }
+    }
+
+    suspend fun completeCoachRoutine(prefs: android.content.SharedPreferences, routineId: String): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para actualizar tu rutina.")
+        val playerId = prefs.getString("sb_user_id", null) ?: error("No se encontró tu cuenta.")
+        val path = "/rest/v1/coach_routines?id=eq.$routineId&player_id=eq.$playerId"
+        request(path, "PATCH", token, JSONObject().put("status", "completed").put("completed_at", java.time.Instant.now().toString()).toString(),
+            "application/json", mapOf("Prefer" to "return=minimal"))
+        "Rutina marcada como completada."
     }
 
     suspend fun uploadVideo(context: Context, uri: Uri, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
