@@ -179,19 +179,30 @@ object SupabaseRest {
         "Entrenamiento guardado en la nube."
     }
 
-    suspend fun askCoach(prefs: android.content.SharedPreferences, question: String): String = withContext(Dispatchers.IO) {
-        val token=readToken(prefs) ?: error("Inicia sesión para usar tu entrenador IA.")
+    suspend fun askCoach(
+        prefs: android.content.SharedPreferences,
+        question: String,
+        history: List<Pair<String, String>> = emptyList()
+    ): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para usar tu entrenador IA.")
         require(question.isNotBlank()) { "Escribe una pregunta." }
-        val player=JSONObject()
-            .put("name",prefs.getString("name","Jugador"))
-            .put("position",prefs.getString("position","Delantero"))
-            .put("level",prefs.getString("level","Intermedio"))
-            .put("goal",prefs.getString("goal","Mejorar rendimiento"))
-            .put("sessions",prefs.getInt("sessions",0))
+        val player = JSONObject()
+            .put("name", prefs.getString("name", "Jugador"))
+            .put("position", prefs.getString("position", "Delantero"))
+            .put("level", prefs.getString("level", "Intermedio"))
+            .put("goal", prefs.getString("goal", "Mejorar rendimiento"))
+            .put("sessions", prefs.getInt("sessions", 0))
             .put("onboarding", try { JSONObject(prefs.getString("onboarding_data", "{}") ?: "{}") } catch (_: Exception) { JSONObject() })
-        val response=JSONObject(request("/functions/v1/futbol-coach","POST",token,
-            JSONObject().put("message",question).put("player",player).toString()))
-        response.optString("answer").ifBlank { response.optString("error","La IA no devolvió una respuesta.") }
+        val historyJson = JSONArray()
+        history.takeLast(12).forEach { (role, content) ->
+            if ((role == "user" || role == "assistant") && content.isNotBlank()) {
+                historyJson.put(JSONObject().put("role", role).put("content", content.take(4000)))
+            }
+        }
+        val response = JSONObject(request("/functions/v1/futbol-coach", "POST", token,
+            JSONObject().put("message", question).put("player", player).put("history", historyJson).toString()))
+        val answer = response.optString("answer").trim()
+        if (answer.isNotBlank()) answer else error(response.optString("error", "La IA no devolvió una respuesta."))
     }
 
 
