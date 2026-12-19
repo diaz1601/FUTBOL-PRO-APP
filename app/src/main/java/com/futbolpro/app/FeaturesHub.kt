@@ -198,6 +198,16 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                 Text("ENERGÍA PARA TU FÚTBOL", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text("Ideas sencillas para comer variado, recuperarte y mantenerte hidratado.", color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
                 HubPanel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("RECARGA TU ENERGÍA", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                            Text("Come variado.\nJuega con energía.", color = HubWhite, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 23.sp)
+                            Text("Una guía visual para acompañar tus entrenamientos.", color = HubMuted, fontSize = 10.sp, lineHeight = 14.sp)
+                        }
+                        NutritionPlateVisual()
+                    }
+                }
+                HubPanel {
                     Text("GUÍA DE COMIDAS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text("Desayuno", color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text("Avena o pan integral, yogur o leche y una fruta.", color = HubMuted, fontSize = 11.sp)
@@ -756,6 +766,31 @@ private fun DrillVisual(category: String) {
         Text(category.uppercase(), color = Color.White, fontSize = 7.sp,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
             fontWeight = FontWeight.ExtraBold, letterSpacing = .8.sp)
+    }
+}
+
+@Composable
+private fun NutritionPlateVisual() {
+    Box(
+        Modifier.size(112.dp).background(Color(0xFF102B25), RoundedCornerShape(20.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize().padding(7.dp)) {
+            val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+            drawCircle(Color(0xFFDAE8D9), size.minDimension * .39f, center)
+            drawCircle(Color(0xFF78998A), size.minDimension * .33f, center)
+            drawCircle(Color(0xFFF1E9D6), size.minDimension * .29f, center)
+            drawCircle(Color(0xFF5DBB72), size.minDimension * .105f,
+                androidx.compose.ui.geometry.Offset(size.width * .36f, size.height * .40f))
+            drawCircle(Color(0xFFFFC45C), size.minDimension * .09f,
+                androidx.compose.ui.geometry.Offset(size.width * .61f, size.height * .37f))
+            drawCircle(Color(0xFFE87555), size.minDimension * .085f,
+                androidx.compose.ui.geometry.Offset(size.width * .61f, size.height * .61f))
+            drawCircle(Color(0xFF9BCB65), size.minDimension * .075f,
+                androidx.compose.ui.geometry.Offset(size.width * .38f, size.height * .64f))
+            drawCircle(Color(0xFFB98255), size.minDimension * .055f,
+                androidx.compose.ui.geometry.Offset(size.width * .49f, size.height * .49f))
+        }
     }
 }
 
