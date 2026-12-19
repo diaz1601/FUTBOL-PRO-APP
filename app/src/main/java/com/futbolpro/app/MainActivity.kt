@@ -442,8 +442,13 @@ private fun PitchArtwork() {
                 }
                 drawPath(shirt, Brush.linearGradient(listOf(Color(0xFF0C2630), Color(0xFF164C3D), Color(0xFF071C24))))
                 drawPath(shirt, highlight.copy(alpha=.65f), style=androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
-                drawContext.canvas.nativeCanvas.drawText("10", px - 13.dp.toPx(), h * .55f,
-                    android.graphics.Paint().apply { color = android.graphics.Color.WHITE; textSize = 27.dp.toPx(); textAlign = android.graphics.Paint.Align.CENTER; typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD) })
+                // Franjas luminosas de la camiseta para dar profundidad sin APIs de Canvas Android.
+                drawLine(Color(0xFFB8F5D9).copy(alpha=.85f),
+                    androidx.compose.ui.geometry.Offset(px - 13.dp.toPx(), h * .37f),
+                    androidx.compose.ui.geometry.Offset(px - 13.dp.toPx(), h * .64f), 2.dp.toPx())
+                drawLine(Color(0xFFB8F5D9).copy(alpha=.85f),
+                    androidx.compose.ui.geometry.Offset(px + 13.dp.toPx(), h * .37f),
+                    androidx.compose.ui.geometry.Offset(px + 13.dp.toPx(), h * .64f), 2.dp.toPx())
                 drawLine(Color(0xFFB9825E), androidx.compose.ui.geometry.Offset(px - 39.dp.toPx(), h * .40f), androidx.compose.ui.geometry.Offset(px - 47.dp.toPx(), h * .66f), 10.dp.toPx())
                 drawLine(Color(0xFFB9825E), androidx.compose.ui.geometry.Offset(px + 39.dp.toPx(), h * .40f), androidx.compose.ui.geometry.Offset(px + 48.dp.toPx(), h * .63f), 10.dp.toPx())
                 drawRect(Color(0xFF08151D), androidx.compose.ui.geometry.Offset(px - 24.dp.toPx(), h * .69f), androidx.compose.ui.geometry.Size(48.dp.toPx(), 31.dp.toPx()))
