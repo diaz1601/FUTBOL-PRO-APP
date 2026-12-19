@@ -721,6 +721,9 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var weeklyPlan by remember { mutableStateOf(prefs.getString("weekly_ai_plan", "") ?: "") }
     var weeklyBusy by remember { mutableStateOf(false) }
     var weeklyError by remember { mutableStateOf("") }
+    var sessionNote by remember { mutableStateOf(prefs.getString("session_note_${todayKey()}", "") ?: "") }
+    var sessionEffort by remember { mutableFloatStateOf(prefs.getFloat("session_effort_${todayKey()}", 5f)) }
+    var noteSaved by remember { mutableStateOf(false) }
     val weeklyScope = rememberCoroutineScope()
     val blocks = listOf(
         Triple("Activación y movilidad", "8 min", "Trote suave y movilidad de tobillos, cadera y rodillas."),
@@ -851,6 +854,39 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         if (prefs.getString("sb_access_token_enc", null).isNullOrBlank()) {
             Text("Inicia sesión para generar el plan semanal.", color = Orange, fontSize = 10.sp)
         }
+    }
+    Panel {
+        Text("DIARIO DE ENTRENAMIENTO", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Anota qué te salió bien, qué quieres mejorar y cómo te sentiste hoy.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = sessionNote,
+            onValueChange = { sessionNote = it; noteSaved = false },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3,
+            maxLines = 5,
+            label = { Text("Notas de esta sesión") },
+            placeholder = { Text("Ej.: Mejoré los pases con la izquierda...") }
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("ESFUERZO PERCIBIDO", color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${sessionEffort.toInt()} / 10", color = Lime, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Slider(value = sessionEffort, onValueChange = { sessionEffort = it; noteSaved = false },
+            valueRange = 1f..10f, steps = 8,
+            colors = SliderDefaults.colors(thumbColor = Lime, activeTrackColor = Lime))
+        Text("1 = muy suave · 10 = esfuerzo máximo. Si notas dolor o mareo, detente; no intentes alcanzar una puntuación alta.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+        Button(onClick = {
+            prefs.edit()
+                .putString("session_note_${todayKey()}", sessionNote.trim())
+                .putFloat("session_effort_${todayKey()}", sessionEffort)
+                .apply()
+            noteSaved = true
+        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)) {
+            Icon(Icons.Filled.Save, null); Spacer(Modifier.width(6.dp)); Text("Guardar mi diario")
+        }
+        if (noteSaved) Text("Diario guardado en este teléfono.", color = Lime, fontSize = 10.sp)
     }
     Panel {
         Text("ENTRENA CON SEGURIDAD", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
