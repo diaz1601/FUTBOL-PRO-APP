@@ -19,10 +19,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val HubCard = Color(0xFF121914)
-private val HubLime = Color(0xFFC2F36B)
-private val HubMuted = Color(0xFF91A095)
-private val HubWhite = Color(0xFFF4F7F1)
+private val HubCard get() = FutbolThemeCard
+private val HubLime = Color(0xFF13A879)
+private val HubMuted get() = FutbolThemeMuted
+private val HubWhite get() = FutbolThemeInk
 
 private data class Drill(val name: String, val category: String, val level: String, val minutes: Int, val detail: String)
 
@@ -111,6 +111,8 @@ fun FeaturesHub(prefs: SharedPreferences) {
                 filtered.forEach { drill ->
                     HubPanel {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            DrillVisual(drill.category)
+                            Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(drill.name, color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 Text("${drill.category} · ${drill.level} · ${drill.minutes} min", color = HubLime, fontSize = 9.sp)
@@ -234,6 +236,28 @@ private fun HubStat(label: String, value: String, modifier: Modifier = Modifier)
     Column(modifier.background(HubCard, RoundedCornerShape(13.dp)).padding(10.dp)) {
         Text(label, color = HubMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
         Text(value, color = HubWhite, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+@Composable
+private fun DrillVisual(category: String) {
+    val icon = when (category) {
+        "Control", "Regate" -> Icons.Filled.SportsSoccer
+        "Pase" -> Icons.Filled.SwapHoriz
+        "Disparo" -> Icons.Filled.Sports
+        "Velocidad", "Agilidad" -> Icons.Filled.Bolt
+        "Fuerza" -> Icons.Filled.FitnessCenter
+        "Movilidad" -> Icons.Filled.AccessibilityNew
+        "Táctica", "Defensa" -> Icons.Filled.SportsScore
+        else -> Icons.Filled.Sports
+    }
+    Box(Modifier.size(76.dp, 64.dp).background(
+        androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF173F35), Color(0xFF2E8062))),
+        RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = category, tint = Color.White, modifier = Modifier.size(31.dp))
+        Text(category.uppercase(), color = Color.White.copy(alpha = .82f), fontSize = 7.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp), fontWeight = FontWeight.Bold)
     }
 }
 
