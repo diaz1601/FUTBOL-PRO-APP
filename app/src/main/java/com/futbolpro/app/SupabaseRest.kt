@@ -78,13 +78,13 @@ object SupabaseRest {
 
     suspend fun authenticate(email: String, password: String, signUp: Boolean, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
         require(email.contains("@") && password.length >= 8) { "Escribe un correo válido y una contraseña de al menos 8 caracteres." }
-        val endpoint = if (signUp) "/auth/v1/signup" else "/auth/v1/token?grant_type=password"
+        val endpoint = if (signUp) "/auth/v1/signup?redirect_to=futbolpro%3A%2F%2Fauth%2Fcallback" else "/auth/v1/token?grant_type=password"
         val result = JSONObject(request(endpoint, "POST", body=JSONObject().put("email",email.trim()).put("password",password).toString()))
         val access = result.optString("access_token")
         val user = result.optJSONObject("user") ?: result
         val userId = user.optString("id")
         if (access.isBlank() || userId.isBlank()) {
-            if (signUp) throw IllegalStateException("Cuenta creada. Revisa tu correo para confirmar la dirección y después inicia sesión.")
+            if (signUp) return@withContext "Cuenta creada. Revisa tu correo y confirma tu dirección. Al tocar el enlace volverás a FUTBOL PRO; después inicia sesión."
             throw IllegalStateException("No se recibió una sesión válida.")
         }
         saveToken(prefs,access)
