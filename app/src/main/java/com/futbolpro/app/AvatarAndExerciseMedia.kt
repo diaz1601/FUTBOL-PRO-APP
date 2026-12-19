@@ -48,7 +48,7 @@ fun PlayerAvatarEditor(prefs: SharedPreferences) {
             Column(Modifier.weight(1f)) {
                 Text("MI AVATAR", color = AvatarLime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Text("Crea tu jugador", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Elige un avatar realista o crea uno a tu gusto.", color = FutbolThemeMuted, fontSize = 11.sp)
+                Text("Personaliza el rostro, el cabello y la equipación.", color = FutbolThemeMuted, fontSize = 11.sp)
             }
             if (avatarStyle == "realistic") FutbolAvatar(116.dp) else AvatarArt(
                 skinOptions[skinIndex], shirtOptions[shirtIndex], hairOptions[hairIndex], Modifier.size(116.dp)
@@ -58,7 +58,7 @@ fun PlayerAvatarEditor(prefs: SharedPreferences) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = avatarStyle == "realistic", onClick = {
                 avatarStyle = "realistic"; prefs.edit().putString("avatar_style", avatarStyle).apply()
-            }, label = { Text("Avatar 3D realista") })
+            }, label = { Text("Avatar jugador") })
             FilterChip(selected = avatarStyle == "custom", onClick = {
                 avatarStyle = "custom"; prefs.edit().putString("avatar_style", avatarStyle).apply()
             }, label = { Text("Crear el mío") })
@@ -106,19 +106,7 @@ private fun PaletteRow(colors: List<Color>, selected: Int, onSelect: (Int) -> Un
 
 @Composable
 private fun AvatarArt(skin: Color, shirt: Color, hair: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.clip(CircleShape).background(AvatarBg)) {
-        val w = size.width
-        val h = size.height
-        drawCircle(Color(0xFF25372A), radius = w * .48f, center = Offset(w * .5f, h * .5f))
-        drawRoundRect(shirt, Offset(w * .13f, h * .61f), Size(w * .74f, h * .42f), androidx.compose.ui.geometry.CornerRadius(w * .18f))
-        drawRoundRect(skin, Offset(w * .42f, h * .49f), Size(w * .16f, h * .19f), androidx.compose.ui.geometry.CornerRadius(w * .04f))
-        drawOval(skin, Offset(w * .27f, h * .12f), Size(w * .46f, h * .48f))
-        drawArc(hair, 180f, 180f, true, Offset(w * .25f, h * .08f), Size(w * .5f, h * .30f))
-        drawCircle(Color(0xFF29231F), w * .022f, Offset(w * .41f, h * .37f))
-        drawCircle(Color(0xFF29231F), w * .022f, Offset(w * .59f, h * .37f))
-        drawLine(Color(0xFF8E4E3E), Offset(w * .45f, h * .49f), Offset(w * .55f, h * .49f), w * .012f)
-        drawCircle(Color.White.copy(alpha = .9f), w * .035f, Offset(w * .5f, h * .79f))
-    }
+    FutbolPortrait(116.dp, skin, shirt, hair)
 }
 
 @Composable
