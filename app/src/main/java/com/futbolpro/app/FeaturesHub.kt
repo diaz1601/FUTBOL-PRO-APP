@@ -252,43 +252,54 @@ private fun DrillVisual(category: String) {
         "Táctica", "Defensa" -> Icons.Filled.SportsScore
         else -> Icons.Filled.Sports
     }
+    val accent = when (category) {
+        "Disparo" -> Color(0xFFFFC56B)
+        "Velocidad", "Agilidad" -> Color(0xFF8BE6FF)
+        "Fuerza", "Movilidad" -> Color(0xFFD1B4FF)
+        "Defensa", "Portero" -> Color(0xFFFFA5A5)
+        else -> Color(0xFF9FFFD1)
+    }
     Box(
-        Modifier.size(86.dp, 72.dp)
-            .background(
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFF0B2C24), Color(0xFF176247), Color(0xFF102D31))
-                ),
-                RoundedCornerShape(15.dp)
-            ),
+        Modifier.size(104.dp, 78.dp).background(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFF071C19), Color(0xFF176247), Color(0xFF102D31))
+            ), RoundedCornerShape(15.dp)
+        ),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val line = Color.White.copy(alpha = .22f)
-            drawRoundRect(
-                line,
-                topLeft = androidx.compose.ui.geometry.Offset(size.width * .12f, size.height * .12f),
-                size = androidx.compose.ui.geometry.Size(size.width * .76f, size.height * .76f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
-            )
-            drawLine(line, androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .12f),
-                androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .88f), 1.dp.toPx())
-            drawCircle(line, size.minDimension * .13f,
-                androidx.compose.ui.geometry.Offset(size.width * .5f, size.height * .5f),
+            val w = size.width
+            val h = size.height
+            val line = Color.White.copy(alpha = .25f)
+            drawRoundRect(line, androidx.compose.ui.geometry.Offset(w * .08f, h * .08f),
+                androidx.compose.ui.geometry.Size(w * .84f, h * .84f),
+                androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
-            drawCircle(Color(0xFFB5FFD9).copy(alpha = .75f), 3.dp.toPx(),
-                androidx.compose.ui.geometry.Offset(size.width * .72f, size.height * .33f))
+            drawLine(line, androidx.compose.ui.geometry.Offset(w * .5f, h * .08f),
+                androidx.compose.ui.geometry.Offset(w * .5f, h * .92f), 1.dp.toPx())
+            drawCircle(line, h * .14f, androidx.compose.ui.geometry.Offset(w * .5f, h * .5f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+            // Silueta sencilla de un futbolista en movimiento.
+            drawCircle(accent, h * .065f, androidx.compose.ui.geometry.Offset(w * .40f, h * .29f))
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .40f, h * .37f),
+                androidx.compose.ui.geometry.Offset(w * .47f, h * .59f), 3.dp.toPx())
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .43f, h * .43f),
+                androidx.compose.ui.geometry.Offset(w * .30f, h * .54f), 2.5.dp.toPx())
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .44f, h * .43f),
+                androidx.compose.ui.geometry.Offset(w * .56f, h * .48f), 2.5.dp.toPx())
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .47f, h * .59f),
+                androidx.compose.ui.geometry.Offset(w * .34f, h * .76f), 2.5.dp.toPx())
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .47f, h * .59f),
+                androidx.compose.ui.geometry.Offset(w * .62f, h * .73f), 2.5.dp.toPx())
+            drawCircle(Color.White, h * .045f, androidx.compose.ui.geometry.Offset(w * .73f, h * .72f))
+            drawCircle(accent, h * .018f, androidx.compose.ui.geometry.Offset(w * .73f, h * .72f))
+            drawCircle(accent.copy(alpha = .8f), 2.dp.toPx(), androidx.compose.ui.geometry.Offset(w * .82f, h * .22f))
         }
-        Icon(icon, contentDescription = category, tint = Color(0xFFD9FFEB),
-            modifier = Modifier.size(29.dp))
-        Text(
-            category.uppercase(),
-            color = Color.White.copy(alpha = .9f),
-            fontSize = 7.sp,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = .8.sp
-        )
+        Icon(icon, contentDescription = category, tint = Color.White,
+            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(17.dp))
+        Text(category.uppercase(), color = Color.White, fontSize = 7.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
+            fontWeight = FontWeight.ExtraBold, letterSpacing = .8.sp)
     }
 }
 
