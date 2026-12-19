@@ -62,7 +62,7 @@ private val PB get() = FutbolThemeBg
   }
   when(tab) {
    "Equipo" -> TeamManager(prefs)
-   "Pizarra" -> TacticalBoard()
+   "Pizarra" -> TacticalBoard(prefs)
    "GPS" -> GpsPanel()
    "Media" -> MediaPanel(prefs)
    else -> ConnectionPanel(prefs)
@@ -95,8 +95,19 @@ private val PB get() = FutbolThemeBg
   Text("Los datos se guardan localmente en este dispositivo.",color=PM,fontSize=10.sp)
  }
 }
-@Composable private fun TacticalBoard() {
- val players=remember { mutableStateListOf(Offset(.5f,.9f),Offset(.15f,.72f),Offset(.38f,.75f),Offset(.62f,.75f),Offset(.85f,.72f),Offset(.25f,.48f),Offset(.5f,.52f),Offset(.75f,.48f),Offset(.2f,.22f),Offset(.5f,.16f),Offset(.8f,.22f)) }
+@Composable private fun TacticalBoard(prefs:android.content.SharedPreferences) {
+ val defaults=listOf(Offset(.5f,.9f),Offset(.15f,.72f),Offset(.38f,.75f),Offset(.62f,.75f),Offset(.85f,.72f),Offset(.25f,.48f),Offset(.5f,.52f),Offset(.75f,.48f),Offset(.2f,.22f),Offset(.5f,.16f),Offset(.8f,.22f))
+ val players=remember {
+  mutableStateListOf<Offset>().apply {
+   val saved=prefs.getString("pro_tactical_positions",null)
+   val restored=saved?.split(";")?.mapNotNull { part ->
+    val xy=part.split(",")
+    if(xy.size!=2) null else runCatching { Offset(xy[0].toFloat().coerceIn(.03f,.97f),xy[1].toFloat().coerceIn(.03f,.97f)) }.getOrNull()
+   }
+   addAll(if(restored?.size==11) restored else defaults)
+  }
+ }
+ fun savePositions(){prefs.edit().putString("pro_tactical_positions",players.joinToString(";"){"${it.x},${it.y}"}).apply()}
  var selected by remember { mutableIntStateOf(-1) }
  ProCard {
   Text("PIZARRA TÁCTICA · 4-3-3",color=PX,fontWeight=FontWeight.Bold)
@@ -104,7 +115,7 @@ private val PB get() = FutbolThemeBg
   Canvas(Modifier.fillMaxWidth().height(360.dp).background(Color(0xFF16502F),RoundedCornerShape(12.dp)).pointerInput(Unit) {
    detectDragGestures(onDragStart={p->selected=players.indices.minByOrNull { i -> val dx=players[i].x*size.width-p.x;val dy=players[i].y*size.height-p.y;dx*dx+dy*dy } ?: -1},
     onDrag={change,delta->change.consume();if(selected>=0){val p=players[selected];players[selected]=Offset((p.x+delta.x/size.width).coerceIn(.03f,.97f),(p.y+delta.y/size.height).coerceIn(.03f,.97f))}},
-    onDragEnd={selected=-1},onDragCancel={selected=-1})
+    onDragEnd={selected=-1;savePositions()},onDragCancel={selected=-1})
   }) {
    val w=size.width;val h=size.height;val l=Color.White.copy(alpha=.8f)
    drawRect(l,Offset(3f,3f),androidx.compose.ui.geometry.Size(w-6,h-6),style=Stroke(2f))
@@ -113,7 +124,7 @@ private val PB get() = FutbolThemeBg
    drawRect(l,Offset(w*.25f,h*.87f),androidx.compose.ui.geometry.Size(w*.5f,h*.13f),style=Stroke(2f))
    players.forEachIndexed { i,p->drawCircle(if(i==selected)Color.White else PX,15.dp.toPx(),Offset(p.x*w,p.y*h)) }
   }
-  OutlinedButton(onClick={players.clear();players.addAll(listOf(Offset(.5f,.9f),Offset(.15f,.72f),Offset(.38f,.75f),Offset(.62f,.75f),Offset(.85f,.72f),Offset(.25f,.48f),Offset(.5f,.52f),Offset(.75f,.48f),Offset(.2f,.22f),Offset(.5f,.16f),Offset(.8f,.22f)))},modifier=Modifier.fillMaxWidth()){Text("Restablecer formación")}
+  OutlinedButton(onClick={players.clear();players.addAll(defaults);savePositions()},modifier=Modifier.fillMaxWidth()){Text("Restablecer formación")}
  }
 }
 @Composable private fun GpsPanel() {
