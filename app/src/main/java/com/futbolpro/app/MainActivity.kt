@@ -1255,6 +1255,41 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
         Spacer(Modifier.height(9.dp))
         Text(if (weekCount == 0) "Aún no hay sesiones registradas esta semana. Completa un entrenamiento para comenzar tu gráfico." else "El gráfico muestra únicamente los días en los que marcaste una sesión como completada.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
+    Section("TUS INSIGNIAS", "Reconoce cada paso que das")
+    val achievements = listOf(
+        Triple("Primer entrenamiento", "Completa tu primera sesión.", sessions >= 1),
+        Triple("Constancia", "Entrena 3 días seguidos.", streak >= 3),
+        Triple("Semana PRO", "Alcanza tu objetivo semanal.", weekCount >= goal),
+        Triple("Jugador disciplinado", "Registra 5 sesiones en una semana.", weekCount >= 5)
+    )
+    achievements.chunked(2).forEach { pair ->
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            pair.forEach { achievement ->
+                Card(Modifier.weight(1f), shape = RoundedCornerShape(17.dp),
+                    colors = CardDefaults.cardColors(containerColor = if (achievement.third) Color(0xFF12372F) else CardBg)) {
+                    Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            when (achievement.first) {
+                                "Constancia" -> Icons.Filled.LocalFireDepartment
+                                "Semana PRO" -> Icons.Filled.Flag
+                                "Jugador disciplinado" -> Icons.Filled.MilitaryTech
+                                else -> Icons.Filled.EmojiEvents
+                            },
+                            null, tint = if (achievement.third) Lime else Muted, modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(Modifier.height(7.dp))
+                        Text(achievement.first, color = if (achievement.third) Lime else White,
+                            fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(achievement.second, color = Muted, fontSize = 9.sp, lineHeight = 13.sp)
+                        Spacer(Modifier.height(5.dp))
+                        Text(if (achievement.third) "DESBLOQUEADA" else "POR CONSEGUIR",
+                            color = if (achievement.third) Lime else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
     Section("ÁREAS PARA SEGUIR MEJORANDO", "Construye una base equilibrada")
     listOf("Técnica" to "Control, pase y primer toque", "Físico" to "Velocidad, fuerza y resistencia", "Recuperación" to "Sueño, descanso e hidratación").forEachIndexed { i, pair ->
         Panel {
