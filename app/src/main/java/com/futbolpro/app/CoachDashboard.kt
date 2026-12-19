@@ -146,3 +146,35 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
         Text(value, color = CoachInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
+
+
+@Composable
+fun PlayerCoachInvitePage(prefs: android.content.SharedPreferences) {
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        Text("VINCULAR CON MI ENTRENADOR", color = CoachGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Confirma quién dirige tu entrenamiento.", color = CoachInk, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(8.dp))
+        CoachCard {
+            Text("Tu entrenador debe generar un código de invitación y compartirlo contigo.", color = CoachMuted, fontSize = 12.sp)
+            OutlinedTextField(code, { code = it.uppercase().take(12) }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Código de invitación") })
+            Button(enabled = !busy && code.trim().length >= 6, onClick = {
+                scope.launch {
+                    busy = true
+                    message = try {
+                        val result = SupabaseRest.acceptCoachInvite(prefs, code)
+                        "¡Listo! $result"
+                    } catch (e: Exception) { e.message ?: "No se pudo aceptar la invitación." }
+                    busy = false
+                }
+            }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
+                Text(if (busy) "Confirmando..." else "Confirmar que es mi entrenador")
+            }
+            if (message.isNotBlank()) Text(message, color = CoachGreen, fontSize = 11.sp)
+        }
+        Text("La vinculación requiere que el código esté activo y que tú la confirmes desde tu propia cuenta.", color = CoachMuted, fontSize = 10.sp)
+    }
+}
