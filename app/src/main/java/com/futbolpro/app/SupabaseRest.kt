@@ -179,6 +179,23 @@ object SupabaseRest {
         "Entrenamiento guardado en la nube."
     }
 
+    suspend fun askCoach(
+        prefs: android.content.SharedPreferences,
+        question: String,
+        history: List<Pair<String, String>> = emptyList()
+    ): String = withContext(Dispatchers.IO) {
+        require(question.isNotBlank()) { "Escribe una pregunta para tu entrenador." }
+        CoachBrain.reply(
+            question = question,
+            history = history,
+            name = prefs.getString("player_name", prefs.getString("name", "Jugador") ?: "Jugador") ?: "Jugador",
+            position = prefs.getString("position", "Jugador") ?: "Jugador",
+            level = prefs.getString("level", "Principiante") ?: "Principiante",
+            goal = prefs.getString("primary_goal", prefs.getString("goal", "Mejorar mi fútbol") ?: "Mejorar mi fútbol") ?: "Mejorar mi fútbol",
+            prefs = prefs
+        )
+    }
+
     suspend fun createCoachInvite(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: error("Inicia sesión primero.")
         val result = request("/rest/v1/rpc/create_coach_invite", "POST", token, "{}")
