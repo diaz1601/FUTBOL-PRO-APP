@@ -271,7 +271,20 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
     }
 }
 
-@Composable private fun AssistTag(label: String) {\n    Surface(color = Color(0xFFE5F4ED), shape = RoundedCornerShape(30.dp)) {\n        Text(label, color = CoachGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))\n    }\n}\n\n@Composable private fun CoachCard(content: @Composable ColumnScope.() -> Unit) {
+@Composable
+private fun AssistTag(label: String) {
+    Surface(color = Color(0xFFE5F4ED), shape = RoundedCornerShape(30.dp)) {
+        Text(
+            label,
+            color = CoachGreen,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+        )
+    }
+}
+
+@Composable private fun CoachCard(content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = FutbolThemeCard)) {
         Column(Modifier.padding(15.dp), content = content)
     }
