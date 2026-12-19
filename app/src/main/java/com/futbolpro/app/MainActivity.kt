@@ -170,6 +170,8 @@ private fun FutbolPro(
                     Box(Modifier.fillMaxSize().padding(padding)) { FeaturesHub(prefs) }
                 } else if (extra.isEmpty() && page == 6) {
                     Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs) }
+                } else if (extra.isEmpty() && page == 7) {
+                    Box(Modifier.fillMaxSize().padding(padding)) { AssignedRoutinesPage(prefs) }
                 } else {
                     Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp, vertical = 10.dp)) {
@@ -197,7 +199,6 @@ private fun FutbolPro(
                                 3 -> CoachPage(name, position, level, goal, prefs)
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
-                                7 -> AssignedRoutinesPage(prefs)
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
                                     { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
                                     { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
