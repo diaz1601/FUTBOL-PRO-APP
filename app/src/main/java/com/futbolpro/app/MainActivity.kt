@@ -706,7 +706,7 @@ private fun BrandHeader() {
 
 @Composable
 private fun PremiumTrainingArtwork() {
-    Box(Modifier.fillMaxWidth().height(276.dp).clip(RoundedCornerShape(25.dp))) {
+    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(25.dp))) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
@@ -823,9 +823,18 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
                         Text("TU CAMINO AL SIGUIENTE NIVEL", color = Color(0xFFB9FFE2), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
                     }
                 }
-                Spacer(Modifier.height(72.dp))
+                Spacer(Modifier.height(96.dp))
                 Text(if (done) "MISIÓN COMPLETADA" else "HOY SE ENTRENA", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Text(if (done) "Buen trabajo. Dale prioridad a la recuperación." else "Cada sesión cuenta. Trabaja con intención.", color = Color(0xFFD2E4DF), fontSize = 10.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("TÉCNICA", "VELOCIDAD", "CONTROL").forEach { tag ->
+                        Surface(color = Color(0x3326D995), shape = RoundedCornerShape(30.dp)) {
+                            Text(tag, color = Color(0xFFB9FFE2), fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
+                        }
+                    }
+                }
             }
         }
     }
@@ -1977,11 +1986,17 @@ private fun Metric(label: String, value: String, note: String, icon: ImageVector
 
 @Composable
 private fun Quick(title: String, subtitle: String, icon: ImageVector, tint: Color, action: () -> Unit, modifier: Modifier = Modifier) {
-    Card(modifier.clickable(onClick = action), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
-        Column(Modifier.padding(14.dp)) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.height(10.dp)); Text(title, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text(subtitle, color = Muted, fontSize = 10.sp)
+    Card(modifier.clickable(onClick = action), shape = RoundedCornerShape(19.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
+        Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = tint.copy(alpha = .14f), shape = RoundedCornerShape(13.dp)) {
+                Icon(icon, null, tint = tint, modifier = Modifier.padding(10.dp).size(22.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(subtitle, color = Muted, fontSize = 9.sp)
+            }
+            Icon(Icons.Filled.ChevronRight, null, tint = tint, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -1996,9 +2011,9 @@ private fun InfoBox(label: String, value: String, modifier: Modifier = Modifier)
 
 @Composable
 private fun Panel(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(bottom = 9.dp), shape = RoundedCornerShape(18.dp),
+    Card(Modifier.fillMaxWidth().padding(bottom = 9.dp), shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = CardBg)) {
-        Column(Modifier.padding(15.dp), content = content)
+        Column(Modifier.padding(16.dp), content = content)
     }
 }
 
