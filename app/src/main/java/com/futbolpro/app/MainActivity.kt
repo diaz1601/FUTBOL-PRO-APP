@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -74,65 +75,81 @@ private fun FutbolPro(
     var sessions by remember { mutableIntStateOf(initialSessions) }
     var doneToday by remember { mutableStateOf(false) }
     var extra by remember { mutableStateOf("") }
+    var signedIn by remember { mutableStateOf(!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var jokeOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(name, position, level, goal, water, sessions) {
         save(name, position, level, goal, water, sessions)
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White)) {
-        Scaffold(containerColor = Bg, bottomBar = {
-            NavigationBar(containerColor = CardBg) {
-                val nav = listOf(
-                    Triple("Inicio", Icons.Filled.Home, 0),
-                    Triple("Entrenar", Icons.Filled.FitnessCenter, 1),
-                    Triple("Progreso", Icons.Filled.TrendingUp, 2),
-                    Triple("Coach", Icons.Filled.AutoAwesome, 3),
-                    Triple("Perfil", Icons.Filled.Person, 4),
-                    Triple("Más", Icons.Filled.Explore, 5),
-                    Triple("PRO", Icons.Filled.Tune, 6)
-                )
-                nav.forEach { item ->
-                    NavigationBarItem(
-                        selected = page == item.third && extra.isEmpty(),
-                        onClick = { page = item.third; extra = "" },
-                        icon = { Icon(item.second, null) }, label = { Text(item.first, fontSize = 9.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Lime, selectedTextColor = Lime,
-                            indicatorColor = Color(0xFF2B3A20),
-                            unselectedIconColor = Muted, unselectedTextColor = Muted
-                        )
-                    )
-                }
-            }
-        }) { padding ->
-            if (page == 5 && extra.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(padding)) { FeaturesHub(prefs) }
-            } else if (page == 6 && extra.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs) }
-            } else {
-                Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 14.dp)) {
+        if (!signedIn) {
+            AuthPage(prefs) { signedIn = true }
+        } else {
+            Scaffold(containerColor = Bg, topBar = {
+                Row(Modifier.fillMaxWidth().background(Bg).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
                     BrandHeader()
-                    Spacer(Modifier.height(20.dp))
-                    when (extra) {
-                        "nutrition" -> NutritionPage { extra = "" }
-                        "habits" -> HabitsPage { extra = "" }
-                        else -> when (page) {
-                            0 -> HomePage(name, position, level, water, sessions, doneToday,
-                                { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" })
-                            1 -> TrainingPage(position, level, doneToday, {
-                                if (!doneToday) sessions++
-                                doneToday = true
-                            })
-                            2 -> ProgressPage(sessions, water, doneToday)
-                            3 -> CoachPage(name, position, level, goal, prefs)
-                            4 -> ProfilePage(name, { name = it }, position, { position = it },
-                                level, { level = it }, goal, { goal = it }, water, { water = it },
-                                { extra = "nutrition" }, { extra = "habits" })
-                            else -> FeaturesHub(prefs)
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime) }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, modifier = Modifier.background(CardBg)) {
+                            listOf(
+                                Triple("Inicio", Icons.Filled.Home, 0), Triple("Entrenamiento", Icons.Filled.FitnessCenter, 1),
+                                Triple("Progreso", Icons.Filled.TrendingUp, 2), Triple("Coach IA", Icons.Filled.AutoAwesome, 3),
+                                Triple("Mi perfil", Icons.Filled.Person, 4), Triple("Biblioteca y equipo", Icons.Filled.Explore, 5),
+                                Triple("Centro PRO", Icons.Filled.Star, 6)
+                            ).forEach { item ->
+                                DropdownMenuItem(text = { Text(item.first, color = White) },
+                                    leadingIcon = { Icon(item.second, null, tint = Lime) },
+                                    onClick = { page = item.third; extra = ""; menuOpen = false })
+                            }
+                            Divider(color = CardAlt)
+                            DropdownMenuItem(text = { Text("Configuración", color = White) },
+                                leadingIcon = { Icon(Icons.Filled.Settings, null, tint = Lime) },
+                                onClick = { extra = "settings"; menuOpen = false })
+                            DropdownMenuItem(text = { Text("Cerrar sesión", color = Orange) },
+                                leadingIcon = { Icon(Icons.Filled.Logout, null, tint = Orange) },
+                                onClick = { menuOpen = false; extra = "logout" })
                         }
                     }
                 }
+            }) { padding ->
+                if (extra == "logout") {
+                    LaunchedEffect(extra) { SupabaseRest.signOut(prefs); signedIn = false; extra = "" }
+                }
+                Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 10.dp)) {
+                    when (extra) {
+                        "nutrition" -> NutritionPage { extra = "" }
+                        "habits" -> HabitsPage { extra = "" }
+                        "settings" -> SettingsPage(prefs, { extra = "" }, {
+                            SupabaseRest.signOut(prefs); signedIn = false
+                        })
+                        else -> when (page) {
+                            0 -> HomePage(name, position, level, water, sessions, doneToday,
+                                { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
+                                { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
+                            1 -> TrainingPage(position, level, doneToday, { if (!doneToday) sessions++; doneToday = true })
+                            2 -> ProgressPage(sessions, water, doneToday)
+                            3 -> CoachPage(name, position, level, goal, prefs)
+                            4 -> ProfilePage(name, { name = it }, position, { position = it }, level, { level = it },
+                                goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
+                            5 -> FeaturesHub(prefs)
+                            else -> AdvancedHub(prefs)
+                        }
+                    }
+                }
+            }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+                FloatingActionButton(onClick = { jokeOpen = true },
+                    modifier = Modifier.padding(end = 18.dp, bottom = 18.dp).size(48.dp),
+                    containerColor = Lime, contentColor = Bg) { Icon(Icons.Filled.EmojiEmotions, "Una broma") }
+                if (jokeOpen) AlertDialog(onDismissRequest = { jokeOpen = false }, containerColor = CardBg,
+                    title = { Text("Pausa de vestuario ⚽", color = Lime) },
+                    text = { Text("¿Por qué el balón fue al psicólogo? ¡Porque tenía demasiada presión! 😄", color = White) },
+                    confirmButton = { TextButton(onClick = { jokeOpen = false }) { Text("Jajaja", color = Lime) } })
             }
         }
     }
@@ -162,11 +179,14 @@ private fun BrandHeader() {
 
 @Composable
 private fun HomePage(name: String, position: String, level: String, water: Int, sessions: Int,
-    done: Boolean, train: () -> Unit, addWater: () -> Unit, nutrition: () -> Unit, habits: () -> Unit) {
+    done: Boolean, train: () -> Unit, addWater: () -> Unit, nutrition: () -> Unit, habits: () -> Unit,
+    progress: () -> Unit, coach: () -> Unit, profile: () -> Unit, library: () -> Unit, pro: () -> Unit) {
     Eyebrow("BIENVENIDO DE VUELTA")
     Text("Vamos con todo, " + name.ifBlank { "Jugador" } + ".", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
     Text("$position  ·  Nivel $level", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(14.dp))
+    PitchArtwork()
+    Spacer(Modifier.height(14.dp))
     Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardAlt)) {
         Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF2B3B20), CardAlt, CardBg))).padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -206,6 +226,27 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
             }
             FilledTonalButton(onClick = addWater, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color(0xFF20384A), contentColor = Blue)) {
                 Icon(Icons.Filled.Add, null); Text("Añadir")
+            }
+        }
+    }
+    Section("ACCESO RÁPIDO", "Entra directamente a cada área")
+    listOf(
+        Triple("Mi progreso", "Estadísticas y constancia", Icons.Filled.TrendingUp) to progress,
+        Triple("Entrenador IA", "Consejos para tu posición", Icons.Filled.AutoAwesome) to coach,
+        Triple("Mi perfil", "Datos y objetivos", Icons.Filled.Person) to profile,
+        Triple("Biblioteca y equipo", "Recursos y herramientas", Icons.Filled.Explore) to library,
+        Triple("Centro PRO", "Funciones avanzadas", Icons.Filled.Star) to pro
+    ).forEach { (item, action) ->
+        Card(Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable(onClick = action),
+            shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(item.third, null, tint = Lime, modifier = Modifier.size(23.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(item.first, color = White, fontWeight = FontWeight.Bold)
+                    Text(item.second, color = Muted, fontSize = 10.sp)
+                }
+                Icon(Icons.Filled.ChevronRight, null, tint = Muted)
             }
         }
     }
