@@ -112,7 +112,7 @@ private fun FutbolPro(
     var extra by remember { mutableStateOf("") }
     var signedIn by remember { mutableStateOf(!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) }
     var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("onboarding_complete", false)) }
-    var menuOpen by remember { mutableStateOf(false) }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
     var notificationsOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(name, position, level, goal, water, sessions) {
@@ -138,6 +138,48 @@ private fun FutbolPro(
                 scope.launch { SupabaseRest.signOut(prefs); signedIn = false }
             }
         } else {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    ModalDrawerSheet(drawerContainerColor = CardBg, drawerContentColor = White) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                            BrandHeader()
+                            Spacer(Modifier.height(18.dp))
+                            Text("TU ESPACIO DE JUGADOR", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        }
+                        listOf(
+                            Triple("Inicio", Icons.Filled.Home, 0), Triple("Entrenamiento", Icons.Filled.FitnessCenter, 1),
+                            Triple("Progreso y estadísticas", Icons.Filled.TrendingUp, 2), Triple("Entrenador IA", Icons.Filled.AutoAwesome, 3),
+                            Triple("Mi perfil", Icons.Filled.Person, 4), Triple("Biblioteca y equipo", Icons.Filled.Explore, 5),
+                            Triple("Centro PRO", Icons.Filled.Star, 6), Triple("Mis rutinas", Icons.Filled.Assignment, 7)
+                        ).forEach { item ->
+                            NavigationDrawerItem(
+                                label = { Text(item.first, fontWeight = if (page == item.third && extra.isEmpty()) FontWeight.Bold else FontWeight.Normal) },
+                                selected = page == item.third && extra.isEmpty(),
+                                icon = { Icon(item.second, null) },
+                                onClick = { page = item.third; extra = ""; scope.launch { drawerState.close() } },
+                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                                colors = NavigationDrawerItemDefaults.colors(
+                                    selectedContainerColor = CardAlt, selectedIconColor = Lime, selectedTextColor = Lime,
+                                    unselectedIconColor = Muted, unselectedTextColor = White)
+                            )
+                        }
+                        Divider(color = CardAlt, modifier = Modifier.padding(vertical = 8.dp))
+                        NavigationDrawerItem(
+                            label = { Text("Configuración") }, selected = extra == "settings",
+                            icon = { Icon(Icons.Filled.Settings, null) },
+                            onClick = { extra = "settings"; scope.launch { drawerState.close() } },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
+                        NavigationDrawerItem(
+                            label = { Text("Cerrar sesión", color = Orange) }, selected = false,
+                            icon = { Icon(Icons.Filled.Logout, null, tint = Orange) },
+                            onClick = { extra = "logout"; scope.launch { drawerState.close() } },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                        )
+                    }
+                }
+            ) {
             Scaffold(containerColor = Bg, topBar = {
                 Row(Modifier.fillMaxWidth().background(Bg).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -147,27 +189,8 @@ private fun FutbolPro(
                             Icon(Icons.Filled.Notifications, "Notificaciones", tint = Lime)
                         }
                     }
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime) }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, modifier = Modifier.background(CardBg)) {
-                            listOf(
-                                Triple("Inicio", Icons.Filled.Home, 0), Triple("Entrenamiento", Icons.Filled.FitnessCenter, 1),
-                                Triple("Progreso", Icons.Filled.TrendingUp, 2), Triple("Coach IA", Icons.Filled.AutoAwesome, 3),
-                                Triple("Mi perfil", Icons.Filled.Person, 4), Triple("Biblioteca y equipo", Icons.Filled.Explore, 5),
-                                Triple("Centro PRO", Icons.Filled.Star, 6), Triple("Mis rutinas", Icons.Filled.Assignment, 7)
-                            ).forEach { item ->
-                                DropdownMenuItem(text = { Text(item.first, color = White) },
-                                    leadingIcon = { Icon(item.second, null, tint = Lime) },
-                                    onClick = { page = item.third; extra = ""; menuOpen = false })
-                            }
-                            Divider(color = CardAlt)
-                            DropdownMenuItem(text = { Text("Configuración", color = White) },
-                                leadingIcon = { Icon(Icons.Filled.Settings, null, tint = Lime) },
-                                onClick = { extra = "settings"; menuOpen = false })
-                            DropdownMenuItem(text = { Text("Cerrar sesión", color = Orange) },
-                                leadingIcon = { Icon(Icons.Filled.Logout, null, tint = Orange) },
-                                onClick = { menuOpen = false; extra = "logout" })
-                        }
+                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                        Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime)
                     }
                 }
             }, bottomBar = {
@@ -232,6 +255,7 @@ private fun FutbolPro(
                         }
                     }
                 }
+            }
             }
         }
     }
