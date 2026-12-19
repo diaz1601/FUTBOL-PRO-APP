@@ -746,6 +746,21 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
         Quick("Biblioteca", "Ejercicios y recursos", Icons.Filled.Explore, Orange, library, Modifier.weight(1f))
         Quick("Retos", "Desafíos y objetivos", Icons.Filled.EmojiEvents, Lime, pro, Modifier.weight(1f))
     }
+    Spacer(Modifier.height(12.dp))
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF102B27))) {
+        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = Color(0x3335D39A), shape = RoundedCornerShape(14.dp)) {
+                Icon(Icons.Filled.TrackChanges, null, tint = Color(0xFF8EF0C7), modifier = Modifier.padding(11.dp).size(24.dp))
+            }
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) {
+                Text("ENFOQUE PARA TU POSICIÓN", color = Color(0xFF8EF0C7), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                Text(focus(position), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(4.dp))
+                Text(drill(position), color = Color(0xFFD0E6DE), fontSize = 10.sp, lineHeight = 15.sp)
+            }
+        }
+    }
     Spacer(Modifier.height(8.dp))
     Section("CUIDA TU RENDIMIENTO", "Los buenos hábitos también se entrenan")
     Panel {
