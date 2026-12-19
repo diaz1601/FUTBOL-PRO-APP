@@ -114,8 +114,17 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
     val performanceAverage = performanceScores.average().toFloat()
     val categories = listOf("Todos", "Favoritos", "Control", "Pase", "Disparo", "Regate", "Velocidad", "Agilidad", "Fuerza", "Movilidad", "Táctica", "Defensa", "Portero")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        Text("CENTRO DE DESARROLLO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-        Text("Explora FUTBOL PRO", color = HubWhite, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = HubLime.copy(alpha = .13f), shape = RoundedCornerShape(30.dp)) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.EmojiEvents, null, tint = HubLime, modifier = Modifier.size(13.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("CENTRO DE DESARROLLO", color = HubLime, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        Text("Explora FUTBOL PRO", color = HubWhite, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
         Text("Herramientas para entrenar, competir y progresar.", color = HubMuted, fontSize = 11.sp)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
@@ -698,8 +707,14 @@ private fun drillTips(category: String): String = when (category) {
 
 @Composable
 private fun HubPanel(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = HubCard), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(13.dp), content = content)
+    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), colors = CardDefaults.cardColors(containerColor = HubCard),
+        shape = RoundedCornerShape(20.dp)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Brush.linearGradient(listOf(HubCard, Color(0xFF182B2B), HubCard)))
+                .padding(15.dp),
+            content = content
+        )
     }
 }
 
