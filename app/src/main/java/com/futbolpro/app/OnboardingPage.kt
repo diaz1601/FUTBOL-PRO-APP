@@ -159,7 +159,6 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                                         .putString("goal", goal)
                                         .putString("age_group", ageGroup)
                                         .putString("onboarding_data", data.toString())
-                                        .putBoolean("onboarding_complete", true)
                                         .apply()
                                     SupabaseRest.saveOnboarding(prefs, data)
                                     onComplete()
