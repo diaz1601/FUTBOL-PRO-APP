@@ -986,13 +986,23 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     blocks.forEachIndexed { index, block ->
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (checked[index]) Lime.copy(alpha = .18f) else CardAlt), contentAlignment = Alignment.Center) {
-                    Text("%02d".format(index + 1), color = Lime, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.size(54.dp).clip(RoundedCornerShape(15.dp))
+                        .background(if (checked[index]) Lime.copy(alpha = .18f) else Color(0xFF102A25))) {
+                    Text(listOf("⚡", "⚽", "🎯", "🏃", "🧘")[index], fontSize = 20.sp)
+                    Text("%02d".format(index + 1), color = Lime, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp)
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text(block.first, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(block.second, color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(3.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surface(color = Lime.copy(alpha = .12f), shape = RoundedCornerShape(6.dp)) {
+                            Text(block.second, color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp))
+                        }
+                        if (checked[index]) Text("COMPLETADO", color = Lime, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                 }
                 Checkbox(
                     checked = checked[index],
