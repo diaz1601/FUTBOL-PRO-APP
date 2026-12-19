@@ -451,8 +451,12 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(8.dp))
-            PitchArtwork()
-            Spacer(Modifier.height(20.dp))
+            Image(
+                painter = painterResource(id = R.drawable.ic_launcher),
+                contentDescription = "Escudo oficial FUTBOL PRO",
+                modifier = Modifier.size(112.dp).clip(RoundedCornerShape(26.dp))
+            )
+            Spacer(Modifier.height(13.dp))
             Text("FUTBOL PRO", color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
             Text(if (register) "TU CARRERA EMPIEZA AQUÍ" else "VUELVE AL CAMPO", color = Color(0xFF8DE8B8),
                 fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
