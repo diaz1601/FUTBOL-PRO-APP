@@ -231,6 +231,7 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
             scope.launch {
                 busy = true; message = ""; error = false
                 try {
+                    if (register) prefs.edit().putString("pending_registration_name", playerName).apply()
                     val result = SupabaseRest.authenticate(email, password, register, prefs)
                     message = result
                     if (register) {
