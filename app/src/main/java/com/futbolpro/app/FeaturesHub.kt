@@ -288,6 +288,59 @@ fun FeaturesHub(prefs: SharedPreferences) {
                     Text("Consejo: sé sincero al puntuarte. Esta evaluación es orientativa y no mide automáticamente tu rendimiento.",
                         color = HubMuted, fontSize = 9.sp, lineHeight = 14.sp)
                 }
+                var historyVersion by remember { mutableIntStateOf(prefs.getInt("performance_history_count", 0)) }
+                val historyValues = (0 until historyVersion).map { index ->
+                    prefs.getFloat("performance_history_$index", 5f)
+                }
+                HubPanel {
+                    Text("EVOLUCIÓN DE TU RENDIMIENTO", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Guarda una evaluación para empezar a comparar tus resultados.", color = HubMuted, fontSize = 10.sp)
+                    if (historyValues.isNotEmpty()) {
+                        PerformanceHistoryChart(historyValues)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Primera", color = HubMuted, fontSize = 9.sp)
+                            Text("Última", color = HubMuted, fontSize = 9.sp)
+                        }
+                        Text("Registros guardados: $historyVersion", color = HubWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        val previous = historyValues.dropLast(1).lastOrNull()
+                        if (previous != null) {
+                            val change = historyValues.last() - previous
+                            Text(
+                                if (change > 0.05f) "Subiste ${String.format("%.1f", change)} puntos desde tu evaluación anterior."
+                                else if (change < -0.05f) "Bajaste ${String.format("%.1f", -change)} puntos desde tu evaluación anterior."
+                                else "Tu promedio se mantiene igual que en la evaluación anterior.",
+                                color = HubMuted, fontSize = 10.sp
+                            )
+                        }
+                    } else {
+                        Text("Todavía no hay historial. Pulsa el botón para guardar tu primera evaluación.", color = HubMuted, fontSize = 11.sp)
+                    }
+                    Button(onClick = {
+                        val count = prefs.getInt("performance_history_count", 0)
+                        prefs.edit()
+                            .putFloat("performance_history_$count", performanceAverage)
+                            .putString("performance_history_date_$count",
+                                java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date()))
+                            .putInt("performance_history_count", count + 1)
+                            .apply()
+                        historyVersion = count + 1
+                        savedMessage = "Evaluación guardada en tu historial."
+                    }, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
+                        Icon(Icons.Filled.Save, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Guardar evaluación")
+                    }
+                    if (savedMessage.isNotBlank()) Text(savedMessage, color = HubLime, fontSize = 10.sp)
+                    historyValues.indices.reversed().take(5).forEach { index ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(prefs.getString("performance_history_date_$index", "Fecha no disponible") ?: "Fecha no disponible",
+                                color = HubMuted, fontSize = 10.sp)
+                            Text("${String.format("%.1f", historyValues[index])} / 10",
+                                color = HubWhite, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
                 OutlinedButton(onClick = {
                     performanceSkills.forEachIndexed { index, skill ->
                         performanceScores[index] = 5f
@@ -366,6 +419,41 @@ fun FeaturesHub(prefs: SharedPreferences) {
                     Text(matchPlan(opponentStyle, priority, formation), color = HubWhite, fontSize = 11.sp, lineHeight = 17.sp)
                 }
                 Text("Guía educativa: adapta estas ideas a tus compañeros, rival y entrenador.", color = HubMuted, fontSize = 10.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PerformanceHistoryChart(values: List<Float>) {
+    Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+        val left = 12.dp.toPx()
+        val right = size.width - 12.dp.toPx()
+        val top = 12.dp.toPx()
+        val bottom = size.height - 12.dp.toPx()
+        val plotHeight = bottom - top
+        val plotWidth = right - left
+        for (step in 0..4) {
+            val y = top + plotHeight * step / 4f
+            drawLine(Color.White.copy(alpha = .16f),
+                androidx.compose.ui.geometry.Offset(left, y),
+                androidx.compose.ui.geometry.Offset(right, y), 1.dp.toPx())
+        }
+        if (values.isNotEmpty()) {
+            val points = values.mapIndexed { index, value ->
+                val x = if (values.size == 1) left + plotWidth / 2f
+                    else left + plotWidth * index / (values.size - 1).toFloat()
+                val y = bottom - ((value.coerceIn(1f, 10f) - 1f) / 9f) * plotHeight
+                androidx.compose.ui.geometry.Offset(x, y)
+            }
+            if (points.size > 1) {
+                for (index in 0 until points.lastIndex) {
+                    drawLine(HubLime, points[index], points[index + 1], 3.dp.toPx())
+                }
+            }
+            points.forEach { point ->
+                drawCircle(Color(0xFF071A13), 6.dp.toPx(), point)
+                drawCircle(Color(0xFFB8FF70), 4.dp.toPx(), point)
             }
         }
     }
