@@ -9,6 +9,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,6 +33,12 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var players by remember { mutableStateOf(listOf<String>()) }
+    var routineTitle by remember { mutableStateOf("Sesión técnica individual") }
+    var routineBody by remember { mutableStateOf("Calentamiento: 10 min\nControl orientado: 3 x 5 min\nPase y recepción: 4 x 4 min\nJuego aplicado: 10 min\nVuelta a la calma: 5 min") }
+    var aiQuestion by remember { mutableStateOf("") }
+    var aiAnswer by remember { mutableStateOf("Soy el asistente del cuerpo técnico. Puedo ayudarte con planificación, táctica, cargas, ejercicios y evaluación.") }
+    var aiBusy by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val coachName = prefs.getString("name", "Entrenador") ?: "Entrenador"
     val team = prefs.getString("team_name", "Mi equipo") ?: "Mi equipo"
 
@@ -50,7 +58,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Panel", "Plantilla", "Planificación", "Táctica").forEach {
+            listOf("Panel", "Plantilla", "Planificación", "Rutinas", "IA", "Táctica").forEach {
                 FilterChip(selected = tab == it, onClick = { tab = it }, label = { Text(it, fontSize = 10.sp) })
             }
         }
@@ -115,6 +123,50 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                     Text("Usa el apartado de notas para registrar objetivos de la semana, observaciones y acuerdos del equipo.", color = CoachMuted, fontSize = 11.sp)
                     var notes by remember { mutableStateOf(prefs.getString("pro_coach_notes", "") ?: "") }
                     OutlinedTextField(notes, { notes = it; prefs.edit().putString("pro_coach_notes", it).apply() }, modifier = Modifier.fillMaxWidth(), minLines = 4, label = { Text("Notas del entrenador") })
+                }
+            }
+            "Rutinas" -> {
+                CoachCard {
+                    Text("CREADOR DE RUTINAS", color = CoachGreen, fontWeight = FontWeight.Bold)
+                    Text("Prepara una sesión y compártela con tus jugadores.", color = CoachInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(routineTitle, { routineTitle = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Nombre de la rutina") })
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(routineBody, { routineBody = it }, modifier = Modifier.fillMaxWidth(), minLines = 7, label = { Text("Bloques, ejercicios, series, descansos y duración") })
+                    Button(enabled = routineTitle.isNotBlank() && routineBody.isNotBlank(), onClick = {
+                        val shareText = "FUTBOL PRO · RUTINA: $routineTitle\n\n$routineBody\n\nCompleta la sesión y registra tu progreso en FUTBOL PRO."
+                        val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_SUBJECT, routineTitle); putExtra(Intent.EXTRA_TEXT, shareText) }
+                        context.startActivity(Intent.createChooser(send, "Enviar rutina a jugadores"))
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
+                        Icon(Icons.Filled.Send, null); Spacer(Modifier.width(7.dp)); Text("Compartir rutina con jugadores")
+                    }
+                    Text("Se abrirá el menú de compartir de Android. Elige WhatsApp, correo u otra aplicación y selecciona a tus jugadores.", color = CoachMuted, fontSize = 10.sp)
+                }
+                CoachCard {
+                    Text("PLANTILLA DE SESIÓN", color = CoachGreen, fontWeight = FontWeight.Bold)
+                    Text("Incluye siempre: objetivo, calentamiento, parte principal, pausas, vuelta a la calma y criterio para adaptar la carga.", color = CoachMuted, fontSize = 11.sp, lineHeight = 17.sp)
+                }
+            }
+            "IA" -> {
+                CoachCard {
+                    Text("ASISTENTE IA DEL ENTRENADOR", color = CoachGreen, fontWeight = FontWeight.Bold)
+                    Text("Un espacio separado para el trabajo del cuerpo técnico.", color = CoachInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(aiAnswer, color = CoachMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                    OutlinedTextField(aiQuestion, { aiQuestion = it }, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text("¿Qué necesitas preparar?") }, placeholder = { Text("Ej.: diseña una semana para 18 jugadores juveniles con partido el sábado.") })
+                    Button(enabled = !aiBusy && aiQuestion.isNotBlank(), onClick = {
+                        val prompt = "Actúa como asistente técnico de un entrenador de fútbol. Contexto: equipo " + (prefs.getString("team_name", "Mi equipo") ?: "Mi equipo") + ", categoría " + (prefs.getString("coaching_category", "Fútbol base") ?: "Fútbol base") + ". Responde con pasos claros y propuestas realistas. Pregunta: " + aiQuestion
+                        scope.launch {
+                            aiBusy = true
+                            try { aiAnswer = SupabaseRest.askCoach(prefs, prompt); aiQuestion = "" }
+                            catch (e: Exception) { aiAnswer = e.message ?: "No se pudo conectar con la IA." }
+                            aiBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
+                        Icon(Icons.Filled.AutoAwesome, null); Spacer(Modifier.width(7.dp)); Text(if (aiBusy) "Preparando..." else "Consultar IA del entrenador")
+                    }
+                }
+                CoachCard {
+                    Text("SUGERENCIAS DEL CUERPO TÉCNICO", color = CoachGreen, fontWeight = FontWeight.Bold)
+                    Text("• Define un objetivo medible por microciclo.\n• Alterna días de carga alta y baja.\n• Registra asistencia y percepción de esfuerzo.\n• Ajusta las tareas por edad, nivel y minutos jugados.\n• Reserva tiempo para recuperación y prevención.", color = CoachMuted, fontSize = 11.sp, lineHeight = 18.sp)
                 }
             }
             else -> {
