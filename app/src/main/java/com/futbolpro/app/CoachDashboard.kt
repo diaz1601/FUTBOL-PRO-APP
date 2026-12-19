@@ -121,7 +121,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                         if (index < players.lastIndex) HorizontalDivider()
                     }
                     OutlinedButton(enabled = !busy, onClick = {
-                        scope.launch { busy = true; message = try { players = SupabaseRest.getCoachPlayers(prefs); "Plantilla actualizada." } catch(e:Exception) { e.message ?: "No se pudo actualizar." }; busy = false }
+                        scope.launch { busy = true; message = try { players = SupabaseRest.getCoachPlayers(prefs); playerRecords = SupabaseRest.getCoachPlayerRecords(prefs); "Plantilla actualizada." } catch(e:Exception) { e.message ?: "No se pudo actualizar." }; busy = false }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Actualizar plantilla") }
                 }
             }
