@@ -114,6 +114,7 @@ private fun FutbolPro(
     var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("onboarding_complete", false)) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var notificationsOpen by remember { mutableStateOf(false) }
+    var notificationsRead by remember { mutableStateOf(prefs.getBoolean("notifications_read", false)) }
 
     LaunchedEffect(name, position, level, goal, water, sessions) {
         save(name, position, level, goal, water, sessions)
@@ -184,8 +185,14 @@ private fun FutbolPro(
                 Row(Modifier.fillMaxWidth().background(Bg).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { BrandHeader() }
-                    IconButton(onClick = { notificationsOpen = true }) {
-                        BadgedBox(badge = { Badge(containerColor = Orange) }) {
+                    IconButton(onClick = {
+                        notificationsOpen = true
+                        notificationsRead = true
+                        prefs.edit().putBoolean("notifications_read", true).apply()
+                    }) {
+                        BadgedBox(badge = {
+                            if (!notificationsRead) Badge(containerColor = Orange)
+                        }) {
                             Icon(Icons.Filled.Notifications, "Notificaciones", tint = Lime)
                         }
                     }
@@ -205,13 +212,44 @@ private fun FutbolPro(
                     }
                 }
             }) { padding ->
-                if (notificationsOpen) AlertDialog(onDismissRequest = { notificationsOpen = false },
-                    containerColor = CardBg, title = { Text("Notificaciones", color = White, fontWeight = FontWeight.Bold) },
-                    text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("¡Bienvenido a FUTBOL PRO!", color = White)
-                        Text("Completa tu entrenamiento de hoy y registra tu progreso.", color = Muted)
-                        Text("Recuerda hidratarte y descansar después de entrenar.", color = Muted)
-                    } }, confirmButton = { TextButton(onClick = { notificationsOpen = false }) { Text("Entendido", color = Lime) } })
+                if (notificationsOpen) AlertDialog(
+                    onDismissRequest = { notificationsOpen = false },
+                    containerColor = CardBg,
+                    title = { Text("Centro de notificaciones", color = White, fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Surface(color = CardAlt, shape = RoundedCornerShape(14.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(if (doneToday) Icons.Filled.CheckCircle else Icons.Filled.FitnessCenter, null, tint = Lime)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text(if (doneToday) "Entrenamiento completado" else "Tu entrenamiento te espera", color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text(if (doneToday) "¡Buen trabajo! Dedica tiempo a recuperarte." else "Entra en Entrenamiento para completar tu sesión de hoy.", color = Muted, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                            Surface(color = CardAlt, shape = RoundedCornerShape(14.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.WaterDrop, null, tint = Blue)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text("Hidratación", color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text(if (water < 4) "Recuerda beber agua regularmente y registrar tus vasos." else "Sigue hidratándote durante el día.", color = Muted, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                            Text("Los recordatorios se actualizan con tu actividad en FUTBOL PRO.", color = Muted, fontSize = 10.sp)
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { notificationsOpen = false; page = 1; extra = "" }) {
+                            Text("Ver entrenamiento", color = Lime)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { notificationsOpen = false }) { Text("Cerrar", color = Muted) }
+                    }
+                )
                 if (extra == "logout") {
                     LaunchedEffect(extra) { SupabaseRest.signOut(prefs); signedIn = false; extra = "" }
                 }
