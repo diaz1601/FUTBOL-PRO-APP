@@ -161,7 +161,7 @@ private val PB get() = FutbolThemeBg
  }
  ProCard {
   Text("BIBLIOTECA AUDIOVISUAL",color=PX,fontWeight=FontWeight.Bold)
-  Text("Selecciona vídeos y audios guardados en tu teléfono.",color=PM,fontSize=11.sp)
+  Text("Sube un vídeo de tu entrenamiento y recibe un informe técnico de la IA.",color=PM,fontSize=11.sp)
   Button(onClick={pick.launch(arrayOf("video/*","audio/*"))},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Añadir vídeos o audios")}
   Text("\${files.size} archivos guardados",color=PW)
   files.toList().forEachIndexed{i,s->
@@ -169,15 +169,15 @@ private val PB get() = FutbolThemeBg
    Row(verticalAlignment=Alignment.CenterVertically){
     Text("Archivo \${i+1}",color=PW,modifier=Modifier.weight(1f),fontSize=12.sp)
     TextButton(onClick={try{ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,ctx.contentResolver.getType(uri)?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(_:Exception){}}){Text("Abrir")}
-    TextButton(onClick={scope.launch { uploadMessage="Subiendo vídeo...";uploadMessage=try{SupabaseRest.uploadVideo(ctx,uri,prefs)}catch(e:Exception){"Error: "+(e.message?:"No se pudo subir")}}}){Text("Nube")}
+    TextButton(onClick={scope.launch { uploadMessage="Subiendo vídeo...";uploadMessage=try{SupabaseRest.uploadVideo(ctx,uri,prefs)}catch(e:Exception){"Error: "+(e.message?:"No se pudo subir")}}}){Text("Analizar IA")}
     IconButton(onClick={files.remove(s);prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply()}){Icon(Icons.Filled.DeleteOutline,null,tint=PM)}
    }
   }
   if(uploadMessage.isNotBlank()) Text(uploadMessage,color=PX,fontSize=11.sp)
  }
  ProCard {
-  Text("ANÁLISIS AUTOMÁTICO DE VÍDEO",color=PX,fontWeight=FontWeight.Bold)
-  Text("La biblioteca permite guardar y abrir grabaciones. El análisis automático de jugadas y técnica necesita un motor de visión por computadora conectado; aún no está activado.",color=PM,fontSize=11.sp)
+  Text("ANÁLISIS DE VÍDEO CON IA",color=PX,fontWeight=FontWeight.Bold)
+  Text("La IA revisa el vídeo y devuelve puntos fuertes, mejoras prioritarias y ejercicios recomendados. El análisis requiere conexión a internet y puede consumir créditos de la API de IA.",color=PM,fontSize=11.sp)
  }
 }
 @Composable private fun ConnectionPanel(prefs:android.content.SharedPreferences) {
