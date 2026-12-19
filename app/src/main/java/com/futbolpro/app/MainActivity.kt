@@ -27,6 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 private val Bg = Color(0xFFF3F7FB)
 private val CardBg = Color(0xFFFFFFFF)
@@ -84,7 +88,7 @@ private fun FutbolPro(
     var goal by remember { mutableStateOf(initialGoal) }
     var water by remember { mutableIntStateOf(initialWater) }
     var sessions by remember { mutableIntStateOf(initialSessions) }
-    var doneToday by remember { mutableStateOf(false) }
+    var doneToday by remember { mutableStateOf(prefs.getString("last_training_day", "") == todayKey()) }
     var extra by remember { mutableStateOf("") }
     var signedIn by remember { mutableStateOf(!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) }
     var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("onboarding_complete", false)) }
@@ -162,8 +166,17 @@ private fun FutbolPro(
                                 0 -> HomePage(name, position, level, water, sessions, doneToday,
                                     { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
                                     { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
-                                1 -> TrainingPage(position, level, doneToday, prefs, { if (!doneToday) sessions++; doneToday = true })
-                                2 -> ProgressPage(sessions, water, doneToday)
+                                1 -> TrainingPage(position, level, doneToday, prefs, {
+                                    if (!doneToday) {
+                                        sessions++
+                                        val today = todayKey()
+                                        val dates = prefs.getString("workout_dates", "")?.split(",")?.filter { it.isNotBlank() }?.toMutableList() ?: mutableListOf()
+                                        if (!dates.contains(today)) dates.add(today)
+                                        prefs.edit().putString("last_training_day", today).putString("workout_dates", dates.takeLast(180).joinToString(",")).apply()
+                                    }
+                                    doneToday = true
+                                })
+                                2 -> ProgressPage(sessions, water, prefs)
                                 3 -> CoachPage(name, position, level, goal, prefs)
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
@@ -483,31 +496,57 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
 }
 
 @Composable
-private fun ProgressPage(sessions: Int, water: Int, done: Boolean) {
+private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.SharedPreferences) {
+    val recordedDates = remember(prefs.getString("workout_dates", "")) {
+        prefs.getString("workout_dates", "")?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+    }
+    val week = remember(recordedDates) {
+        (6 downTo 0).map { offset ->
+            val calendar = Calendar.getInstance()
+            calendar.add(Calendar.DAY_OF_YEAR, -offset)
+            val key = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+            val label = SimpleDateFormat("EE", Locale("es")).format(calendar.time).take(1).uppercase(Locale("es"))
+            Triple(key, label, if (recordedDates.contains(key)) 1 else 0)
+        }
+    }
+    val weekCount = week.sumOf { it.third }
+    val goal = prefs.getInt("weekly_training_goal", 3).coerceIn(1, 7)
+    val completion = (weekCount.toFloat() / goal).coerceIn(0f, 1f)
+
     Eyebrow("TU EVOLUCIÓN")
     Text("Progreso", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-    Text("Cada sesión cuenta. Sigue construyendo.", color = Muted, fontSize = 12.sp)
+    Text("Datos registrados de tus entrenamientos.", color = Muted, fontSize = 12.sp)
     Spacer(Modifier.height(16.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Metric("SESIONES TOTALES", sessions.toString(), "desde que empezaste", Icons.Filled.EmojiEvents, Modifier.weight(1f))
+        Metric("SESIONES TOTALES", sessions.toString(), "registradas en este teléfono", Icons.Filled.EmojiEvents, Modifier.weight(1f))
         Metric("VASOS HOY", water.toString(), "registro actual", Icons.Filled.WaterDrop, Modifier.weight(1f))
     }
     Spacer(Modifier.height(18.dp))
-    Section("ESTA SEMANA", "Vista de constancia")
+    Section("CONSTANCIA SEMANAL", "$weekCount de $goal sesiones objetivo")
     Panel {
-        val days = listOf("L", "M", "X", "J", "V", "S", "D")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            days.forEachIndexed { i, day ->
-                val active = (i == 2 && done) || (i == 0 && sessions > 0)
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(if (active) Color(0xFFD8EDE4) else CardAlt), contentAlignment = Alignment.Center) {
-                        if (active) Icon(Icons.Filled.Check, null, tint = Lime) else Text("·", color = Muted)
-                    }
-                    Spacer(Modifier.height(5.dp)); Text(day, color = Muted, fontSize = 10.sp)
-                }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("OBJETIVO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text("${(completion * 100).toInt()}%", color = Lime, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        Spacer(Modifier.height(8.dp))
+        LinearProgressIndicator(progress = { completion }, modifier = Modifier.fillMaxWidth().height(9.dp).clip(CircleShape), color = Lime, trackColor = CardAlt)
+        Spacer(Modifier.height(12.dp))
+        Canvas(Modifier.fillMaxWidth().height(112.dp)) {
+            val slot = size.width / 7f
+            val maxHeight = size.height * .82f
+            week.forEachIndexed { index, item ->
+                val barWidth = slot * .42f
+                val barHeight = if (item.third > 0) maxHeight else 5.dp.toPx()
+                val left = slot * index + (slot - barWidth) / 2f
+                drawRoundRect(color = if (item.third > 0) Lime else CardAlt, topLeft = androidx.compose.ui.geometry.Offset(left, size.height - barHeight), size = androidx.compose.ui.geometry.Size(barWidth, barHeight), cornerRadius = androidx.compose.ui.geometry.CornerRadius(7.dp.toPx()))
             }
         }
-        Spacer(Modifier.height(12.dp)); Text("Marca las sesiones al terminarlas para llevar un registro más fiel.", color = Muted, fontSize = 10.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            week.forEach { item -> Text(item.second, color = if (item.third > 0) Lime else Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+        }
+        Spacer(Modifier.height(9.dp))
+        Text(if (weekCount == 0) "Aún no hay sesiones registradas esta semana. Completa un entrenamiento para comenzar tu gráfico." else "El gráfico muestra únicamente los días en los que marcaste una sesión como completada.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
     Section("TUS ÁREAS DE MEJORA", "Construye una base equilibrada")
     listOf("Técnica" to "Control, pase y primer toque", "Físico" to "Velocidad, fuerza y resistencia", "Recuperación" to "Sueño, descanso e hidratación").forEachIndexed { i, pair ->
@@ -519,8 +558,8 @@ private fun ProgressPage(sessions: Int, water: Int, done: Boolean) {
             }
         }
     }
+    Text("Nota: las sesiones anteriores a esta actualización cuentan en el total, pero no aparecen en el gráfico porque no tenían fecha guardada.", color = Muted, fontSize = 9.sp, lineHeight = 14.sp)
 }
-
 @Composable
 private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences) {
     val scope = rememberCoroutineScope()
