@@ -1,0 +1,302 @@
+package com.futbolpro.app
+
+import android.content.Context
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+
+data class CoachPlayerRecord(val userId: String, val displayName: String)
+data class AssignedCoachRoutine(
+    val id: String, val title: String, val instructions: String,
+    val status: String, val createdAt: String
+)
+data class VideoAnalysisRecord(
+    val id: String, val storagePath: String, val status: String,
+    val report: String, val createdAt: String
+)
+
+object SupabaseRest {
+    private const val BASE_URL = "https://onywsxnxfwsuedmjajkm.supabase.co"
+    private const val PUBLIC_KEY = "sb_publishable_lzebv0yZSVZePmczoip9NQ_-9mj1OHw"
+
+
+    private const val TOKEN_ALIAS = "futbolpro_supabase_token_key"
+
+    private fun tokenKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = store.getKey(TOKEN_ALIAS, null) as? SecretKey
+        if (existing != null) return existing
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder(TOKEN_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true).build())
+        return generator.generateKey()
+    }
+
+    private fun saveToken(prefs: android.content.SharedPreferences, value: String) {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, tokenKey())
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        val packed = cipher.iv + encrypted
+        prefs.edit().putString("sb_access_token_enc", Base64.encodeToString(packed, Base64.NO_WRAP)).remove("sb_access_token").apply()
+    }
+
+    private fun readToken(prefs: android.content.SharedPreferences): String? {
+        return try {
+            val packed = Base64.decode(prefs.getString("sb_access_token_enc", null) ?: return null, Base64.NO_WRAP)
+            val iv = packed.copyOfRange(0, 12)
+            val encrypted = packed.copyOfRange(12, packed.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, tokenKey(), javax.crypto.spec.GCMParameterSpec(128, iv))
+            String(cipher.doFinal(encrypted), Charsets.UTF_8)
+        } catch (_: Exception) { null }
+    }
+
+    private fun request(path: String, method: String, token: String? = null, body: String? = null, contentType: String = "application/json", extraHeaders: Map<String,String> = emptyMap(), rawBody: ByteArray? = null): String {
+        val conn = (URL(BASE_URL + path).openConnection() as HttpURLConnection)
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = 20000
+            conn.readTimeout = 120000
+            conn.setRequestProperty("apikey", PUBLIC_KEY)
+            if (token != null) conn.setRequestProperty("Authorization", "Bearer " + token)
+            conn.setRequestProperty("Content-Type", contentType)
+            extraHeaders.forEach { (k,v) -> conn.setRequestProperty(k,v) }
+            if (body != null || rawBody != null) {
+                conn.doOutput = true
+                conn.outputStream.use { it.write(rawBody ?: body!!.toByteArray(Charsets.UTF_8)) }
+            }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code !in 200..299) throw IllegalStateException("Supabase ($code): " + response.take(400))
+            return response
+        } finally { conn.disconnect() }
+    }
+
+    suspend fun authenticate(email: String, password: String, signUp: Boolean, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
+        require(email.contains("@") && password.length >= 8) { "Escribe un correo válido y una contraseña de al menos 8 caracteres." }
+        val endpoint = if (signUp) "/auth/v1/signup?redirect_to=futbolpro%3A%2F%2Fauth%2Fcallback" else "/auth/v1/token?grant_type=password"
+        val authBody = JSONObject().put("email", email.trim()).put("password", password)
+        if (signUp) authBody.put("data", JSONObject().put("display_name", prefs.getString("pending_registration_name", "Jugador")))
+        val result = JSONObject(request(endpoint, "POST", body=authBody.toString()))
+        val access = result.optString("access_token")
+        val user = result.optJSONObject("user") ?: result
+        val userId = user.optString("id")
+        if (access.isBlank() || userId.isBlank()) {
+            if (signUp) return@withContext "Cuenta creada. Revisa tu correo y confirma tu dirección. Al tocar el enlace volverás a FUTBOL PRO; después inicia sesión."
+            throw IllegalStateException("No se recibió una sesión válida.")
+        }
+        saveToken(prefs,access)
+        val previousProfileId = prefs.getString("onboarding_user_id", null)
+        if (previousProfileId != null && previousProfileId != userId) {
+            prefs.edit()
+                .putBoolean("onboarding_complete", false)
+                .remove("onboarding_data")
+                .remove("user_role")
+                .remove("team_name")
+                .remove("coaching_category")
+                .putString("name", user.optJSONObject("user_metadata")?.optString("display_name", "Jugador") ?: "Jugador")
+                .putString("position", "Delantero")
+                .putString("preferred_foot", "Derecho")
+                .putString("level", "Principiante")
+                .putString("goal", "Mejorar rendimiento")
+                .apply()
+        }
+        prefs.edit().putString("sb_user_id",userId).putString("sb_email",email.trim())
+            .putString("onboarding_user_id", userId).apply()
+        val savedOnboarding = user.optJSONObject("user_metadata")?.optJSONObject("futbolpro_onboarding")
+        if (savedOnboarding != null) {
+            prefs.edit()
+                .putString("onboarding_data", savedOnboarding.toString())
+                .putString("user_role", savedOnboarding.optString("user_role", "player"))
+                .putString("team_name", savedOnboarding.optString("team_name", "Mi equipo"))
+                .putString("coaching_category", savedOnboarding.optString("coaching_category", "Fútbol base"))
+                .putBoolean("onboarding_complete", true)
+                .putString("name", savedOnboarding.optString("player_name", prefs.getString("name", "Jugador")))
+                .putString("position", savedOnboarding.optString("position", prefs.getString("position", "Delantero")))
+                .putString("preferred_foot", savedOnboarding.optString("preferred_foot", "Derecho"))
+                .putString("level", savedOnboarding.optString("skill_level", prefs.getString("level", "Intermedio")))
+                .putString("goal", savedOnboarding.optString("primary_goal", prefs.getString("goal", "Mejorar rendimiento")))
+                .putString("age_group", savedOnboarding.optString("age_group", ""))
+                .putString("team_status", savedOnboarding.optString("team_status", "No, entreno por mi cuenta"))
+                .putString("training_environment", savedOnboarding.optString("training_environment", "En casa"))
+                .putString("preferred_foot", savedOnboarding.optString("preferred_foot", "Derecho"))
+                .apply()
+        }
+        if (signUp) "Cuenta creada y sesión iniciada." else "Sesión iniciada correctamente."
+    }
+
+    suspend fun signOut(prefs: android.content.SharedPreferences) = withContext(Dispatchers.IO) {
+        val token=readToken(prefs)
+        if(token!=null) try { request("/auth/v1/logout","POST",token) } catch (_:Exception) {}
+        prefs.edit().remove("sb_access_token_enc").remove("sb_access_token").remove("sb_user_id").remove("sb_email").apply()
+    }
+
+    suspend fun saveOnboarding(prefs: android.content.SharedPreferences, data: JSONObject): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para guardar tu perfil.")
+        val payload = JSONObject().put("data", JSONObject().put("futbolpro_onboarding", data))
+        request("/auth/v1/user", "PUT", token, payload.toString())
+        prefs.edit().putString("onboarding_data", data.toString()).putBoolean("onboarding_complete", true).apply()
+        "Tu perfil deportivo quedó guardado en tu cuenta."
+    }
+
+    suspend fun syncProfile(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
+        val token=readToken(prefs) ?: error("Primero inicia sesión.")
+        val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
+        val goals=JSONArray().put(prefs.getString("goal","Mejorar rendimiento") ?: "Mejorar rendimiento")
+        val row=JSONObject().put("id",id)
+            .put("display_name",prefs.getString("name","Jugador"))
+            .put("playing_position",prefs.getString("position","Delantero"))
+            .put("skill_level",prefs.getString("level","Intermedio"))
+            .put("preferred_foot",prefs.getString("preferred_foot","Derecho"))
+            .put("goals",goals)
+        request("/rest/v1/profiles?on_conflict=id","POST",token,row.toString(),"application/json",mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"))
+        val sessions=prefs.getInt("sessions",0)
+        request("/rest/v1/progress_entries","POST",token,
+            JSONObject().put("user_id",id).put("metric","sesiones_completadas").put("value",sessions).put("unit","sesiones").toString(),
+            "application/json",mapOf("Prefer" to "return=minimal"))
+        "Perfil y progreso sincronizados."
+    }
+
+    suspend fun saveTraining(prefs: android.content.SharedPreferences, title: String, details: String): String = withContext(Dispatchers.IO) {
+        val token=readToken(prefs) ?: error("Inicia sesión para sincronizar entrenamientos.")
+        val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
+        val row=JSONObject().put("user_id",id).put("title",title).put("details",JSONObject().put("summary",details))
+        request("/rest/v1/training_sessions","POST",token,row.toString(),"application/json",mapOf("Prefer" to "return=minimal"))
+        "Entrenamiento guardado en la nube."
+    }
+
+    suspend fun askCoach(
+        prefs: android.content.SharedPreferences,
+        question: String,
+        history: List<Pair<String, String>> = emptyList()
+    ): String = withContext(Dispatchers.IO) {
+        require(question.isNotBlank()) { "Escribe una pregunta para tu entrenador." }
+        CoachBrain.reply(
+            question = question,
+            history = history,
+            name = prefs.getString("player_name", prefs.getString("name", "Jugador") ?: "Jugador") ?: "Jugador",
+            position = prefs.getString("position", "Jugador") ?: "Jugador",
+            level = prefs.getString("level", "Principiante") ?: "Principiante",
+            goal = prefs.getString("primary_goal", prefs.getString("goal", "Mejorar mi fútbol") ?: "Mejorar mi fútbol") ?: "Mejorar mi fútbol",
+            prefs = prefs
+        )
+    }
+
+    suspend fun createCoachInvite(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión primero.")
+        val result = request("/rest/v1/rpc/create_coach_invite", "POST", token, "{}")
+        val value = result.trim().removeSurrounding("\"").trim()
+        if (value.isBlank()) error("No se recibió un código.")
+        value
+    }
+
+    suspend fun acceptCoachInvite(prefs: android.content.SharedPreferences, code: String): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión primero.")
+        require(code.trim().length >= 6) { "Escribe el código que te compartió tu entrenador." }
+        val body = JSONObject().put("invite_code", code.trim().uppercase()).toString()
+        val result = request("/rest/v1/rpc/accept_coach_invite", "POST", token, body)
+        result.trim().removeSurrounding("\"").ifBlank { "Vinculación confirmada." }
+    }
+
+    suspend fun getCoachPlayers(prefs: android.content.SharedPreferences): List<String> = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión primero.")
+        val result = JSONArray(request("/rest/v1/rpc/get_coach_players", "POST", token, "{}"))
+        (0 until result.length()).mapNotNull { i ->
+            val row = result.optJSONObject(i)
+            row?.optString("display_name")?.takeIf { it.isNotBlank() }
+        }
+    }
+
+
+    suspend fun getCoachPlayerRecords(prefs: android.content.SharedPreferences): List<CoachPlayerRecord> = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión primero.")
+        val rows = JSONArray(request("/rest/v1/rpc/get_coach_players", "POST", token, "{}"))
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val id = row.optString("user_id")
+            val name = row.optString("display_name")
+            if (id.isBlank()) null else CoachPlayerRecord(id, name.ifBlank { "Jugador" })
+        }
+    }
+
+    suspend fun assignCoachRoutine(
+        prefs: android.content.SharedPreferences, playerId: String, title: String, instructions: String
+    ): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión como entrenador.")
+        val coachId = prefs.getString("sb_user_id", null) ?: error("No se encontró la cuenta del entrenador.")
+        require(playerId.isNotBlank() && title.isNotBlank() && instructions.isNotBlank()) { "Completa la rutina y elige al menos un jugador." }
+        val row = JSONObject().put("coach_id", coachId).put("player_id", playerId)
+            .put("title", title.trim()).put("instructions", instructions.trim())
+        request("/rest/v1/coach_routines", "POST", token, row.toString(), "application/json", mapOf("Prefer" to "return=minimal"))
+        "Rutina asignada correctamente."
+    }
+
+    suspend fun getMyCoachRoutines(prefs: android.content.SharedPreferences): List<AssignedCoachRoutine> = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para ver tus rutinas.")
+        val playerId = prefs.getString("sb_user_id", null) ?: error("No se encontró tu cuenta.")
+        val path = "/rest/v1/coach_routines?select=id,title,instructions,status,created_at&player_id=eq.$playerId&order=created_at.desc"
+        val rows = JSONArray(request(path, "GET", token))
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            AssignedCoachRoutine(row.optString("id"), row.optString("title"), row.optString("instructions"),
+                row.optString("status", "assigned"), row.optString("created_at"))
+        }
+    }
+
+    suspend fun completeCoachRoutine(prefs: android.content.SharedPreferences, routineId: String): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para actualizar tu rutina.")
+        val playerId = prefs.getString("sb_user_id", null) ?: error("No se encontró tu cuenta.")
+        val path = "/rest/v1/coach_routines?id=eq.$routineId&player_id=eq.$playerId"
+        request(path, "PATCH", token, JSONObject().put("status", "completed").put("completed_at", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).format(java.util.Date())).toString(),
+            "application/json", mapOf("Prefer" to "return=minimal"))
+        "Rutina marcada como completada."
+    }
+
+    suspend fun getVideoAnalyses(prefs: android.content.SharedPreferences): List<VideoAnalysisRecord> = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para ver tus análisis.")
+        val rows = JSONArray(request("/rest/v1/video_analyses?select=id,storage_path,status,analysis,created_at&order=created_at.desc&limit=10", "GET", token))
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val analysis = row.optJSONObject("analysis") ?: JSONObject()
+            VideoAnalysisRecord(
+                row.optString("id"),
+                row.optString("storage_path"),
+                row.optString("status"),
+                analysis.optString("report"),
+                row.optString("created_at")
+            )
+        }
+    }
+
+    suspend fun uploadVideo(context: Context, uri: Uri, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para subir vídeos.")
+        val id = prefs.getString("sb_user_id", null) ?: error("No se encontró el usuario.")
+        val name = "video_" + System.currentTimeMillis() + ".mp4"
+        val path = "$id/$name"
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: error("No se pudo leer el vídeo.")
+        require(bytes.size <= 100 * 1024 * 1024) { "El vídeo supera el límite de 100 MB." }
+        val mime = context.contentResolver.getType(uri) ?: "video/mp4"
+        request("/storage/v1/object/football-videos/$path", "POST", token,
+            contentType = mime, extraHeaders = mapOf("x-upsert" to "false"), rawBody = bytes)
+        request("/rest/v1/video_analyses", "POST", token,
+            JSONObject().put("user_id", id).put("storage_path", path).put("status", "uploaded").toString(),
+            "application/json", mapOf("Prefer" to "return=minimal"))
+        "Vídeo guardado correctamente. Para evitar consumir créditos, el análisis automático con IA está pausado. Puedes conservar el vídeo en tu biblioteca."
+    }
+
+}

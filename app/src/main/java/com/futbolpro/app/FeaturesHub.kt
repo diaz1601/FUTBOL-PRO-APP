@@ -1,0 +1,361 @@
+package com.futbolpro.app
+
+import android.content.SharedPreferences
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val HubCard get() = FutbolThemeCard
+private val HubLime = Color(0xFF13A879)
+private val HubMuted get() = FutbolThemeMuted
+private val HubWhite get() = FutbolThemeInk
+
+private data class Drill(val name: String, val category: String, val level: String, val minutes: Int, val detail: String)
+
+private val drills = listOf(
+    Drill("Conducción en zigzag", "Control", "Todos", 8, "Conduce el balón entre cinco marcas usando ambos pies. Prioriza el control."),
+    Drill("Primer toque orientado", "Control", "Todos", 8, "Recibe un pase y orienta el primer toque hacia un espacio libre."),
+    Drill("Dominio alternando pies", "Control", "Inicial", 5, "Alterna toques suaves con cada pie y mantén el balón cerca."),
+    Drill("Protección del balón", "Control", "Intermedio", 8, "Usa el cuerpo para proteger el balón y cambia de dirección."),
+    Drill("Pases contra pared", "Pase", "Todos", 10, "Pasa contra una pared, controla y alterna los pies."),
+    Drill("Pase a objetivo", "Pase", "Todos", 8, "Marca una zona y realiza pases rasos buscando precisión."),
+    Drill("Pared y desmarque", "Pase", "Intermedio", 10, "Pasa a un compañero, cambia de posición y recibe en movimiento."),
+    Drill("Cambio de orientación", "Pase", "Avanzado", 10, "Alterna pases diagonales hacia dos objetivos."),
+    Drill("Definición a zonas", "Disparo", "Todos", 10, "Divide la portería en zonas y apunta con disparos controlados."),
+    Drill("Remate tras control", "Disparo", "Intermedio", 10, "Controla un pase hacia delante y finaliza con pocos toques."),
+    Drill("Pierna menos hábil", "Disparo", "Intermedio", 8, "Realiza disparos suaves y precisos con tu pierna menos hábil."),
+    Drill("Volea técnica", "Disparo", "Avanzado", 8, "Practica golpeos técnicos con un compañero y sin forzar."),
+    Drill("Amago de cuerpo", "Regate", "Todos", 6, "Finge salir hacia un lado y cambia al otro con un toque corto."),
+    Drill("Bicicleta y aceleración", "Regate", "Intermedio", 8, "Practica lentamente la bicicleta y acelera al salir."),
+    Drill("Uno contra uno", "Regate", "Intermedio", 10, "En un espacio delimitado, supera al defensor con cambios de ritmo."),
+    Drill("Cambios de dirección", "Agilidad", "Todos", 8, "Corre entre marcas, frena con control y cambia de dirección."),
+    Drill("Aceleraciones cortas", "Velocidad", "Intermedio", 8, "Haz de cuatro a seis aceleraciones cortas con recuperación completa."),
+    Drill("Reacción a señal", "Velocidad", "Todos", 6, "Un compañero da una señal y sales hacia una marca cercana."),
+    Drill("Movilidad de cadera y tobillo", "Movilidad", "Todos", 6, "Realiza movimientos controlados sin rebotes ni dolor."),
+    Drill("Equilibrio a una pierna", "Fuerza", "Todos", 5, "Mantén el equilibrio sobre una pierna y cambia de lado."),
+    Drill("Sentadilla controlada", "Fuerza", "Todos", 6, "Baja solo hasta donde mantengas una postura cómoda y estable."),
+    Drill("Puente de glúteos", "Fuerza", "Todos", 6, "Eleva la cadera de forma controlada y baja lentamente."),
+    Drill("Plancha adaptada", "Fuerza", "Todos", 4, "Mantén el tronco estable con una variante adecuada a tu nivel."),
+    Drill("Pase y escaneo", "Táctica", "Intermedio", 8, "Mira alrededor antes de recibir y decide el siguiente pase."),
+    Drill("Rondo de posesión", "Táctica", "Intermedio", 10, "Conserva el balón en grupo y crea líneas de pase."),
+    Drill("Desmarque de apoyo", "Táctica", "Todos", 8, "Acércate para apoyar y muévete después de pasar."),
+    Drill("Defensa de perfil", "Defensa", "Intermedio", 8, "Adopta una postura equilibrada y evita lanzarte sin control."),
+    Drill("Blocaje frontal", "Portero", "Todos", 8, "Recibe balones suaves y asegura el balón contra el pecho."),
+    Drill("Desplazamiento lateral", "Portero", "Todos", 6, "Muévete lateralmente con pasos cortos y postura básica."),
+    Drill("Salida y distribución", "Portero", "Intermedio", 10, "Practica pases cortos y lanzamientos precisos a objetivos seguros."),
+    Drill("Control con planta", "Control", "Todos", 6, "Alterna contactos con la planta y el interior de ambos pies sin alejar el balón."),
+    Drill("Recepción perfilada", "Control", "Intermedio", 8, "Coloca el cuerpo de lado, observa antes de recibir y orienta el balón hacia delante."),
+    Drill("Conducción con cambios de ritmo", "Control", "Intermedio", 8, "Combina conducción lenta con aceleraciones breves manteniendo el balón cerca."),
+    Drill("Pase de primera", "Pase", "Intermedio", 8, "Devuelve el balón de primera a un objetivo, alternando ambos perfiles."),
+    Drill("Pase largo por zonas", "Pase", "Avanzado", 10, "Busca zonas amplias con golpeos progresivos y técnica relajada."),
+    Drill("Triángulos de pase", "Pase", "Todos", 10, "Forma un triángulo, pasa y cambia de posición para ofrecer una nueva línea."),
+    Drill("Remate al primer palo", "Disparo", "Intermedio", 8, "Llega en carrera controlada y dirige el remate a una zona marcada."),
+    Drill("Finalización tras pared", "Disparo", "Intermedio", 10, "Combina con un compañero, ataca el espacio y finaliza con precisión."),
+    Drill("Finta y salida explosiva", "Regate", "Intermedio", 8, "Engaña con hombros y cadera y sal con un toque hacia el espacio libre."),
+    Drill("Slalom con ambos perfiles", "Regate", "Todos", 8, "Completa un recorrido corto usando interior, exterior y ambos pies."),
+    Drill("Arranque desde parado", "Velocidad", "Todos", 6, "Realiza salidas cortas con técnica estable y recuperación suficiente."),
+    Drill("Saltos laterales suaves", "Agilidad", "Intermedio", 5, "Salta lateralmente sobre una línea con aterrizajes suaves y controlados."),
+    Drill("Elevación de talones", "Fuerza", "Todos", 6, "Eleva los talones lentamente, mantén el equilibrio y baja con control."),
+    Drill("Giro y pase bajo presión", "Táctica", "Intermedio", 8, "Escanea antes de recibir, gira hacia el espacio libre y juega el pase seguro."),
+    Drill("Temporización defensiva", "Defensa", "Intermedio", 8, "Acompaña al atacante, mantén distancia y espera el momento adecuado para intervenir."),
+    Drill("Posición básica de portero", "Portero", "Todos", 5, "Practica postura equilibrada, manos preparadas y pequeños ajustes laterales.")
+)
+
+@Composable
+fun FeaturesHub(prefs: SharedPreferences) {
+    var section by remember { mutableStateOf("Biblioteca") }
+    var query by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("Todos") }
+    var formation by remember { mutableStateOf("4-3-3") }
+    var formationMenu by remember { mutableStateOf(false) }
+    var opponent by remember { mutableStateOf("") }
+    var matchGoals by remember { mutableStateOf("") }
+    var matchAssists by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("Victoria") }
+    var resultMenu by remember { mutableStateOf(false) }
+    var savedMessage by remember { mutableStateOf("") }
+    var challengeDone by remember { mutableIntStateOf(prefs.getInt("challenge_done", 0)) }
+    var matchCount by remember { mutableIntStateOf(prefs.getInt("match_count", 0)) }
+    var goals by remember { mutableIntStateOf(prefs.getInt("match_goals", 0)) }
+    var assists by remember { mutableIntStateOf(prefs.getInt("match_assists", 0)) }
+    val categories = listOf("Todos", "Control", "Pase", "Disparo", "Regate", "Velocidad", "Agilidad", "Fuerza", "Movilidad", "Táctica", "Defensa", "Portero")
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Text("CENTRO DE DESARROLLO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text("Explora FUTBOL PRO", color = HubWhite, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Herramientas para entrenar, competir y progresar.", color = HubMuted, fontSize = 11.sp)
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("Biblioteca", "Retos", "Partidos", "Táctica").forEach { tab ->
+                val selected = section == tab
+                Surface(onClick = { section = tab }, color = if (selected) HubLime else HubCard,
+                    shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
+                    Text(tab, color = if (selected) Color(0xFF080B09) else HubMuted, fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 11.dp), textAlign = TextAlign.Center)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        when (section) {
+            "Biblioteca" -> {
+                Text("${drills.size} EJERCICIOS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    placeholder = { Text("Buscar ejercicio...", color = HubMuted) },
+                    leadingIcon = { Icon(Icons.Filled.Search, null, tint = HubMuted) }, colors = hubFieldColors())
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    categories.forEach { c ->
+                        FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c, fontSize = 9.sp) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = HubLime, selectedLabelColor = Color(0xFF080B09)))
+                    }
+                }
+                val filtered = drills.filter { (category == "Todos" || it.category == category) &&
+                    (query.isBlank() || it.name.contains(query, true) || it.detail.contains(query, true)) }
+                Text("${filtered.size} ejercicios encontrados", color = HubMuted, fontSize = 10.sp)
+                filtered.forEach { drill ->
+                    HubPanel {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DrillVisual(drill.category)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(drill.name, color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("${drill.category} · ${drill.level} · ${drill.minutes} min", color = HubLime, fontSize = 9.sp)
+                            }
+                            Icon(Icons.Filled.SportsSoccer, null, tint = HubLime)
+                        }
+                        Spacer(Modifier.height(5.dp))
+                        Text(drill.detail, color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(drillTips(drill.category),
+                            color = HubWhite, fontSize = 10.sp, lineHeight = 15.sp)
+                        Spacer(Modifier.height(7.dp))
+                        ExerciseVideoButton(drill.name, drill.category)
+                    }
+                }
+                if (filtered.isEmpty()) Text("No hay ejercicios con esa búsqueda.", color = HubMuted, fontSize = 12.sp)
+            }
+            "Retos" -> {
+                Text("RETOS Y CONSTANCIA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Marca los desafíos que completes. Se guardan en este dispositivo.", color = HubMuted, fontSize = 11.sp)
+                val challenges = listOf("Completar una sesión técnica", "Practicar la pierna menos hábil", "Realizar movilidad y calentamiento", "Hacer 10 minutos de control", "Practicar pases con precisión", "Registrar un partido", "Hacer recuperación después de entrenar", "Revisar mis objetivos semanales", "Practicar escaneo antes de recibir", "Respetar un día de descanso")
+                HubPanel {
+                    Text("$challengeDone / ${challenges.size} retos completados", color = HubLime, fontWeight = FontWeight.Bold)
+                    LinearProgressIndicator(progress = { challengeDone / challenges.size.toFloat() }, modifier = Modifier.fillMaxWidth(), color = HubLime, trackColor = Color(0xFF263128))
+                }
+                challenges.forEachIndexed { index, item ->
+                    var checked by remember { mutableStateOf(prefs.getBoolean("challenge_$index", false)) }
+                    HubPanel {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = checked, onCheckedChange = { value ->
+                                checked = value
+                                prefs.edit().putBoolean("challenge_$index", value).apply()
+                                challengeDone = challenges.indices.count { i -> prefs.getBoolean("challenge_$i", false) }
+                                prefs.edit().putInt("challenge_done", challengeDone).apply()
+                            }, colors = CheckboxDefaults.colors(checkedColor = HubLime, checkmarkColor = Color(0xFF080B09), uncheckedColor = HubMuted))
+                            Text(item, color = HubWhite, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            "Partidos" -> {
+                Text("MI REGISTRO DE PARTIDOS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    HubStat("PARTIDOS", matchCount.toString(), Modifier.weight(1f))
+                    HubStat("GOLES", goals.toString(), Modifier.weight(1f))
+                    HubStat("ASIST.", assists.toString(), Modifier.weight(1f))
+                }
+                HubPanel {
+                    Text("REGISTRAR PARTIDO", color = HubWhite, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(opponent, { opponent = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Rival (opcional)") }, singleLine = true, colors = hubFieldColors())
+                    OutlinedTextField(matchGoals, { matchGoals = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Goles") }, singleLine = true, colors = hubFieldColors())
+                    OutlinedTextField(matchAssists, { matchAssists = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Asistencias") }, singleLine = true, colors = hubFieldColors())
+                    Box {
+                        OutlinedButton(onClick = { resultMenu = true }) { Text(result, color = HubWhite); Icon(Icons.Filled.ExpandMore, null, tint = HubLime) }
+                        DropdownMenu(resultMenu, { resultMenu = false }) {
+                            listOf("Victoria", "Empate", "Derrota").forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { result = option; resultMenu = false }) }
+                        }
+                    }
+                    Button(onClick = {
+                        matchCount += 1
+                        goals += (matchGoals.toIntOrNull() ?: 0)
+                        assists += (matchAssists.toIntOrNull() ?: 0)
+                        prefs.edit().putInt("match_count", matchCount).putInt("match_goals", goals).putInt("match_assists", assists)
+                            .putString("last_match", "$result · ${opponent.ifBlank { "Rival no indicado" }} · $matchGoals goles · $matchAssists asistencias").apply()
+                        savedMessage = "Partido guardado correctamente."
+                        opponent = ""; matchGoals = ""; matchAssists = ""
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
+                        Icon(Icons.Filled.Save, null); Spacer(Modifier.width(5.dp)); Text("Guardar partido", fontWeight = FontWeight.Bold)
+                    }
+                    if (savedMessage.isNotBlank()) Text(savedMessage, color = HubLime, fontSize = 10.sp)
+                }
+                prefs.getString("last_match", null)?.let { last ->
+                    HubPanel { Text("ÚLTIMO REGISTRO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold); Text(last, color = HubWhite, fontSize = 12.sp) }
+                }
+                Text("Registro manual: las estadísticas no se verifican automáticamente.", color = HubMuted, fontSize = 10.sp)
+            }
+            else -> {
+                Text("PIZARRA TÁCTICA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Elige una formación y consulta una distribución orientativa.", color = HubMuted, fontSize = 11.sp)
+                Box {
+                    OutlinedButton(onClick = { formationMenu = true }) { Text("Formación: $formation", color = HubWhite); Icon(Icons.Filled.ExpandMore, null, tint = HubLime) }
+                    DropdownMenu(formationMenu, { formationMenu = false }) {
+                        listOf("4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "3-4-3", "5-3-2", "4-1-4-1", "4-3-1-2", "4-2-2-2").forEach { f ->
+                            DropdownMenuItem(text = { Text(f) }, onClick = { formation = f; formationMenu = false })
+                        }
+                    }
+                }
+                HubPanel {
+                    Text("CAMPO · ESQUEMA ORIENTATIVO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    Text("DELANTEROS", color = HubMuted, fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text(forwards(formation), color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(12.dp))
+                    Text("MEDIOCAMPO", color = HubMuted, fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text(midfield(formation), color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(12.dp))
+                    Text("DEFENSA", color = HubMuted, fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text(defence(formation), color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(10.dp))
+                    Text("🧤 PORTERO", color = HubLime, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
+                HubPanel {
+                    Text("IDEA TÁCTICA", color = HubLime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    Text("Mantén distancias de apoyo, observa antes de recibir y adapta la formación a tu equipo y al rival.", color = HubMuted, fontSize = 11.sp)
+                }
+                Text("Esquema educativo: no sustituye el trabajo táctico con tu entrenador.", color = HubMuted, fontSize = 10.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun drillTips(category: String): String = when (category) {
+    "Control" -> "CLAVES: rodillas flexionadas · balón cerca del pie · levanta la mirada con frecuencia."
+    "Pase" -> "CLAVES: pie de apoyo junto al balón · tobillo firme · mira el objetivo antes de pasar."
+    "Disparo" -> "CLAVES: cuerpo equilibrado · golpeo limpio · prioriza precisión antes que potencia."
+    "Regate" -> "CLAVES: engaña con el cuerpo · cambia de ritmo · acelera al superar la marca."
+    "Velocidad" -> "CLAVES: tronco ligeramente inclinado · brazos activos · descansa entre repeticiones."
+    "Agilidad" -> "CLAVES: pasos cortos · centro de gravedad estable · aterriza suavemente."
+    "Fuerza" -> "CLAVES: movimiento controlado · espalda estable · detente si aparece dolor."
+    "Movilidad" -> "CLAVES: amplitud cómoda · respiración tranquila · nunca fuerces una articulación."
+    "Táctica" -> "CLAVES: escanea antes de recibir · ofrece línea de pase · decide con anticipación."
+    "Defensa" -> "CLAVES: postura lateral · distancia segura · acompaña antes de intentar robar."
+    else -> "CLAVES: posición preparada · movimientos equilibrados · prioriza técnica y seguridad."
+}
+
+@Composable
+private fun HubPanel(content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = HubCard), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(13.dp), content = content)
+    }
+}
+
+@Composable
+private fun HubStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.background(HubCard, RoundedCornerShape(13.dp)).padding(10.dp)) {
+        Text(label, color = HubMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = HubWhite, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun DrillVisual(category: String) {
+    val icon = when (category) {
+        "Control", "Regate" -> Icons.Filled.SportsSoccer
+        "Pase" -> Icons.Filled.SwapHoriz
+        "Disparo" -> Icons.Filled.Sports
+        "Velocidad", "Agilidad" -> Icons.Filled.Bolt
+        "Fuerza" -> Icons.Filled.FitnessCenter
+        "Movilidad" -> Icons.Filled.AccessibilityNew
+        "Táctica", "Defensa" -> Icons.Filled.SportsScore
+        else -> Icons.Filled.Sports
+    }
+    val accent = when (category) {
+        "Disparo" -> Color(0xFFFFC56B)
+        "Velocidad", "Agilidad" -> Color(0xFF8BE6FF)
+        "Fuerza", "Movilidad" -> Color(0xFFD1B4FF)
+        "Defensa", "Portero" -> Color(0xFFFFA5A5)
+        else -> Color(0xFF9FFFD1)
+    }
+    Box(
+        Modifier.size(104.dp, 78.dp).background(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFF071C19), Color(0xFF176247), Color(0xFF102D31))
+            ), RoundedCornerShape(15.dp)
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val line = Color.White.copy(alpha = .25f)
+            drawRoundRect(line, androidx.compose.ui.geometry.Offset(w * .08f, h * .08f),
+                androidx.compose.ui.geometry.Size(w * .84f, h * .84f),
+                androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+            drawLine(line, androidx.compose.ui.geometry.Offset(w * .5f, h * .08f),
+                androidx.compose.ui.geometry.Offset(w * .5f, h * .92f), 1.dp.toPx())
+            drawCircle(line, h * .14f, androidx.compose.ui.geometry.Offset(w * .5f, h * .5f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+            // Silueta sencilla de un futbolista en movimiento.
+            drawCircle(accent, h * .065f, androidx.compose.ui.geometry.Offset(w * .40f, h * .29f))
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .40f, h * .37f),
+                androidx.compose.ui.geometry.Offset(w * .47f, h * .59f), 3.dp.toPx())
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .43f, h * .43f),
+                androidx.compose.ui.geometry.Offset(w * .30f, h * .54f), 2.5.dp.toPx())
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .44f, h * .43f),
+                androidx.compose.ui.geometry.Offset(w * .56f, h * .48f), 2.5.dp.toPx())
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .47f, h * .59f),
+                androidx.compose.ui.geometry.Offset(w * .34f, h * .76f), 2.5.dp.toPx())
+            drawLine(accent, androidx.compose.ui.geometry.Offset(w * .47f, h * .59f),
+                androidx.compose.ui.geometry.Offset(w * .62f, h * .73f), 2.5.dp.toPx())
+            drawCircle(Color.White, h * .045f, androidx.compose.ui.geometry.Offset(w * .73f, h * .72f))
+            drawCircle(accent, h * .018f, androidx.compose.ui.geometry.Offset(w * .73f, h * .72f))
+            drawCircle(accent.copy(alpha = .8f), 2.dp.toPx(), androidx.compose.ui.geometry.Offset(w * .82f, h * .22f))
+        }
+        Icon(icon, contentDescription = category, tint = Color.White,
+            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(17.dp))
+        Text(category.uppercase(), color = Color.White, fontSize = 7.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
+            fontWeight = FontWeight.ExtraBold, letterSpacing = .8.sp)
+    }
+}
+
+@Composable
+private fun hubFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = HubWhite, unfocusedTextColor = HubWhite,
+    focusedBorderColor = HubLime, unfocusedBorderColor = Color(0xFF3B493F),
+    focusedLabelColor = HubLime, unfocusedLabelColor = HubMuted, cursorColor = HubLime
+)
+
+private fun forwards(f: String) = when (f) {
+    "4-4-2", "3-5-2", "5-3-2", "4-3-1-2", "4-2-2-2" -> "DC          DC"
+    "4-2-3-1", "4-1-4-1" -> "             DC"
+    else -> "EI          DC          ED"
+}
+private fun midfield(f: String) = when (f) {
+    "4-4-2" -> "MI       MC       MC       MD"
+    "3-5-2" -> "CAI    MC    MCD    MC    CAD"
+    "3-4-3" -> "MI       MC       MC       MD"
+    "5-3-2" -> "       MC    MCD    MC"
+    "4-2-3-1" -> "EI        MCO        ED\n         MCD    MCD"
+    "4-1-4-1" -> "MI    MC    MC    MD\n          MCD"
+    "4-3-1-2" -> "           MCO\n      MC    MCD    MC"
+    "4-2-2-2" -> "      MCO        MCO\n        MCD    MCD"
+    else -> "       MC    MCD    MC"
+}
+private fun defence(f: String) = if (f == "3-5-2" || f == "3-4-3") "       DFC    DFC    DFC"
+    else if (f == "5-3-2") "LI    DFC    DFC    DFC    LD" else "LI     DFC     DFC     LD"
