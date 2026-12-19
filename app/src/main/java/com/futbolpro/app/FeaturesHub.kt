@@ -252,11 +252,52 @@ fun FeaturesHub(prefs: SharedPreferences) {
                         fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth())
                 }
+                var opponentStyle by remember { mutableStateOf(prefs.getString("opponent_style", "Presión alta") ?: "Presión alta") }
+                var priority by remember { mutableStateOf(prefs.getString("match_priority", "Mantener la posesión") ?: "Mantener la posesión") }
+                var styleMenu by remember { mutableStateOf(false) }
+                var priorityMenu by remember { mutableStateOf(false) }
                 HubPanel {
-                    Text("IDEA TÁCTICA", color = HubLime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                    Text("Mantén distancias de apoyo, observa antes de recibir y adapta la formación a tu equipo y al rival.", color = HubMuted, fontSize = 11.sp)
+                    Text("PREPARA EL PARTIDO", color = HubLime, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                    Text("Elige cómo juega el rival y qué quieres priorizar. FUTBOL PRO te mostrará una guía táctica local, sin usar créditos.", color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("¿CÓMO JUEGA EL RIVAL?", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Box {
+                        OutlinedButton(onClick = { styleMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(opponentStyle, color = HubWhite, modifier = Modifier.weight(1f))
+                            Icon(Icons.Filled.ExpandMore, null, tint = HubLime)
+                        }
+                        DropdownMenu(styleMenu, { styleMenu = false }) {
+                            listOf("Presión alta", "Defensa cerrada", "Contraataque", "Posesión larga", "Juego directo").forEach { option ->
+                                DropdownMenuItem(text = { Text(option) }, onClick = {
+                                    opponentStyle = option
+                                    prefs.edit().putString("opponent_style", option).apply()
+                                    styleMenu = false
+                                })
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("TU OBJETIVO PRINCIPAL", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Box {
+                        OutlinedButton(onClick = { priorityMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(priority, color = HubWhite, modifier = Modifier.weight(1f))
+                            Icon(Icons.Filled.ExpandMore, null, tint = HubLime)
+                        }
+                        DropdownMenu(priorityMenu, { priorityMenu = false }) {
+                            listOf("Mantener la posesión", "Crear ocasiones", "Defender mejor", "Salir rápido al ataque", "Presionar arriba").forEach { option ->
+                                DropdownMenuItem(text = { Text(option) }, onClick = {
+                                    priority = option
+                                    prefs.edit().putString("match_priority", option).apply()
+                                    priorityMenu = false
+                                })
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("TU PLAN DE PARTIDO", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(matchPlan(opponentStyle, priority, formation), color = HubWhite, fontSize = 11.sp, lineHeight = 17.sp)
                 }
-                Text("Esquema educativo: no sustituye el trabajo táctico con tu entrenador.", color = HubMuted, fontSize = 10.sp)
+                Text("Guía educativa: adapta estas ideas a tus compañeros, rival y entrenador.", color = HubMuted, fontSize = 10.sp)
             }
         }
     }
@@ -398,6 +439,24 @@ private fun hubFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = HubLime, unfocusedBorderColor = Color(0xFF3B493F),
     focusedLabelColor = HubLime, unfocusedLabelColor = HubMuted, cursorColor = HubLime
 )
+
+private fun matchPlan(style: String, priority: String, formation: String): String {
+    val response = when (style) {
+        "Presión alta" -> "• Supera la primera presión con apoyos cercanos y pases rápidos.\\n• Evita pases horizontales arriesgados cerca de tu área.\\n• Cuando recuperes, busca el espacio a la espalda de sus jugadores."
+        "Defensa cerrada" -> "• Mueve el balón de un lado a otro con paciencia.\\n• Busca desmarques entre lateral y central.\\n• Prueba cambios de orientación para abrir espacios."
+        "Contraataque" -> "• Mantén equilibrio: no suban todos al mismo tiempo.\\n• Al perder el balón, protege primero el centro.\\n• Tras recuperar, mira si hay espacio para salir rápido."
+        "Posesión larga" -> "• Mantén líneas de pase y cambia el ritmo cuando aparezca espacio.\\n• Presiona coordinadamente cuando pierdas el balón.\\n• No fuerces pases interiores si no hay ventaja."
+        else -> "• Gana los segundos balones y mantén compactas las líneas.\\n• Vigila los espacios detrás de la defensa.\\n• Evita despejes al centro cuando tengas tiempo para jugar."
+    }
+    val goal = when (priority) {
+        "Mantener la posesión" -> "Prioridad: ofrecer siempre dos apoyos al jugador con balón."
+        "Crear ocasiones" -> "Prioridad: atacar espacios libres y acompañar las jugadas sin perder el equilibrio."
+        "Defender mejor" -> "Prioridad: cerrar el centro, comunicar marcas y defender juntos."
+        "Salir rápido al ataque" -> "Prioridad: primer pase seguro hacia delante y desmarques rápidos."
+        else -> "Prioridad: presionar en equipo con una señal clara y cubrir al compañero que salta."
+    }
+    return "Formación: $formation\\n\\n$goal\\n\\n$response"
+}
 
 private fun forwards(f: String) = when (f) {
     "4-4-2", "3-5-2", "5-3-2", "4-3-1-2", "4-2-2-2" -> "DC          DC"
