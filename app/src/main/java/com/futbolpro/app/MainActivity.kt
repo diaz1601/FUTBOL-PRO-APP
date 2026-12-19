@@ -116,7 +116,7 @@ private fun FutbolPro(
         save(name, position, level, goal, water, sessions)
     }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White, onBackground = White, onPrimary = Color.White, onSecondary = White)) {
+    MaterialTheme(colorScheme = if (activePalette.value.dark) darkColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White, onBackground = White, onPrimary = Color(0xFF08120E), onSecondary = White) else lightColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White, onBackground = White, onPrimary = Color.White, onSecondary = White)) {
         if (!signedIn) {
             AuthPage(prefs) {
                 signedIn = true
