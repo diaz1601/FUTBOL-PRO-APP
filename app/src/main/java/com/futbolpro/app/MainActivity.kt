@@ -821,9 +821,30 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     }
 
     Eyebrow("ENTRENADOR INTELIGENTE")
-    Text("Tu Coach IA", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-    Text("Tu entrenador gratuito funciona dentro de la app, adapta sus consejos a tu perfil y no necesita créditos ni conexión.", color = Muted, fontSize = 12.sp)
-    Spacer(Modifier.height(14.dp))
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF102B2A))) {
+        Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF123D35), Color(0xFF101D2D)))).padding(17.dp)) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("TU COACH PERSONAL", color = Color(0xFF8EF0C7), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Text("Entrena con inteligencia.", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Consejos adaptados a tu posición y objetivo.", color = Color(0xFFD1E5E1), fontSize = 11.sp)
+                    }
+                    CoachAvatar(Modifier.size(76.dp))
+                }
+                Spacer(Modifier.height(13.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Surface(color = Color(0xFF1B5948), shape = RoundedCornerShape(30.dp)) {
+                        Text("⚡ MODO GRATUITO", color = Color(0xFFB9FFE2), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                    }
+                    Surface(color = Color(0xFF243A4A), shape = RoundedCornerShape(30.dp)) {
+                        Text("● DISPONIBLE SIN INTERNET", color = Color(0xFFD5E7F5), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                    }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(13.dp))
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CoachAvatar(Modifier.size(70.dp))
@@ -921,11 +942,19 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         "Hazme un plan semanal para mejorar mi velocidad.",
         "Explícame cómo mejorar mi primer toque.",
         "¿Qué puedo comer antes y después de entrenar?"
-    ).forEach { suggestion ->
-        Panel {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(suggestion, color = White, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                IconButton(onClick = { question = suggestion }) { Icon(Icons.Filled.ArrowForward, null, tint = Lime) }
+    ).forEachIndexed { index, suggestion ->
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable { question = suggestion },
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = CardBg)
+        ) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = CardAlt, shape = RoundedCornerShape(12.dp)) {
+                    Icon(listOf(Icons.Filled.FitnessCenter, Icons.Filled.SportsSoccer, Icons.Filled.Bolt, Icons.Filled.TrackChanges, Icons.Filled.Restaurant)[index], null, tint = Lime, modifier = Modifier.padding(9.dp).size(19.dp))
+                }
+                Spacer(Modifier.width(11.dp))
+                Text(suggestion, color = White, fontSize = 12.sp, modifier = Modifier.weight(1f), lineHeight = 17.sp)
+                Icon(Icons.Filled.ArrowForward, null, tint = Lime, modifier = Modifier.size(18.dp))
             }
         }
     }
