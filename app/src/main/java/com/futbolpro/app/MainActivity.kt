@@ -764,7 +764,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var historyRefresh by remember { mutableIntStateOf(0) }
     val weeklyScope = rememberCoroutineScope()
     val shareContext = LocalContext.current
-    val savedRestDuration = prefs.getInt("rest_duration_seconds", 60).let { if (it in listOf(30, 60, 90, 120)) it else 60 }
+    val savedRestDuration = prefs.getInt("rest_duration_seconds", 60).coerceIn(15, 300)
     var restSecondsLeft by remember { mutableIntStateOf(savedRestDuration) }
     var restDuration by remember { mutableIntStateOf(savedRestDuration) }
     var restRunning by remember { mutableStateOf(false) }
@@ -876,6 +876,29 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Lime, selectedLabelColor = Bg)
                 )
             }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                onClick = {
+                    restDuration = (restDuration - 15).coerceAtLeast(15)
+                    restSecondsLeft = restDuration
+                    restRunning = false
+                    prefs.edit().putInt("rest_duration_seconds", restDuration).apply()
+                },
+                enabled = restDuration > 15
+            ) { Icon(Icons.Filled.Remove, null); Spacer(Modifier.width(4.dp)); Text("15 s") }
+            Spacer(Modifier.width(12.dp))
+            Text("Ajuste personalizado: ${restDuration}s", color = Muted, fontSize = 10.sp)
+            Spacer(Modifier.width(12.dp))
+            OutlinedButton(
+                onClick = {
+                    restDuration = (restDuration + 15).coerceAtMost(300)
+                    restSecondsLeft = restDuration
+                    restRunning = false
+                    prefs.edit().putInt("rest_duration_seconds", restDuration).apply()
+                },
+                enabled = restDuration < 300
+            ) { Icon(Icons.Filled.Add, null); Spacer(Modifier.width(4.dp)); Text("15 s") }
         }
         Spacer(Modifier.height(7.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
