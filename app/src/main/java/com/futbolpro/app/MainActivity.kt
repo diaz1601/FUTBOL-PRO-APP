@@ -418,6 +418,21 @@ private fun PitchArtwork() {
                     androidx.compose.ui.geometry.Offset(w * .86f, h * .83f), 1.dp.toPx())
                 drawLine(Color(0xFF17251F), androidx.compose.ui.geometry.Offset(w * .80f, h * .86f),
                     androidx.compose.ui.geometry.Offset(w * .84f, h * .76f), 1.dp.toPx())
+                // Silueta original de un futbolista en movimiento, dibujada en el propio arte.
+                val player = Color(0xFFB9F6D8).copy(alpha = .88f)
+                val px = w * .91f
+                drawCircle(player, radius = 7.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(px, h * .34f))
+                drawLine(player, androidx.compose.ui.geometry.Offset(px, h * .40f),
+                    androidx.compose.ui.geometry.Offset(px - 3.dp.toPx(), h * .68f), 5.dp.toPx())
+                drawLine(player, androidx.compose.ui.geometry.Offset(px - 1.dp.toPx(), h * .46f),
+                    androidx.compose.ui.geometry.Offset(px - 19.dp.toPx(), h * .57f), 4.dp.toPx())
+                drawLine(player, androidx.compose.ui.geometry.Offset(px - 1.dp.toPx(), h * .46f),
+                    androidx.compose.ui.geometry.Offset(px + 17.dp.toPx(), h * .55f), 4.dp.toPx())
+                drawLine(player, androidx.compose.ui.geometry.Offset(px - 3.dp.toPx(), h * .68f),
+                    androidx.compose.ui.geometry.Offset(px - 19.dp.toPx(), h * .91f), 5.dp.toPx())
+                drawLine(player, androidx.compose.ui.geometry.Offset(px - 3.dp.toPx(), h * .68f),
+                    androidx.compose.ui.geometry.Offset(px + 15.dp.toPx(), h * .88f), 5.dp.toPx())
             }
             Column(Modifier.align(Alignment.CenterStart).padding(start = 18.dp, top = 12.dp, bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -729,7 +744,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     }
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Quick("Biblioteca", "Ejercicios y recursos", Icons.Filled.Explore, Orange, library, Modifier.weight(1f))
-        Quick("Centro PRO", "Retos y herramientas", Icons.Filled.Star, Lime, pro, Modifier.weight(1f))
+        Quick("Retos", "Desafíos y objetivos", Icons.Filled.EmojiEvents, Lime, pro, Modifier.weight(1f))
     }
     Spacer(Modifier.height(8.dp))
     Section("CUIDA TU RENDIMIENTO", "Los buenos hábitos también se entrenan")
