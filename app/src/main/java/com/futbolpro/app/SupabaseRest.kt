@@ -65,7 +65,7 @@ object SupabaseRest {
         try {
             conn.requestMethod = method
             conn.connectTimeout = 20000
-            conn.readTimeout = 30000
+            conn.readTimeout = 120000
             conn.setRequestProperty("apikey", PUBLIC_KEY)
             if (token != null) conn.setRequestProperty("Authorization", "Bearer " + token)
             conn.setRequestProperty("Content-Type", contentType)
@@ -273,7 +273,15 @@ object SupabaseRest {
         request("/rest/v1/video_analyses","POST",token,
             JSONObject().put("user_id",id).put("storage_path",path).put("status","uploaded").toString(),
             "application/json",mapOf("Prefer" to "return=minimal"))
-        "Vídeo subido. Quedó guardado para análisis."
+        val player = JSONObject()
+            .put("name", prefs.getString("name", "Jugador"))
+            .put("position", prefs.getString("position", "Delantero"))
+            .put("level", prefs.getString("level", "Intermedio"))
+            .put("goal", prefs.getString("goal", "Mejorar rendimiento"))
+            .put("onboarding", try { JSONObject(prefs.getString("onboarding_data", "{}") ?: "{}") } catch (_: Exception) { JSONObject() })
+        val result = JSONObject(request("/functions/v1/futbol-coach", "POST", token,
+            JSONObject().put("action", "analyze_video").put("storage_path", path).put("player", player).toString()))
+        result.optString("answer").ifBlank { result.optString("error", "El vídeo se guardó, pero no se recibió el análisis.") }
     }
 
 }
