@@ -87,6 +87,7 @@ private fun FutbolPro(
     var doneToday by remember { mutableStateOf(false) }
     var extra by remember { mutableStateOf("") }
     var signedIn by remember { mutableStateOf(!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) }
+    var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("onboarding_complete", false)) }
     var menuOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(name, position, level, goal, water, sessions) {
@@ -95,7 +96,18 @@ private fun FutbolPro(
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White)) {
         if (!signedIn) {
-            AuthPage(prefs) { signedIn = true }
+            AuthPage(prefs) {
+                signedIn = true
+                onboardingComplete = prefs.getBoolean("onboarding_complete", false)
+            }
+        } else if (!onboardingComplete) {
+            OnboardingPage(prefs) {
+                name = prefs.getString("name", "Jugador") ?: "Jugador"
+                position = prefs.getString("position", "Delantero") ?: "Delantero"
+                level = prefs.getString("level", "Intermedio") ?: "Intermedio"
+                goal = prefs.getString("goal", "Mejorar rendimiento") ?: "Mejorar rendimiento"
+                onboardingComplete = true
+            }
         } else {
             Scaffold(containerColor = Bg, topBar = {
                 Row(Modifier.fillMaxWidth().background(Bg).padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
