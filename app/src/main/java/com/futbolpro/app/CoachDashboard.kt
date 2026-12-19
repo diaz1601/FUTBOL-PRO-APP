@@ -193,25 +193,64 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
             }
             "IA" -> {
                 CoachCard {
-                    Text("ASISTENTE IA DEL ENTRENADOR", color = CoachGreen, fontWeight = FontWeight.Bold)
-                    Text("Un espacio separado para el trabajo del cuerpo técnico.", color = CoachInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(aiAnswer, color = CoachMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("ASISTENTE DEL CUERPO TÉCNICO", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            Text("Prepara tu próxima sesión.", color = CoachInk, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Ideas para planificación, táctica, cargas y ejercicios.", color = CoachMuted, fontSize = 11.sp)
+                        }
+                        FutbolAvatar(54.dp, coach = true)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        AssistTag("MODO GRATUITO")
+                        AssistTag("RESPUESTA LOCAL")
+                    }
+                }
+                CoachCard {
+                    Text("PREGUNTAS RÁPIDAS", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    Text("Elige una idea o escribe tu propia consulta.", color = CoachMuted, fontSize = 11.sp)
+                    listOf(
+                        "Diseña una sesión de técnica de 60 minutos.",
+                        "Propón ejercicios de presión alta para juveniles.",
+                        "Organiza una semana con partido el sábado.",
+                        "¿Cómo puedo controlar la carga y recuperación?"
+                    ).forEach { suggestion ->
+                        OutlinedButton(
+                            onClick = { aiQuestion = suggestion },
+                            modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(suggestion, color = CoachInk, fontSize = 11.sp)
+                        }
+                    }
+                }
+                CoachCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("CONSULTA AL ENTRENADOR", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        if (aiBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = CoachGreen)
+                    }
                     OutlinedTextField(aiQuestion, { aiQuestion = it }, modifier = Modifier.fillMaxWidth(), minLines = 3, label = { Text("¿Qué necesitas preparar?") }, placeholder = { Text("Ej.: diseña una semana para 18 jugadores juveniles con partido el sábado.") })
                     Button(enabled = !aiBusy && aiQuestion.isNotBlank(), onClick = {
                         val prompt = "Actúa como asistente técnico de un entrenador de fútbol. Contexto: equipo " + (prefs.getString("team_name", "Mi equipo") ?: "Mi equipo") + ", categoría " + (prefs.getString("coaching_category", "Fútbol base") ?: "Fútbol base") + ". Responde con pasos claros y propuestas realistas. Pregunta: " + aiQuestion
                         scope.launch {
                             aiBusy = true
                             try { aiAnswer = SupabaseRest.askCoach(prefs, prompt); aiQuestion = "" }
-                            catch (e: Exception) { aiAnswer = e.message ?: "No se pudo conectar con la IA." }
+                            catch (e: Exception) { aiAnswer = e.message ?: "No se pudo generar una respuesta." }
                             aiBusy = false
                         }
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
-                        Icon(Icons.Filled.AutoAwesome, null); Spacer(Modifier.width(7.dp)); Text(if (aiBusy) "Preparando..." else "Consultar IA del entrenador")
+                        Icon(Icons.Filled.AutoAwesome, null); Spacer(Modifier.width(7.dp)); Text(if (aiBusy) "Preparando..." else "Consultar entrenador")
                     }
                 }
                 CoachCard {
-                    Text("SUGERENCIAS DEL CUERPO TÉCNICO", color = CoachGreen, fontWeight = FontWeight.Bold)
-                    Text("• Define un objetivo medible por microciclo.\n• Alterna días de carga alta y baja.\n• Registra asistencia y percepción de esfuerzo.\n• Ajusta las tareas por edad, nivel y minutos jugados.\n• Reserva tiempo para recuperación y prevención.", color = CoachMuted, fontSize = 11.sp, lineHeight = 18.sp)
+                    Text("RESPUESTA DEL ENTRENADOR", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    Text(aiAnswer, color = CoachInk, fontSize = 13.sp, lineHeight = 20.sp)
+                    Text("Las respuestas se generan con el asistente local gratuito; no requieren créditos de API.", color = CoachMuted, fontSize = 10.sp)
+                }
+                CoachCard {
+                    Text("RECUERDA", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                    Text("Adapta cada propuesta a la edad, experiencia, calendario y estado físico de tus jugadores. Detén la actividad si alguien siente dolor o malestar.", color = CoachMuted, fontSize = 11.sp, lineHeight = 17.sp)
                 }
             }
             else -> {
@@ -232,7 +271,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
     }
 }
 
-@Composable private fun CoachCard(content: @Composable ColumnScope.() -> Unit) {
+@Composable private fun AssistTag(label: String) {\n    Surface(color = Color(0xFFE5F4ED), shape = RoundedCornerShape(30.dp)) {\n        Text(label, color = CoachGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))\n    }\n}\n\n@Composable private fun CoachCard(content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = FutbolThemeCard)) {
         Column(Modifier.padding(15.dp), content = content)
     }
