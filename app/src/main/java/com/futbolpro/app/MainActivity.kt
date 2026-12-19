@@ -150,6 +150,7 @@ private fun FutbolPro(
                 drawerState = drawerState,
                 drawerContent = {
                     ModalDrawerSheet(drawerContainerColor = CardBg, drawerContentColor = White) {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         Column(Modifier.fillMaxWidth().padding(18.dp)) {
                             BrandHeader()
                             Spacer(Modifier.height(18.dp))
@@ -198,6 +199,7 @@ private fun FutbolPro(
                             onClick = { extra = "logout"; scope.launch { drawerState.close() } },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
+                        }
                     }
                 }
             ) {
