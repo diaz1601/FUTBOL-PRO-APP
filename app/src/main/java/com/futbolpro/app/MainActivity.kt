@@ -146,7 +146,7 @@ private fun FutbolPro(
                                 Triple("Inicio", Icons.Filled.Home, 0), Triple("Entrenamiento", Icons.Filled.FitnessCenter, 1),
                                 Triple("Progreso", Icons.Filled.TrendingUp, 2), Triple("Coach IA", Icons.Filled.AutoAwesome, 3),
                                 Triple("Mi perfil", Icons.Filled.Person, 4), Triple("Biblioteca y equipo", Icons.Filled.Explore, 5),
-                                Triple("Centro PRO", Icons.Filled.Star, 6)
+                                Triple("Centro PRO", Icons.Filled.Star, 6), Triple("Mis rutinas", Icons.Filled.Assignment, 7)
                             ).forEach { item ->
                                 DropdownMenuItem(text = { Text(item.first, color = White) },
                                     leadingIcon = { Icon(item.second, null, tint = Lime) },
@@ -197,6 +197,7 @@ private fun FutbolPro(
                                 3 -> CoachPage(name, position, level, goal, prefs)
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
+                                7 -> AssignedRoutinesPage(prefs)
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
                                     { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
                                     { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
