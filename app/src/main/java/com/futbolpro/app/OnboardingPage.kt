@@ -19,11 +19,11 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val OnboardBg = Color(0xFF080B09)
-private val OnboardCard = Color(0xFF121914)
-private val OnboardLime = Color(0xFFC2F36B)
-private val OnboardWhite = Color(0xFFF4F7F1)
-private val OnboardMuted = Color(0xFF91A095)
+private val OnboardBg = Color(0xFFF3F7FB)
+private val OnboardCard = Color(0xFFFFFFFF)
+private val OnboardLime = Color(0xFF13A879)
+private val OnboardWhite = Color(0xFF172B3A)
+private val OnboardMuted = Color(0xFF60758A)
 
 @Composable
 fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
@@ -49,7 +49,7 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
     val equipmentOptions = listOf("Balón", "Conos", "Escalera de agilidad", "Bandas elásticas", "Pesas / gimnasio", "Vallas", "No tengo equipamiento")
     val goals = listOf("Mejorar rendimiento", "Mejorar técnica", "Aumentar velocidad", "Mejorar resistencia", "Ganar fuerza", "Prepararme para pruebas", "Mejorar táctica")
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = OnboardLime, background = OnboardBg, surface = OnboardCard, onSurface = OnboardWhite)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = OnboardLime, background = OnboardBg, surface = OnboardCard, onSurface = OnboardWhite, onBackground = OnboardWhite, onPrimary = Color.White)) {
         Column(
             Modifier.fillMaxSize().background(OnboardBg).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
@@ -59,7 +59,7 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
             Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 repeat(4) { index ->
-                    Box(Modifier.weight(1f).height(5.dp).background(if (index <= step) OnboardLime else Color(0xFF29332C), RoundedCornerShape(8.dp)))
+                    Box(Modifier.weight(1f).height(5.dp).background(if (index <= step) OnboardLime else Color(0xFFD8E5EA), RoundedCornerShape(8.dp)))
                 }
             }
             Spacer(Modifier.height(12.dp))
