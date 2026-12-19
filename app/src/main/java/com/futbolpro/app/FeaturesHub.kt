@@ -119,6 +119,11 @@ fun FeaturesHub(prefs: SharedPreferences) {
                         }
                         Spacer(Modifier.height(5.dp))
                         Text(drill.detail, color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("PASOS: prepara el espacio, realiza el movimiento despacio, repite con buena técnica y descansa si lo necesitas.",
+                            color = HubWhite, fontSize = 10.sp, lineHeight = 15.sp)
+                        Spacer(Modifier.height(7.dp))
+                        ExerciseVideoButton(drill.name, drill.category)
                     }
                 }
                 if (filtered.isEmpty()) Text("No hay ejercicios con esa búsqueda.", color = HubMuted, fontSize = 12.sp)
