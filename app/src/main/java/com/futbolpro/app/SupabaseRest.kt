@@ -88,7 +88,20 @@ object SupabaseRest {
             throw IllegalStateException("No se recibió una sesión válida.")
         }
         saveToken(prefs,access)
-        prefs.edit().putString("sb_user_id",userId).putString("sb_email",email.trim()).apply()
+        val previousProfileId = prefs.getString("onboarding_user_id", null)
+        if (previousProfileId != null && previousProfileId != userId) {
+            prefs.edit()
+                .putBoolean("onboarding_complete", false)
+                .remove("onboarding_data")
+                .putString("name", "Jugador")
+                .putString("position", "Delantero")
+                .putString("preferred_foot", "Derecho")
+                .putString("level", "Principiante")
+                .putString("goal", "Mejorar rendimiento")
+                .apply()
+        }
+        prefs.edit().putString("sb_user_id",userId).putString("sb_email",email.trim())
+            .putString("onboarding_user_id", userId).apply()
         val savedOnboarding = user.optJSONObject("user_metadata")?.optJSONObject("futbolpro_onboarding")
         if (savedOnboarding != null) {
             prefs.edit()
