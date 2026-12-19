@@ -726,6 +726,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var noteSaved by remember { mutableStateOf(false) }
     var recoveryMarked by remember(todayKey()) { mutableStateOf(prefs.getBoolean("recovery_marked_${todayKey()}", false)) }
     var deleteDiaryDate by remember { mutableStateOf<String?>(null) }
+    var editingDiaryDate by remember { mutableStateOf<String?>(null) }
     var historyRefresh by remember { mutableIntStateOf(0) }
     val weeklyScope = rememberCoroutineScope()
     val blocks = listOf(
@@ -859,7 +860,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         }
     }
     Panel {
-        Text("DIARIO DE ENTRENAMIENTO", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text(if (editingDiaryDate != null) "EDITANDO REGISTRO: $editingDiaryDate" else "DIARIO DE ENTRENAMIENTO", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
         Text("Anota qué te salió bien, qué quieres mejorar y cómo te sentiste hoy.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
@@ -881,13 +882,24 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             colors = SliderDefaults.colors(thumbColor = Lime, activeTrackColor = Lime))
         Text("1 = muy suave · 10 = esfuerzo máximo. Si notas dolor o mareo, detente; no intentes alcanzar una puntuación alta.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
         Button(onClick = {
+            val targetDate = editingDiaryDate ?: todayKey()
             prefs.edit()
-                .putString("session_note_${todayKey()}", sessionNote.trim())
-                .putFloat("session_effort_${todayKey()}", sessionEffort)
+                .putString("session_note_$targetDate", sessionNote.trim())
+                .putFloat("session_effort_$targetDate", sessionEffort)
                 .apply()
             noteSaved = true
+            editingDiaryDate = null
+            historyRefresh++
         }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)) {
-            Icon(Icons.Filled.Save, null); Spacer(Modifier.width(6.dp)); Text("Guardar mi diario")
+            Icon(Icons.Filled.Save, null); Spacer(Modifier.width(6.dp)); Text(if (editingDiaryDate != null) "Guardar cambios" else "Guardar mi diario")
+        }
+        if (editingDiaryDate != null) {
+            TextButton(onClick = {
+                editingDiaryDate = null
+                sessionNote = prefs.getString("session_note_${todayKey()}", "").orEmpty()
+                sessionEffort = prefs.getFloat("session_effort_${todayKey()}", 5f)
+                noteSaved = false
+            }) { Text("Cancelar edición", color = Muted) }
         }
         if (noteSaved) Text("Diario guardado en este teléfono.", color = Lime, fontSize = 10.sp)
     }
@@ -968,6 +980,14 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(date, color = Lime, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.weight(1f))
                             Text("Esfuerzo ${prefs.getFloat("session_effort_$date", 5f).toInt()}/10", color = White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            IconButton(onClick = {
+                                editingDiaryDate = date
+                                sessionNote = prefs.getString("session_note_$date", "").orEmpty()
+                                sessionEffort = prefs.getFloat("session_effort_$date", 5f)
+                                noteSaved = false
+                            }, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Filled.Edit, "Editar registro", tint = Lime, modifier = Modifier.size(18.dp))
+                            }
                             IconButton(onClick = { deleteDiaryDate = date }, modifier = Modifier.size(34.dp)) {
                                 Icon(Icons.Filled.DeleteOutline, "Eliminar registro", tint = Orange, modifier = Modifier.size(18.dp))
                             }
