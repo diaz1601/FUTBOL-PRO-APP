@@ -98,6 +98,14 @@ object SupabaseRest {
         prefs.edit().remove("sb_access_token_enc").remove("sb_access_token").remove("sb_user_id").remove("sb_email").apply()
     }
 
+    suspend fun saveOnboarding(prefs: android.content.SharedPreferences, data: JSONObject): String = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: error("Inicia sesión para guardar tu perfil.")
+        val payload = JSONObject().put("data", JSONObject().put("futbolpro_onboarding", data))
+        request("/auth/v1/user", "PUT", token, payload.toString())
+        prefs.edit().putString("onboarding_data", data.toString()).putBoolean("onboarding_complete", true).apply()
+        "Tu perfil deportivo quedó guardado en tu cuenta."
+    }
+
     suspend fun syncProfile(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
         val token=readToken(prefs) ?: error("Primero inicia sesión.")
         val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
@@ -133,6 +141,7 @@ object SupabaseRest {
             .put("level",prefs.getString("level","Intermedio"))
             .put("goal",prefs.getString("goal","Mejorar rendimiento"))
             .put("sessions",prefs.getInt("sessions",0))
+            .put("onboarding", try { JSONObject(prefs.getString("onboarding_data", "{}") ?: "{}") } catch (_: Exception) { JSONObject() })
         val response=JSONObject(request("/functions/v1/futbol-coach","POST",token,
             JSONObject().put("message",question).put("player",player).toString()))
         response.optString("answer").ifBlank { response.optString("error","La IA no devolvió una respuesta.") }
