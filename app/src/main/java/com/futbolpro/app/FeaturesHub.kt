@@ -57,7 +57,23 @@ private val drills = listOf(
     Drill("Defensa de perfil", "Defensa", "Intermedio", 8, "Adopta una postura equilibrada y evita lanzarte sin control."),
     Drill("Blocaje frontal", "Portero", "Todos", 8, "Recibe balones suaves y asegura el balón contra el pecho."),
     Drill("Desplazamiento lateral", "Portero", "Todos", 6, "Muévete lateralmente con pasos cortos y postura básica."),
-    Drill("Salida y distribución", "Portero", "Intermedio", 10, "Practica pases cortos y lanzamientos precisos a objetivos seguros.")
+    Drill("Salida y distribución", "Portero", "Intermedio", 10, "Practica pases cortos y lanzamientos precisos a objetivos seguros."),
+    Drill("Control con planta", "Control", "Todos", 6, "Alterna contactos con la planta y el interior de ambos pies sin alejar el balón."),
+    Drill("Recepción perfilada", "Control", "Intermedio", 8, "Coloca el cuerpo de lado, observa antes de recibir y orienta el balón hacia delante."),
+    Drill("Conducción con cambios de ritmo", "Control", "Intermedio", 8, "Combina conducción lenta con aceleraciones breves manteniendo el balón cerca."),
+    Drill("Pase de primera", "Pase", "Intermedio", 8, "Devuelve el balón de primera a un objetivo, alternando ambos perfiles."),
+    Drill("Pase largo por zonas", "Pase", "Avanzado", 10, "Busca zonas amplias con golpeos progresivos y técnica relajada."),
+    Drill("Triángulos de pase", "Pase", "Todos", 10, "Forma un triángulo, pasa y cambia de posición para ofrecer una nueva línea."),
+    Drill("Remate al primer palo", "Disparo", "Intermedio", 8, "Llega en carrera controlada y dirige el remate a una zona marcada."),
+    Drill("Finalización tras pared", "Disparo", "Intermedio", 10, "Combina con un compañero, ataca el espacio y finaliza con precisión."),
+    Drill("Finta y salida explosiva", "Regate", "Intermedio", 8, "Engaña con hombros y cadera y sal con un toque hacia el espacio libre."),
+    Drill("Slalom con ambos perfiles", "Regate", "Todos", 8, "Completa un recorrido corto usando interior, exterior y ambos pies."),
+    Drill("Arranque desde parado", "Velocidad", "Todos", 6, "Realiza salidas cortas con técnica estable y recuperación suficiente."),
+    Drill("Saltos laterales suaves", "Agilidad", "Intermedio", 5, "Salta lateralmente sobre una línea con aterrizajes suaves y controlados."),
+    Drill("Elevación de talones", "Fuerza", "Todos", 6, "Eleva los talones lentamente, mantén el equilibrio y baja con control."),
+    Drill("Giro y pase bajo presión", "Táctica", "Intermedio", 8, "Escanea antes de recibir, gira hacia el espacio libre y juega el pase seguro."),
+    Drill("Temporización defensiva", "Defensa", "Intermedio", 8, "Acompaña al atacante, mantén distancia y espera el momento adecuado para intervenir."),
+    Drill("Posición básica de portero", "Portero", "Todos", 5, "Practica postura equilibrada, manos preparadas y pequeños ajustes laterales.")
 )
 
 @Composable
@@ -96,7 +112,7 @@ fun FeaturesHub(prefs: SharedPreferences) {
         Spacer(Modifier.height(14.dp))
         when (section) {
             "Biblioteca" -> {
-                Text("30 EJERCICIOS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("${drills.size} EJERCICIOS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text("Buscar ejercicio...", color = HubMuted) },
                     leadingIcon = { Icon(Icons.Filled.Search, null, tint = HubMuted) }, colors = hubFieldColors())
@@ -123,7 +139,7 @@ fun FeaturesHub(prefs: SharedPreferences) {
                         Spacer(Modifier.height(5.dp))
                         Text(drill.detail, color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
                         Spacer(Modifier.height(8.dp))
-                        Text("PASOS: prepara el espacio, realiza el movimiento despacio, repite con buena técnica y descansa si lo necesitas.",
+                        Text(drillTips(drill.category),
                             color = HubWhite, fontSize = 10.sp, lineHeight = 15.sp)
                         Spacer(Modifier.height(7.dp))
                         ExerciseVideoButton(drill.name, drill.category)
@@ -226,6 +242,20 @@ fun FeaturesHub(prefs: SharedPreferences) {
 }
 
 @Composable
+private fun drillTips(category: String): String = when (category) {
+    "Control" -> "CLAVES: rodillas flexionadas · balón cerca del pie · levanta la mirada con frecuencia."
+    "Pase" -> "CLAVES: pie de apoyo junto al balón · tobillo firme · mira el objetivo antes de pasar."
+    "Disparo" -> "CLAVES: cuerpo equilibrado · golpeo limpio · prioriza precisión antes que potencia."
+    "Regate" -> "CLAVES: engaña con el cuerpo · cambia de ritmo · acelera al superar la marca."
+    "Velocidad" -> "CLAVES: tronco ligeramente inclinado · brazos activos · descansa entre repeticiones."
+    "Agilidad" -> "CLAVES: pasos cortos · centro de gravedad estable · aterriza suavemente."
+    "Fuerza" -> "CLAVES: movimiento controlado · espalda estable · detente si aparece dolor."
+    "Movilidad" -> "CLAVES: amplitud cómoda · respiración tranquila · nunca fuerces una articulación."
+    "Táctica" -> "CLAVES: escanea antes de recibir · ofrece línea de pase · decide con anticipación."
+    "Defensa" -> "CLAVES: postura lateral · distancia segura · acompaña antes de intentar robar."
+    else -> "CLAVES: posición preparada · movimientos equilibrados · prioriza técnica y seguridad."
+}
+
 private fun HubPanel(content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = HubCard), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(13.dp), content = content)
