@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         if (intent.data?.scheme == "futbolpro") {
             getSharedPreferences("futbol_pro", MODE_PRIVATE).edit().putBoolean("email_confirmed", true).apply()
+            recreate()
         }
     }
 }
