@@ -240,7 +240,6 @@ private fun HubStat(label: String, value: String, modifier: Modifier = Modifier)
 }
 
 @Composable
-@Composable
 private fun DrillVisual(category: String) {
     val icon = when (category) {
         "Control", "Regate" -> Icons.Filled.SportsSoccer
