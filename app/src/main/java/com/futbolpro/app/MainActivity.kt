@@ -725,6 +725,8 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var sessionEffort by remember { mutableFloatStateOf(prefs.getFloat("session_effort_${todayKey()}", 5f)) }
     var noteSaved by remember { mutableStateOf(false) }
     var recoveryMarked by remember(todayKey()) { mutableStateOf(prefs.getBoolean("recovery_marked_${todayKey()}", false)) }
+    var deleteDiaryDate by remember { mutableStateOf<String?>(null) }
+    var historyRefresh by remember { mutableIntStateOf(0) }
     val weeklyScope = rememberCoroutineScope()
     val blocks = listOf(
         Triple("Activación y movilidad", "8 min", "Trote suave y movilidad de tobillos, cadera y rodillas."),
@@ -889,7 +891,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         }
         if (noteSaved) Text("Diario guardado en este teléfono.", color = Lime, fontSize = 10.sp)
     }
-    val diaryDays = remember(sessionNote, sessionEffort, noteSaved) {
+    val diaryDays = remember(sessionNote, sessionEffort, noteSaved, historyRefresh) {
         prefs.all.keys
             .filter { it.startsWith("session_note_") }
             .map { it.removePrefix("session_note_") }
@@ -966,6 +968,9 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(date, color = Lime, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.weight(1f))
                             Text("Esfuerzo ${prefs.getFloat("session_effort_$date", 5f).toInt()}/10", color = White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            IconButton(onClick = { deleteDiaryDate = date }, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Filled.DeleteOutline, "Eliminar registro", tint = Orange, modifier = Modifier.size(18.dp))
+                            }
                         }
                         val savedNote = prefs.getString("session_note_$date", "").orEmpty()
                         if (savedNote.isNotBlank()) {
@@ -978,6 +983,32 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                 }
             }
         }
+    }
+    if (deleteDiaryDate != null) {
+        AlertDialog(
+            onDismissRequest = { deleteDiaryDate = null },
+            containerColor = CardBg,
+            title = { Text("Eliminar registro", color = White, fontWeight = FontWeight.Bold) },
+            text = { Text("¿Quieres borrar la nota y el esfuerzo guardados de este día? Esta acción no se puede deshacer.", color = Muted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val date = deleteDiaryDate
+                    if (date != null) {
+                        prefs.edit().remove("session_note_$date").remove("session_effort_$date").apply()
+                        if (date == todayKey()) {
+                            sessionNote = ""
+                            sessionEffort = 5f
+                            noteSaved = false
+                        }
+                        historyRefresh++
+                    }
+                    deleteDiaryDate = null
+                }) { Text("Eliminar", color = Orange) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteDiaryDate = null }) { Text("Cancelar", color = Lime) }
+            }
+        )
     }
     Panel {
         Text("ENTRENA CON SEGURIDAD", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
