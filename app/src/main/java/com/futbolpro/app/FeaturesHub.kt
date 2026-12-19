@@ -243,18 +243,14 @@ fun FeaturesHub(prefs: SharedPreferences) {
                     }
                 }
                 HubPanel {
-                    Text("CAMPO · ESQUEMA ORIENTATIVO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    Text("DELANTEROS", color = HubMuted, fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    Text(forwards(formation), color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(12.dp))
-                    Text("MEDIOCAMPO", color = HubMuted, fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    Text(midfield(formation), color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(12.dp))
-                    Text("DEFENSA", color = HubMuted, fontSize = 9.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    Text(defence(formation), color = HubWhite, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(10.dp))
-                    Text("🧤 PORTERO", color = HubLime, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text("CAMPO TÁCTICO · $formation", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Vista desde arriba · once posiciones", color = HubMuted, fontSize = 9.sp)
+                    Spacer(Modifier.height(8.dp))
+                    TacticalPitch(formation)
+                    Spacer(Modifier.height(8.dp))
+                    Text("PORTERO · DEFENSA · MEDIOCAMPO · ATAQUE", color = HubMuted,
+                        fontSize = 8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth())
                 }
                 HubPanel {
                     Text("IDEA TÁCTICA", color = HubLime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
@@ -262,6 +258,43 @@ fun FeaturesHub(prefs: SharedPreferences) {
                 }
                 Text("Esquema educativo: no sustituye el trabajo táctico con tu entrenador.", color = HubMuted, fontSize = 10.sp)
             }
+        }
+    }
+}
+
+@Composable
+private fun TacticalPitch(formation: String) {
+    val players = when (formation) {
+        "4-4-2" -> listOf(.50f to .91f, .28f to .73f, .43f to .73f, .57f to .73f, .72f to .73f, .25f to .51f, .42f to .51f, .58f to .51f, .75f to .51f, .39f to .25f, .61f to .25f)
+        "3-5-2" -> listOf(.50f to .91f, .35f to .73f, .50f to .73f, .65f to .73f, .15f to .51f, .33f to .51f, .50f to .51f, .67f to .51f, .85f to .51f, .39f to .25f, .61f to .25f)
+        "5-3-2" -> listOf(.50f to .91f, .15f to .73f, .33f to .73f, .50f to .73f, .67f to .73f, .85f to .73f, .35f to .51f, .50f to .51f, .65f to .51f, .40f to .25f, .60f to .25f)
+        "4-2-3-1" -> listOf(.50f to .91f, .20f to .73f, .40f to .73f, .60f to .73f, .80f to .73f, .40f to .57f, .60f to .57f, .22f to .37f, .50f to .37f, .78f to .37f, .50f to .18f)
+        "3-4-3" -> listOf(.50f to .91f, .33f to .73f, .50f to .73f, .67f to .73f, .20f to .51f, .40f to .51f, .60f to .51f, .80f to .51f, .22f to .25f, .50f to .25f, .78f to .25f)
+        else -> listOf(.50f to .91f, .20f to .73f, .40f to .73f, .60f to .73f, .80f to .73f, .32f to .51f, .50f to .51f, .68f to .51f, .22f to .25f, .50f to .25f, .78f to .25f)
+    }
+    Canvas(Modifier.fillMaxWidth().height(250.dp)) {
+        val w = size.width
+        val h = size.height
+        val white = Color.White.copy(alpha = .72f)
+        drawRoundRect(Color(0xFF145B3B), cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()))
+        drawRoundRect(white, topLeft = androidx.compose.ui.geometry.Offset(7.dp.toPx(), 7.dp.toPx()),
+            size = androidx.compose.ui.geometry.Size(w - 14.dp.toPx(), h - 14.dp.toPx()),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(9.dp.toPx()),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx()))
+        drawLine(white, androidx.compose.ui.geometry.Offset(7.dp.toPx(), h / 2),
+            androidx.compose.ui.geometry.Offset(w - 7.dp.toPx(), h / 2), 1.2.dp.toPx())
+        drawCircle(white, h * .105f, androidx.compose.ui.geometry.Offset(w / 2, h / 2),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+        drawRect(white, topLeft = androidx.compose.ui.geometry.Offset(w * .27f, 7.dp.toPx()),
+            size = androidx.compose.ui.geometry.Size(w * .46f, h * .14f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        drawRect(white, topLeft = androidx.compose.ui.geometry.Offset(w * .27f, h * .79f),
+            size = androidx.compose.ui.geometry.Size(w * .46f, h * .14f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        players.forEachIndexed { index, point ->
+            val center = androidx.compose.ui.geometry.Offset(w * point.first, h * point.second)
+            drawCircle(Color(0xFF071A13), 11.dp.toPx(), center)
+            drawCircle(if (index == 0) Color(0xFFFFC56B) else Color(0xFFB8FF70), 8.dp.toPx(), center)
         }
     }
 }
