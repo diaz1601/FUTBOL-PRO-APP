@@ -77,8 +77,8 @@ private val drills = listOf(
 )
 
 @Composable
-fun FeaturesHub(prefs: SharedPreferences) {
-    var section by remember { mutableStateOf("Biblioteca") }
+fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca") {
+    var section by remember(initialSection) { mutableStateOf(initialSection) }
     val nutritionDay = remember { java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date()) }
     var waterGlasses by remember { mutableIntStateOf(if (prefs.getString("nutrition_water_day", "") == nutritionDay) prefs.getInt("nutrition_water_glasses", 0) else 0) }
     var mealBreakfast by remember { mutableStateOf(prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_breakfast", false)) }

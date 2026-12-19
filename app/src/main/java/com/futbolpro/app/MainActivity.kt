@@ -156,10 +156,23 @@ private fun FutbolPro(
                             Text("TU ESPACIO DE JUGADOR", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
                         listOf(
-                            Triple("Inicio", Icons.Filled.Home, 0), Triple("Entrenamiento", Icons.Filled.FitnessCenter, 1),
-                            Triple("Progreso y estadísticas", Icons.Filled.TrendingUp, 2), Triple("Entrenador IA", Icons.Filled.AutoAwesome, 3),
-                            Triple("Mi perfil", Icons.Filled.Person, 4), Triple("Biblioteca y equipo", Icons.Filled.Explore, 5),
-                            Triple("Centro PRO", Icons.Filled.Star, 6), Triple("Mis rutinas", Icons.Filled.Assignment, 7)
+                            Triple("Inicio", Icons.Filled.Home, 0),
+                            Triple("Entrenamiento", Icons.Filled.FitnessCenter, 1),
+                            Triple("Progreso y estadísticas", Icons.Filled.TrendingUp, 2),
+                            Triple("Entrenador IA", Icons.Filled.AutoAwesome, 3),
+                            Triple("Mi perfil", Icons.Filled.Person, 4),
+                            Triple("Biblioteca", Icons.Filled.Explore, 5),
+                            Triple("Retos", Icons.Filled.EmojiEvents, 6),
+                            Triple("Partidos", Icons.Filled.SportsSoccer, 7),
+                            Triple("Táctica", Icons.Filled.Sports, 8),
+                            Triple("Rendimiento", Icons.Filled.Insights, 9),
+                            Triple("Nutrición", Icons.Filled.Restaurant, 10),
+                            Triple("Metas", Icons.Filled.Flag, 11),
+                            Triple("Mi equipo", Icons.Filled.Groups, 12),
+                            Triple("GPS y actividad", Icons.Filled.MyLocation, 13),
+                            Triple("Mis videos", Icons.Filled.VideoLibrary, 14),
+                            Triple("Conexiones", Icons.Filled.CloudSync, 15),
+                            Triple("Mis rutinas", Icons.Filled.Assignment, 16)
                         ).forEach { item ->
                             NavigationDrawerItem(
                                 label = { Text(item.first, fontWeight = if (page == item.third && extra.isEmpty()) FontWeight.Bold else FontWeight.Normal) },
@@ -260,11 +273,26 @@ private fun FutbolPro(
                 if (extra == "logout") {
                     LaunchedEffect(extra) { SupabaseRest.signOut(prefs); signedIn = false; extra = "" }
                 }
-                if (extra.isEmpty() && page == 5) {
-                    Box(Modifier.fillMaxSize().padding(padding)) { FeaturesHub(prefs) }
-                } else if (extra.isEmpty() && page == 6) {
-                    Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs) }
-                } else if (extra.isEmpty() && page == 7) {
+                if (extra.isEmpty() && page in 5..11) {
+                    val section = when (page) {
+                        5 -> "Biblioteca"
+                        6 -> "Retos"
+                        7 -> "Partidos"
+                        8 -> "Táctica"
+                        9 -> "Rendimiento"
+                        10 -> "Nutrición"
+                        else -> "Metas"
+                    }
+                    Box(Modifier.fillMaxSize().padding(padding)) { FeaturesHub(prefs, initialSection = section) }
+                } else if (extra.isEmpty() && page in 12..15) {
+                    val tool = when (page) {
+                        12 -> "Equipo"
+                        13 -> "GPS"
+                        14 -> "Media"
+                        else -> "Conexiones"
+                    }
+                    Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs, initialTab = tool) }
+                } else if (extra.isEmpty() && page == 16) {
                     Box(Modifier.fillMaxSize().padding(padding)) { AssignedRoutinesPage(prefs) }
                 } else {
                     Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())

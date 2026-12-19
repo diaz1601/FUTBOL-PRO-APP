@@ -50,8 +50,8 @@ private val PW get() = FutbolThemeInk
 private val PC get() = FutbolThemeCard
 private val PB get() = FutbolThemeBg
 
-@Composable fun AdvancedHub(prefs:android.content.SharedPreferences) {
- var tab by remember { mutableStateOf("Equipo") }
+@Composable fun AdvancedHub(prefs:android.content.SharedPreferences, initialTab: String = "Equipo") {
+ var tab by remember(initialTab) { mutableStateOf(initialTab) }
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
   Text("FUTBOL PRO · LAB",color=PX,fontWeight=FontWeight.Bold,fontSize=10.sp)
   Text("Centro PRO",color=PW,fontWeight=FontWeight.ExtraBold,fontSize=27.sp)
