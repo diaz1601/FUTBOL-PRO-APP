@@ -89,6 +89,11 @@ fun FeaturesHub(prefs: SharedPreferences) {
     var result by remember { mutableStateOf("Victoria") }
     var resultMenu by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf("") }
+    val goalWeekKey = remember { java.text.SimpleDateFormat("yyyy-'W'ww", java.util.Locale.US).format(java.util.Date()) }
+    var weeklySessionGoal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_sessions", 4).coerceIn(1, 14)) }
+    var weeklySessionsDone by remember { mutableIntStateOf(prefs.getInt("goal_sessions_done_$goalWeekKey", 0)) }
+    var weeklyMinutesGoal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_minutes", 180).coerceIn(30, 1200)) }
+    var weeklyMinutesDone by remember { mutableIntStateOf(prefs.getInt("goal_minutes_done_$goalWeekKey", 0)) }
     var challengeDone by remember { mutableIntStateOf(prefs.getInt("challenge_done", 0)) }
     var matchCount by remember { mutableIntStateOf(prefs.getInt("match_count", 0)) }
     var goals by remember { mutableIntStateOf(prefs.getInt("match_goals", 0)) }
@@ -106,11 +111,11 @@ fun FeaturesHub(prefs: SharedPreferences) {
         Text("Explora FUTBOL PRO", color = HubWhite, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
         Text("Herramientas para entrenar, competir y progresar.", color = HubMuted, fontSize = 11.sp)
         Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("Biblioteca", "Retos", "Partidos", "Táctica", "Rendimiento").forEach { tab ->
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            listOf("Biblioteca", "Retos", "Partidos", "Táctica", "Rendimiento", "Metas").forEach { tab ->
                 val selected = section == tab
                 Surface(onClick = { section = tab }, color = if (selected) HubLime else HubCard,
-                    shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
+                    shape = RoundedCornerShape(10.dp), modifier = Modifier.width(88.dp)) {
                     Text(tab, color = if (selected) Color(0xFF080B09) else HubMuted, fontSize = 9.sp,
                         fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 11.dp), textAlign = TextAlign.Center)
                 }
@@ -178,6 +183,87 @@ fun FeaturesHub(prefs: SharedPreferences) {
                     }
                 }
                 if (filtered.isEmpty()) Text("No hay ejercicios con esa búsqueda.", color = HubMuted, fontSize = 12.sp)
+            }
+            "Metas" -> {
+                Text("TUS OBJETIVOS SEMANALES", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Elige metas realistas y registra tus avances. Los datos se guardan en este teléfono.", color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                HubPanel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("SESIONES DE ENTRENAMIENTO", color = HubWhite, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("${weeklySessionsDone} de ${weeklySessionGoal} sesiones esta semana", color = HubMuted, fontSize = 10.sp)
+                        }
+                        Text("${(weeklySessionsDone * 100 / weeklySessionGoal).coerceAtMost(100)}%", color = HubLime, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    LinearProgressIndicator(progress = { (weeklySessionsDone.toFloat() / weeklySessionGoal).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(), color = HubLime, trackColor = Color(0xFF263128))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Meta: ${weeklySessionGoal} sesiones", color = HubMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            weeklySessionGoal = (weeklySessionGoal - 1).coerceAtLeast(1)
+                            prefs.edit().putInt("goal_weekly_sessions", weeklySessionGoal).apply()
+                        }) { Text("−", color = HubLime, fontSize = 18.sp) }
+                        TextButton(onClick = {
+                            weeklySessionGoal = (weeklySessionGoal + 1).coerceAtMost(14)
+                            prefs.edit().putInt("goal_weekly_sessions", weeklySessionGoal).apply()
+                        }) { Text("+", color = HubLime, fontSize = 18.sp) }
+                    }
+                    Button(onClick = {
+                        weeklySessionsDone = (weeklySessionsDone + 1).coerceAtMost(weeklySessionGoal)
+                        prefs.edit().putInt("goal_sessions_done_$goalWeekKey", weeklySessionsDone).apply()
+                        savedMessage = "Sesión registrada. ¡Buen trabajo!"
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
+                        Icon(Icons.Filled.Add, null); Spacer(Modifier.width(5.dp)); Text("Registrar una sesión")
+                    }
+                }
+                HubPanel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("MINUTOS DE ENTRENAMIENTO", color = HubWhite, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("${weeklyMinutesDone} de ${weeklyMinutesGoal} minutos esta semana", color = HubMuted, fontSize = 10.sp)
+                        }
+                        Text("${(weeklyMinutesDone * 100 / weeklyMinutesGoal).coerceAtMost(100)}%", color = HubLime, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    LinearProgressIndicator(progress = { (weeklyMinutesDone.toFloat() / weeklyMinutesGoal).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(), color = HubLime, trackColor = Color(0xFF263128))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Meta: ${weeklyMinutesGoal} minutos", color = HubMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            weeklyMinutesGoal = (weeklyMinutesGoal - 15).coerceAtLeast(30)
+                            prefs.edit().putInt("goal_weekly_minutes", weeklyMinutesGoal).apply()
+                        }) { Text("−", color = HubLime, fontSize = 18.sp) }
+                        TextButton(onClick = {
+                            weeklyMinutesGoal = (weeklyMinutesGoal + 15).coerceAtMost(1200)
+                            prefs.edit().putInt("goal_weekly_minutes", weeklyMinutesGoal).apply()
+                        }) { Text("+", color = HubLime, fontSize = 18.sp) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            weeklyMinutesDone = (weeklyMinutesDone - 15).coerceAtLeast(0)
+                            prefs.edit().putInt("goal_minutes_done_$goalWeekKey", weeklyMinutesDone).apply()
+                        }, modifier = Modifier.weight(1f)) { Text("− 15 min") }
+                        Button(onClick = {
+                            weeklyMinutesDone = (weeklyMinutesDone + 15).coerceAtMost(weeklyMinutesGoal * 2)
+                            prefs.edit().putInt("goal_minutes_done_$goalWeekKey", weeklyMinutesDone).apply()
+                            savedMessage = "15 minutos añadidos a tu progreso."
+                        }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
+                            Text("+ 15 min")
+                        }
+                    }
+                }
+                HubPanel {
+                    Text("CONSEJO DEL ENTRENADOR", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("La constancia importa más que entrenar de más. Aumenta tus metas poco a poco y deja tiempo para descansar.", color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                    OutlinedButton(onClick = {
+                        weeklySessionsDone = 0
+                        weeklyMinutesDone = 0
+                        prefs.edit().putInt("goal_sessions_done_$goalWeekKey", 0).putInt("goal_minutes_done_$goalWeekKey", 0).apply()
+                        savedMessage = "Progreso semanal reiniciado."
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(6.dp)); Text("Reiniciar progreso semanal")
+                    }
+                    if (savedMessage.isNotBlank()) Text(savedMessage, color = HubLime, fontSize = 10.sp)
+                }
             }
             "Retos" -> {
                 Text("RETOS Y CONSTANCIA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
