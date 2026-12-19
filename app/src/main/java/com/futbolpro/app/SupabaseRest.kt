@@ -89,6 +89,19 @@ object SupabaseRest {
         }
         saveToken(prefs,access)
         prefs.edit().putString("sb_user_id",userId).putString("sb_email",email.trim()).apply()
+        val savedOnboarding = user.optJSONObject("user_metadata")?.optJSONObject("futbolpro_onboarding")
+        if (savedOnboarding != null) {
+            prefs.edit()
+                .putString("onboarding_data", savedOnboarding.toString())
+                .putBoolean("onboarding_complete", true)
+                .putString("name", savedOnboarding.optString("player_name", prefs.getString("name", "Jugador")))
+                .putString("position", savedOnboarding.optString("position", prefs.getString("position", "Delantero")))
+                .putString("preferred_foot", savedOnboarding.optString("preferred_foot", "Derecho"))
+                .putString("level", savedOnboarding.optString("skill_level", prefs.getString("level", "Intermedio")))
+                .putString("goal", savedOnboarding.optString("primary_goal", prefs.getString("goal", "Mejorar rendimiento")))
+                .putString("age_group", savedOnboarding.optString("age_group", ""))
+                .apply()
+        }
         if (signUp) "Cuenta creada y sesión iniciada." else "Sesión iniciada correctamente."
     }
 
