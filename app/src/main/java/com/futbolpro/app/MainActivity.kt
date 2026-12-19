@@ -744,13 +744,36 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
         }
     }
     val weekCount = week.sumOf { it.third }
-    val goal = prefs.getInt("weekly_training_goal", 3).coerceIn(1, 7)
+    var goal by remember { mutableIntStateOf(prefs.getInt("weekly_training_goal", 3).coerceIn(1, 7)) }
     val completion = (weekCount.toFloat() / goal).coerceIn(0f, 1f)
+    val streak = remember(recordedDates) {
+        var count = 0
+        val calendar = Calendar.getInstance()
+        while (count < 365) {
+            val key = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+            if (recordedDates.contains(key)) count++ else break
+            calendar.add(Calendar.DAY_OF_YEAR, -1)
+        }
+        count
+    }
 
     Eyebrow("TU EVOLUCIÓN")
     Text("Progreso", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
     Text("Datos registrados de tus entrenamientos.", color = Muted, fontSize = 12.sp)
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(14.dp))
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF12372F))) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("TU CONSTANCIA", color = Color(0xFF9DECCB), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(if (streak == 1) "¡Un día activo!" else "$streak días activos", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (streak == 0) "Completa una sesión para iniciar tu racha." else "Sigue sumando buenos entrenamientos.", color = Color(0xFFD0E8DF), fontSize = 10.sp)
+            }
+            Surface(color = Color(0xFF1D5948), shape = CircleShape) {
+                Icon(Icons.Filled.LocalFireDepartment, null, tint = Color(0xFFFFC16B), modifier = Modifier.padding(13.dp).size(31.dp))
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Metric("SESIONES TOTALES", sessions.toString(), "registradas en este teléfono", Icons.Filled.EmojiEvents, Modifier.weight(1f))
         Metric("VASOS HOY", water.toString(), "registro actual", Icons.Filled.WaterDrop, Modifier.weight(1f))
@@ -758,6 +781,23 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
     Spacer(Modifier.height(18.dp))
     Section("CONSTANCIA SEMANAL", "$weekCount de $goal sesiones objetivo")
     Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("OBJETIVO SEMANAL", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text("Ajusta tu meta", color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            IconButton(onClick = {
+                val next = (goal - 1).coerceAtLeast(1)
+                goal = next
+                prefs.edit().putInt("weekly_training_goal", next).apply()
+            }, enabled = goal > 1) { Icon(Icons.Filled.RemoveCircleOutline, null, tint = Muted) }
+            Text("$goal", color = Lime, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            IconButton(onClick = {
+                val next = (goal + 1).coerceAtMost(7)
+                goal = next
+                prefs.edit().putInt("weekly_training_goal", next).apply()
+            }, enabled = goal < 7) { Icon(Icons.Filled.AddCircle, null, tint = Lime) }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("OBJETIVO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
