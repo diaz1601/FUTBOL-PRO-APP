@@ -343,7 +343,7 @@ private fun PitchArtwork() {
         colors = CardDefaults.cardColors(containerColor = Color(0xFF071C19))
     ) {
         Box(
-            Modifier.fillMaxWidth().height(190.dp).background(
+            Modifier.fillMaxWidth().height(258.dp).background(
                 Brush.linearGradient(
                     listOf(Color(0xFF071C19), Color(0xFF123C30), Color(0xFF071923))
                 )
@@ -420,21 +420,37 @@ private fun PitchArtwork() {
                     androidx.compose.ui.geometry.Offset(w * .86f, h * .83f), 1.dp.toPx())
                 drawLine(Color(0xFF17251F), androidx.compose.ui.geometry.Offset(w * .80f, h * .86f),
                     androidx.compose.ui.geometry.Offset(w * .84f, h * .76f), 1.dp.toPx())
-                // Silueta original de un futbolista en movimiento, dibujada en el propio arte.
-                val player = Color(0xFFB9F6D8).copy(alpha = .88f)
-                val px = w * .91f
-                drawCircle(player, radius = 7.dp.toPx(),
-                    center = androidx.compose.ui.geometry.Offset(px, h * .34f))
-                drawLine(player, androidx.compose.ui.geometry.Offset(px, h * .40f),
-                    androidx.compose.ui.geometry.Offset(px - 3.dp.toPx(), h * .68f), 5.dp.toPx())
-                drawLine(player, androidx.compose.ui.geometry.Offset(px - 1.dp.toPx(), h * .46f),
-                    androidx.compose.ui.geometry.Offset(px - 19.dp.toPx(), h * .57f), 4.dp.toPx())
-                drawLine(player, androidx.compose.ui.geometry.Offset(px - 1.dp.toPx(), h * .46f),
-                    androidx.compose.ui.geometry.Offset(px + 17.dp.toPx(), h * .55f), 4.dp.toPx())
-                drawLine(player, androidx.compose.ui.geometry.Offset(px - 3.dp.toPx(), h * .68f),
-                    androidx.compose.ui.geometry.Offset(px - 19.dp.toPx(), h * .91f), 5.dp.toPx())
-                drawLine(player, androidx.compose.ui.geometry.Offset(px - 3.dp.toPx(), h * .68f),
-                    androidx.compose.ui.geometry.Offset(px + 15.dp.toPx(), h * .88f), 5.dp.toPx())
+                // Jugador original de espaldas: cabeza, camiseta, brazos, shorts y piernas.
+                val player = Color(0xFF07131A)
+                val highlight = Color(0xFFB8F5D9)
+                val px = w * .79f
+                val head = androidx.compose.ui.geometry.Offset(px, h * .23f)
+                drawOval(Color.Black.copy(alpha = .35f),
+                    topLeft = androidx.compose.ui.geometry.Offset(px - 38.dp.toPx(), h * .89f),
+                    size = androidx.compose.ui.geometry.Size(82.dp.toPx(), 12.dp.toPx()))
+                drawCircle(Color(0xFFB9825E), 17.dp.toPx(), head)
+                drawArc(player, 180f, 180f, false,
+                    androidx.compose.ui.geometry.Offset(px - 18.dp.toPx(), h * .18f),
+                    androidx.compose.ui.geometry.Size(36.dp.toPx(), 25.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Fill)
+                val shirt = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(px - 31.dp.toPx(), h * .31f); lineTo(px - 48.dp.toPx(), h * .39f)
+                    lineTo(px - 35.dp.toPx(), h * .61f); lineTo(px - 24.dp.toPx(), h * .58f)
+                    lineTo(px - 21.dp.toPx(), h * .70f); lineTo(px + 23.dp.toPx(), h * .70f)
+                    lineTo(px + 27.dp.toPx(), h * .58f); lineTo(px + 39.dp.toPx(), h * .61f)
+                    lineTo(px + 49.dp.toPx(), h * .39f); lineTo(px + 29.dp.toPx(), h * .31f)
+                    close()
+                }
+                drawPath(shirt, Brush.linearGradient(listOf(Color(0xFF0C2630), Color(0xFF164C3D), Color(0xFF071C24))))
+                drawPath(shirt, highlight.copy(alpha=.65f), style=androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+                drawContext.canvas.nativeCanvas.drawText("10", px - 13.dp.toPx(), h * .55f,
+                    android.graphics.Paint().apply { color = android.graphics.Color.WHITE; textSize = 27.dp.toPx(); textAlign = android.graphics.Paint.Align.CENTER; typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD) })
+                drawLine(Color(0xFFB9825E), androidx.compose.ui.geometry.Offset(px - 39.dp.toPx(), h * .40f), androidx.compose.ui.geometry.Offset(px - 47.dp.toPx(), h * .66f), 10.dp.toPx())
+                drawLine(Color(0xFFB9825E), androidx.compose.ui.geometry.Offset(px + 39.dp.toPx(), h * .40f), androidx.compose.ui.geometry.Offset(px + 48.dp.toPx(), h * .63f), 10.dp.toPx())
+                drawRect(Color(0xFF08151D), androidx.compose.ui.geometry.Offset(px - 24.dp.toPx(), h * .69f), androidx.compose.ui.geometry.Size(48.dp.toPx(), 31.dp.toPx()))
+                drawLine(Color(0xFFB9825E), androidx.compose.ui.geometry.Offset(px - 14.dp.toPx(), h * .80f), androidx.compose.ui.geometry.Offset(px - 22.dp.toPx(), h * .96f), 13.dp.toPx())
+                drawLine(Color(0xFFB9825E), androidx.compose.ui.geometry.Offset(px + 14.dp.toPx(), h * .80f), androidx.compose.ui.geometry.Offset(px + 28.dp.toPx(), h * .95f), 13.dp.toPx())
+                drawLine(Color(0xFF111820), androidx.compose.ui.geometry.Offset(px - 22.dp.toPx(), h * .96f), androidx.compose.ui.geometry.Offset(px - 37.dp.toPx(), h * .97f), 8.dp.toPx())
+                drawLine(Color(0xFF111820), androidx.compose.ui.geometry.Offset(px + 28.dp.toPx(), h * .95f), androidx.compose.ui.geometry.Offset(px + 42.dp.toPx(), h * .96f), 8.dp.toPx())
             }
             Column(Modifier.align(Alignment.CenterStart).padding(start = 18.dp, top = 12.dp, bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1476,6 +1492,34 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
     Text("Nota: las sesiones anteriores a esta actualización cuentan en el total, pero no aparecen en el gráfico porque no tenían fecha guardada.", color = Muted, fontSize = 9.sp, lineHeight = 14.sp)
 }
 @Composable
+private fun CoachRobotAvatar(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val glow = Color(0xFF35D39A)
+        drawCircle(glow.copy(alpha=.13f), size.minDimension*.49f, androidx.compose.ui.geometry.Offset(cx,cy))
+        drawLine(glow, androidx.compose.ui.geometry.Offset(cx,cy-size.height*.36f),
+            androidx.compose.ui.geometry.Offset(cx,cy-size.height*.44f), size.minDimension*.035f)
+        drawCircle(Color(0xFFB8F5D9), size.minDimension*.045f,
+            androidx.compose.ui.geometry.Offset(cx,cy-size.height*.45f))
+        drawRoundRect(Brush.linearGradient(listOf(Color(0xFFDAF8EF),Color(0xFF6D9D91),Color(0xFF203D3C))),
+            androidx.compose.ui.geometry.Offset(cx-size.width*.34f,cy-size.height*.27f),
+            androidx.compose.ui.geometry.Size(size.width*.68f,size.height*.49f),
+            androidx.compose.ui.geometry.CornerRadius(size.minDimension*.18f))
+        drawRoundRect(Color(0xFF071923),
+            androidx.compose.ui.geometry.Offset(cx-size.width*.27f,cy-size.height*.17f),
+            androidx.compose.ui.geometry.Size(size.width*.54f,size.height*.29f),
+            androidx.compose.ui.geometry.CornerRadius(size.minDimension*.12f))
+        drawCircle(glow,size.minDimension*.045f,androidx.compose.ui.geometry.Offset(cx-size.width*.12f,cy-size.height*.03f))
+        drawCircle(glow,size.minDimension*.045f,androidx.compose.ui.geometry.Offset(cx+size.width*.12f,cy-size.height*.03f))
+        drawRoundRect(Color(0xFF9FEFD0),androidx.compose.ui.geometry.Offset(cx-size.width*.13f,cy+size.height*.10f),
+            androidx.compose.ui.geometry.Size(size.width*.26f,size.height*.025f),androidx.compose.ui.geometry.CornerRadius(8f))
+        drawRoundRect(Color(0xFF6E9C91),androidx.compose.ui.geometry.Offset(cx-size.width*.25f,cy+size.height*.25f),
+            androidx.compose.ui.geometry.Size(size.width*.50f,size.height*.20f),androidx.compose.ui.geometry.CornerRadius(size.minDimension*.10f))
+    }
+}
+
+@Composable
 private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences) {
     var question by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
@@ -1511,7 +1555,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                         Text("Entrena con inteligencia.", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Consejos adaptados a tu posición y objetivo.", color = Color(0xFFD1E5E1), fontSize = 11.sp)
                     }
-                    CoachAvatar(Modifier.size(76.dp))
+                    CoachRobotAvatar(Modifier.size(76.dp))
                 }
                 Spacer(Modifier.height(13.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1528,7 +1572,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     Spacer(Modifier.height(13.dp))
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CoachAvatar(Modifier.size(70.dp))
+            CoachRobotAvatar(Modifier.size(70.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("FUTBOL PRO COACH", color = White, fontWeight = FontWeight.Bold)
@@ -1570,7 +1614,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                     verticalAlignment = Alignment.Bottom
                 ) {
                     if (!isUser) {
-                        CoachAvatar(Modifier.size(30.dp))
+                        CoachRobotAvatar(Modifier.size(30.dp))
                         Spacer(Modifier.width(7.dp))
                     }
                     Surface(
