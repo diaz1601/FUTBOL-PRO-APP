@@ -1180,6 +1180,26 @@ private fun ProfilePage(
     Text("Mi perfil", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
     Text("Ajusta tus datos para orientar el plan.", color = Muted, fontSize = 12.sp)
     Spacer(Modifier.height(15.dp))
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF10382F))) {
+        Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF174C3D), Color(0xFF101E2B)))).padding(16.dp)) {
+            Column {
+                Text("FICHA DEL JUGADOR", color = Color(0xFF9DECCB), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Spacer(Modifier.height(5.dp))
+                Text(if (name.isBlank()) "Tu camino empieza aquí" else name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text("$position  ·  $level", color = Color(0xFFD0E8DF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Surface(color = Color.White.copy(alpha = .12f), shape = RoundedCornerShape(30.dp)) {
+                        Text("OBJETIVO: $goal", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("ENFOQUE DE TU POSICIÓN", color = Color(0xFF9DECCB), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(focus(position), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
     Panel { PlayerAvatarEditor(prefs) }
     Panel {
         FieldLabel("NOMBRE")
