@@ -74,7 +74,21 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("futbol_pro", MODE_PRIVATE)
         if (intent?.data?.scheme == "futbolpro") prefs.edit().putBoolean("email_confirmed", true).apply()
         setContent {
-            FutbolPro(
+            Box(Modifier.fillMaxSize()) {
+                Image(
+                    painter = painterResource(id = R.drawable.art_brand_stadium),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xB807121B), Color(0xE807121B), Color(0xF207121B))
+                        )
+                    )
+                )
+                FutbolPro(
                 prefs,
                 prefs.getString("name", "Jugador") ?: "Jugador",
                 prefs.getString("position", "Delantero") ?: "Delantero",
@@ -86,7 +100,8 @@ class MainActivity : ComponentActivity() {
                         .putString("level", l).putString("goal", g)
                         .putInt("water", w).putInt("sessions", s).apply()
                 }
-            )
+                )
+            }
         }
     }
 
@@ -205,8 +220,8 @@ private fun FutbolPro(
                     }
                 }
             ) {
-            Scaffold(containerColor = Bg, topBar = {
-                Row(Modifier.fillMaxWidth().background(Bg).padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
+            Scaffold(containerColor = Color.Transparent, topBar = {
+                Row(Modifier.fillMaxWidth().background(Bg.copy(alpha = 0.88f)).padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
@@ -534,7 +549,7 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
         ) {
             Spacer(Modifier.height(8.dp))
             Image(
-                painter = painterResource(id = R.drawable.ic_launcher),
+                painter = painterResource(id = R.drawable.logo_futbol_pro),
                 contentDescription = "Escudo oficial FUTBOL PRO",
                 modifier = Modifier.size(112.dp).clip(RoundedCornerShape(26.dp))
             )
