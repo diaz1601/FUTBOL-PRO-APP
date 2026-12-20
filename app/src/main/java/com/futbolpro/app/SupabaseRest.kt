@@ -17,6 +17,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
 data class CoachPlayerRecord(val userId: String, val displayName: String)
+data class PlayerAiReply(val answer: String, val remaining: Int, val used: Int)
 data class AssignedCoachRoutine(
     val id: String, val title: String, val instructions: String,
     val status: String, val createdAt: String
@@ -183,7 +184,7 @@ object SupabaseRest {
         prefs: android.content.SharedPreferences,
         question: String,
         history: List<Pair<String, String>> = emptyList()
-    ): String = withContext(Dispatchers.IO) {
+    ): PlayerAiReply = withContext(Dispatchers.IO) {
         require(question.isNotBlank()) { "Escribe una pregunta para la IA del Jugador." }
         val token = readToken(prefs) ?: error("Inicia sesión para hablar con la IA del Jugador.")
         val player = JSONObject()
@@ -217,8 +218,10 @@ object SupabaseRest {
             throw IllegalStateException(friendly?.takeIf { it.isNotBlank() } ?: detail)
         }
         val response = JSONObject(rawResponse)
-        response.optString("answer").takeIf { it.isNotBlank() }
+        val answer = response.optString("answer").takeIf { it.isNotBlank() }
             ?: error(response.optString("error", "La IA del Jugador no pudo responder."))
+        val quota = response.optJSONObject("quota") ?: JSONObject()
+        PlayerAiReply(answer, quota.optInt("remaining", 10), quota.optInt("used", 0))
     }
 
     suspend fun createCoachInvite(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
