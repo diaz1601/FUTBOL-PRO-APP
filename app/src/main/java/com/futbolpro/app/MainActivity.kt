@@ -141,11 +141,18 @@ private fun FutbolPro(
 
     LaunchedEffect(name, position, level, goal, water, sessions) {
         save(name, position, level, goal, water, sessions)
+        if (signedIn) runCatching { SupabaseRest.savePlayerProfile(prefs) }
     }
 
     MaterialTheme(colorScheme = if (activePalette.value.dark) darkColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White, onBackground = White, onPrimary = Color(0xFF08120E), onSecondary = White) else lightColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White, onBackground = White, onPrimary = Color.White, onSecondary = White)) {
         if (!signedIn) {
             AuthPage(prefs) {
+                name = prefs.getString("name", "Jugador") ?: "Jugador"
+                position = prefs.getString("position", "Delantero") ?: "Delantero"
+                level = prefs.getString("level", "Principiante") ?: "Principiante"
+                goal = prefs.getString("goal", "Mejorar rendimiento") ?: "Mejorar rendimiento"
+                water = prefs.getInt("water", 0)
+                sessions = prefs.getInt("sessions", 0)
                 signedIn = true
                 onboardingComplete = prefs.getBoolean("onboarding_complete", false)
             }
@@ -339,7 +346,7 @@ private fun FutbolPro(
                                     doneToday = true
                                 })
                                 2 -> ProgressPage(sessions, water, prefs)
-                                3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { PlayerRoutineStore.save(prefs, it) }, onOpenRoutines = { page = 16 })
+                                3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { answer -> PlayerRoutineStore.save(prefs, answer).forEach { routine -> scope.launch { runCatching { SupabaseRest.savePlayerRoutine(prefs, routine) } } } }, onOpenRoutines = { page = 16 })
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
@@ -1607,6 +1614,9 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                 }
             } catch (_: Exception) { }
         }
+    }
+    LaunchedEffect(userKey) {
+        aiRemaining = runCatching { SupabaseRest.getPlayerAiQuota(prefs) }.getOrDefault(-1)
     }
     fun saveChat() {
         val saved = JSONArray()
