@@ -184,8 +184,8 @@ object SupabaseRest {
         question: String,
         history: List<Pair<String, String>> = emptyList()
     ): String = withContext(Dispatchers.IO) {
-        require(question.isNotBlank()) { "Escribe una pregunta para tu entrenador." }
-        val token = readToken(prefs) ?: error("Inicia sesión para hablar con el entrenador IA.")
+        require(question.isNotBlank()) { "Escribe una pregunta para la IA del Jugador." }
+        val token = readToken(prefs) ?: error("Inicia sesión para hablar con la IA del Jugador.")
         val player = JSONObject()
             .put("name", prefs.getString("player_name", prefs.getString("name", "Jugador") ?: "Jugador") ?: "Jugador")
             .put("position", prefs.getString("position", "Jugador") ?: "Jugador")
@@ -202,15 +202,23 @@ object SupabaseRest {
             .put("message", question.take(5000))
             .put("history", messages)
             .put("player", player)
-        val response = JSONObject(request(
-            "/functions/v1/futbol-coach",
-            "POST",
-            token,
-            body.toString(),
-            extraHeaders = mapOf("Content-Type" to "application/json")
-        ))
+        val rawResponse = try {
+            request(
+                "/functions/v1/futbol-coach",
+                "POST",
+                token,
+                body.toString(),
+                extraHeaders = mapOf("Content-Type" to "application/json")
+            )
+        } catch (e: Exception) {
+            val detail = e.message.orEmpty()
+            val jsonPart = detail.substringAfter(": ", "")
+            val friendly = runCatching { JSONObject(jsonPart).optString("error") }.getOrNull()
+            throw IllegalStateException(friendly?.takeIf { it.isNotBlank() } ?: detail)
+        }
+        val response = JSONObject(rawResponse)
         response.optString("answer").takeIf { it.isNotBlank() }
-            ?: error(response.optString("error", "El entrenador IA no pudo responder."))
+            ?: error(response.optString("error", "La IA del Jugador no pudo responder."))
     }
 
     suspend fun createCoachInvite(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
