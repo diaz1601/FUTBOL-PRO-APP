@@ -124,7 +124,12 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
             CoachRobotAvatar(Modifier.size(34.dp))
         }
     }
-    if (assistantOpen) RoutineAssistantDialog(prefs) { assistantOpen = false }
+    if (assistantOpen) {
+        val routineContext = selected?.let {
+            "Rutina actual: " + it.optString("title") + ". Ejercicios: " + PlayerRoutineStore.exercises(it).joinToString("; ")
+        } ?: "Estoy en el apartado de mis rutinas."
+        RoutineAssistantDialog(prefs, routineContext) { assistantOpen = false }
+    }
 }
 
 @Composable
@@ -201,7 +206,7 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
 }
 
 @Composable
-private fun RoutineAssistantDialog(prefs: SharedPreferences, onDismiss: () -> Unit) {
+private fun RoutineAssistantDialog(prefs: SharedPreferences, routineContext: String, onDismiss: () -> Unit) {
     var question by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
@@ -223,7 +228,7 @@ private fun RoutineAssistantDialog(prefs: SharedPreferences, onDismiss: () -> Un
                 val prompt = question.trim()
                 scope.launch {
                     busy = true; error = ""; answer = ""
-                    try { answer = SupabaseRest.askCoach(prefs, prompt, emptyList()).answer }
+                    try { answer = SupabaseRest.askCoach(prefs, prompt + "\n\nContexto de mi rutina actual: " + routineContext, emptyList()).answer }
                     catch (e: Exception) { error = e.message ?: "No se pudo consultar la IA." }
                     busy = false
                 }
