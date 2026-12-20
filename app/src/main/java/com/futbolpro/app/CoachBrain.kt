@@ -137,7 +137,47 @@ Para un futbolista, equilibra empujes y tirones, y no descuides piernas, core, m
             return "$personal\n\n**Clave táctica para tu posición:** $advice\n\nEn el próximo partido, elige solo dos objetivos para observar. Después apunta qué decisión te salió bien y cuál repetirías de otra manera."
         }
         if (listOf("plan semanal", "semana", "rutina", "entrenar hoy", "qué entreno", "que entreno", "entrenamiento").any { q.contains(it) }) {
-            return "$personal\n$context\n\n**Propuesta semanal equilibrada:**\n• Día 1: técnica con balón + control orientado (30–45 min).\n• Día 2: fuerza general y estabilidad (25–35 min).\n• Día 3: descanso o movilidad suave.\n• Día 4: velocidad y cambios de dirección (25–35 min).\n• Día 5: táctica de tu posición + pases o definición (30–45 min).\n• Otros días: partido, recuperación o descanso según tu carga.\n\nSi solo entrenas 2–3 días, combina técnica con una parte física y deja recuperación entre sesiones exigentes. Ajusta todo a tu duración disponible ($duration) y no hagas sesiones intensas con dolor."
+            val dayMatch = Regex("(\\d+)").find(days)
+            val sessionsPerWeek = (dayMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 3).coerceIn(1, 6)
+            val minutesMatch = Regex("(\\d+)").find(duration)
+            val sessionMinutes = (minutesMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 45).coerceIn(15, 120)
+            val sessionTime = when {
+                sessionMinutes <= 25 -> "15–25 min"
+                sessionMinutes <= 40 -> "25–40 min"
+                sessionMinutes <= 60 -> "40–60 min"
+                else -> "60–75 min"
+            }
+            val hasGym = equipment.contains("gimnasio", true) || equipment.contains("mancuerna", true) || equipment.contains("pesas", true)
+            val technical = if (equipment.contains("balón", true) || equipment.contains("balon", true)) {
+                "Técnica con balón: conducción, control orientado y pases con ambos pies"
+            } else {
+                "Técnica individual: coordinación, movilidad y control corporal; usa balón solo si tienes uno"
+            }
+            val strength = if (hasGym) {
+                "Fuerza general supervisada: empujes, tirones, estabilidad del core y piernas con cargas controladas"
+            } else {
+                "Fuerza con peso corporal: sentadillas controladas, puente de glúteos, elevaciones de pantorrilla y plancha"
+            }
+            val speed = "Velocidad y coordinación: calentamiento completo, salidas cortas y cambios de dirección con recuperación amplia"
+            val positionWork = when {
+                position.contains("portero", true) -> "Trabajo específico de portero: colocación, desplazamientos y técnica básica de manos"
+                position.contains("defen", true) || position.contains("lateral", true) -> "Trabajo defensivo: perfil corporal, desplazamientos laterales y pase seguro"
+                position.contains("medio", true) -> "Trabajo de mediocampo: escaneo, perfil corporal, control orientado y pase"
+                position.contains("extremo", true) -> "Trabajo de extremo: conducción, cambios de ritmo y centros o pases finales"
+                else -> "Trabajo de delantero: desmarques, control orientado y definición con precisión"
+            }
+            val sessions = listOf(technical, strength, speed, positionWork, "Resistencia suave: carrera cómoda o intervalos fáciles, sin llegar al agotamiento", "Técnica ligera y movilidad para consolidar lo aprendido")
+            val plan = sessions.take(sessionsPerWeek).mapIndexed { index, activity ->
+                "• Sesión \${index + 1}: $activity ($sessionTime)"
+            }.joinToString("\n")
+            val restDays = 7 - sessionsPerWeek
+            val recovery = if (restDays > 0) "\n• Recuperación: reserva $restDays día(s) para descanso, paseo o movilidad suave. Evita juntar dos sesiones intensas de piernas." else ""
+            val safety = if (ageGroup.contains("menor", true) || ageGroup.contains("juvenil", true) || ageGroup.contains("14", true) || ageGroup.contains("15", true) || ageGroup.contains("16", true) || ageGroup.contains("17", true)) {
+                "Como estás en etapa juvenil, prioriza técnica, cargas ligeras y supervisión de tu entrenador o adulto responsable."
+            } else {
+                "Aumenta la carga poco a poco y deja recuperación entre sesiones exigentes."
+            }
+            return "$personal\n$context\n\n**Tu plan semanal adaptado ($sessionsPerWeek sesiones):**\n$plan$recovery\n\nDuración ajustada a tu disponibilidad: $sessionTime. $safety Si tienes partido o entrenamiento de equipo, cuenta esa carga y sustituye una sesión intensa por recuperación."
         }
         if (q.contains("gracias")) return "¡De nada, $firstName! ⚽ La constancia y la buena técnica valen más que entrenar sin descanso. Cuando quieras, seguimos trabajando en tu objetivo: $goal."
         if (recent.isNotBlank() && (q.contains("eso") || q.contains("más") || q.contains("mas") || q.contains("explica"))) {
