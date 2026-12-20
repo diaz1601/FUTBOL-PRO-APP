@@ -911,13 +911,27 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             }
         }
     }
-    val blocks = listOf(
-        Triple("Activación y movilidad", "8 min", "Trote suave y movilidad de tobillos, cadera y rodillas."),
-        Triple("Dominio del balón", "10 min", "Conducción con ambos pies y cambios de dirección."),
-        Triple("Técnica específica", "12 min", drill(position)),
-        Triple("Velocidad y coordinación", "8 min", "4–6 aceleraciones cortas, descansando bien."),
-        Triple("Vuelta a la calma", "5 min", "Caminar, respirar y movilidad suave.")
-    )
+    val blocks = remember(position, level, goal) {
+        val beginner = level.equals("Principiante", ignoreCase = true)
+        val advanced = level.equals("Avanzado", ignoreCase = true)
+        val warm = if (beginner) "8 min" else if (advanced) "10 min" else "9 min"
+        val ball = if (beginner) "8 min" else if (advanced) "14 min" else "11 min"
+        val specific = if (beginner) "10 min" else if (advanced) "16 min" else "13 min"
+        val speed = if (beginner) "5 min" else if (advanced) "10 min" else "7 min"
+        val technicalGoal = when {
+            goal.contains("velocidad", true) -> "Aceleraciones cortas y cambios de ritmo con recuperación completa."
+            goal.contains("resistencia", true) -> "Circuito continuo suave con balón, alternando conducción y desplazamientos."
+            goal.contains("técnica", true) -> "Repeticiones de control, pase y conducción priorizando precisión."
+            else -> drill(position)
+        }
+        listOf(
+            Triple("Activación y movilidad", warm, "Movilidad dinámica y trote progresivo; aumenta el ritmo poco a poco."),
+            Triple("Dominio del balón", ball, if (beginner) "Conducción suave con ambos pies y cambios de dirección amplios." else "Conducción con ambos pies, cambios de dirección y control orientado."),
+            Triple("Trabajo específico · $position", specific, technicalGoal),
+            Triple("Objetivo · ${goal.uppercase()}", speed, if (goal.contains("velocidad", true)) "Salidas de 5–10 metros con técnica limpia y pausas amplias." else if (goal.contains("resistencia", true)) "Intervalos moderados: alterna carrera cómoda y caminata, sin llegar al agotamiento." else "Coordinación y desplazamientos cortos; adapta el ritmo para mantener buena técnica."),
+            Triple("Vuelta a la calma", "5 min", "Camina, respira y realiza movilidad suave. Detente si aparece dolor.")
+        )
+    }
     val dayKey = todayKey()
     val checked = remember(dayKey) {
         mutableStateListOf<Boolean>().apply {
