@@ -104,6 +104,9 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
     val goalWeekKey = remember { java.text.SimpleDateFormat("yyyy-'W'ww", java.util.Locale.US).format(java.util.Date()) }
     var weeklySessionGoal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_sessions", 4).coerceIn(1, 14)) }
     var weeklySessionsDone by remember { mutableIntStateOf(prefs.getInt("goal_sessions_done_$goalWeekKey", 0)) }
+    var sessionRegisteredToday by remember(nutritionDay) {
+        mutableStateOf(prefs.getString("goal_session_day", "") == nutritionDay)
+    }
     var weeklyMinutesGoal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_minutes", 180).coerceIn(30, 1200)) }
     var weeklyMinutesDone by remember { mutableIntStateOf(prefs.getInt("goal_minutes_done_$goalWeekKey", 0)) }
     var challengeDone by remember { mutableIntStateOf(prefs.getInt("challenge_done", 0)) }
@@ -237,6 +240,14 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                                             (weeklyMinutesDone + drill.minutes).coerceAtMost(weeklyMinutesGoal * 2))
                                         .apply()
                                     weeklyMinutesDone = (weeklyMinutesDone + drill.minutes).coerceAtMost(weeklyMinutesGoal * 2)
+                                    if (!sessionRegisteredToday) {
+                                        weeklySessionsDone = (weeklySessionsDone + 1).coerceAtMost(weeklySessionGoal)
+                                        sessionRegisteredToday = true
+                                        prefs.edit()
+                                            .putInt("goal_sessions_done_$goalWeekKey", weeklySessionsDone)
+                                            .putString("goal_session_day", nutritionDay)
+                                            .apply()
+                                    }
                                 }
                             },
                             enabled = !drillCompleted,
