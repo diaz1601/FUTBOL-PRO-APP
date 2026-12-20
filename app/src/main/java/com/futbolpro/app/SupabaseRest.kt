@@ -69,8 +69,8 @@ object SupabaseRest {
         val conn = (URL(BASE_URL + path).openConnection() as HttpURLConnection)
         try {
             conn.requestMethod = method
-            conn.connectTimeout = 20000
-            conn.readTimeout = 120000
+            conn.connectTimeout = 12000
+            conn.readTimeout = 35000
             conn.setRequestProperty("apikey", PUBLIC_KEY)
             if (token != null) conn.setRequestProperty("Authorization", "Bearer " + token)
             conn.setRequestProperty("Content-Type", contentType)
@@ -212,6 +212,9 @@ object SupabaseRest {
                 extraHeaders = mapOf("Content-Type" to "application/json")
             )
         } catch (e: Exception) {
+            if (e is java.net.SocketTimeoutException) {
+                throw IllegalStateException("La IA tardó demasiado en responder. Tu pregunta no se descontó; comprueba tu conexión e inténtalo otra vez.")
+            }
             val detail = e.message.orEmpty()
             val jsonPart = detail.substringAfter(": ", "")
             val friendly = runCatching { JSONObject(jsonPart).optString("error") }.getOrNull()
