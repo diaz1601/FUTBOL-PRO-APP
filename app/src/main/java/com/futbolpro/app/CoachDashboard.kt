@@ -237,7 +237,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                         val prompt = "Actúa como asistente técnico de un entrenador de fútbol. Contexto: equipo " + (prefs.getString("team_name", "Mi equipo") ?: "Mi equipo") + ", categoría " + (prefs.getString("coaching_category", "Fútbol base") ?: "Fútbol base") + ". Responde con pasos claros y propuestas realistas. Pregunta: " + aiQuestion
                         scope.launch {
                             aiBusy = true
-                            try { aiAnswer = SupabaseRest.askCoach(prefs, prompt); aiQuestion = "" }
+                            try { aiAnswer = SupabaseRest.askCoach(prefs, prompt).answer; aiQuestion = "" }
                             catch (e: Exception) { aiAnswer = e.message ?: "No se pudo generar una respuesta." }
                             aiBusy = false
                         }
