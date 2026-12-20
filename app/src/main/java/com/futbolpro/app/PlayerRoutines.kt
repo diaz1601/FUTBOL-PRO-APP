@@ -204,7 +204,9 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
     var elapsed by remember(id) { mutableIntStateOf(0) }
     var timerDuration by remember(id) { mutableIntStateOf(60) }
     var remaining by remember(id) { mutableIntStateOf(60) }
-    var timerRunning by remember(id) { mutableStateOf(false) }\n    var restSeconds by remember(id) { mutableIntStateOf(30) }\n    var autoRest by remember(id) { mutableStateOf(true) }
+    var timerRunning by remember(id) { mutableStateOf(false) }
+    var restSeconds by remember(id) { mutableIntStateOf(30) }
+    var autoRest by remember(id) { mutableStateOf(true) }
     LaunchedEffect(running) { while (running) { delay(1000); elapsed++ } }
     LaunchedEffect(timerRunning) {
         while (timerRunning && remaining > 0) { delay(1000); remaining-- }
@@ -229,7 +231,8 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
         }
         Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(13.dp)) {
-                Text("DESCANSO ENTRE EJERCICIOS", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)\n                Row(verticalAlignment = Alignment.CenterVertically) { Text("Iniciar al completar ejercicio", color = FutbolThemeMuted, fontSize = 10.sp, modifier = Modifier.weight(1f)); Switch(checked = autoRest, onCheckedChange = { autoRest = it }) }
+                Text("DESCANSO ENTRE EJERCICIOS", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("Iniciar al completar ejercicio", color = FutbolThemeMuted, fontSize = 10.sp, modifier = Modifier.weight(1f)); Switch(checked = autoRest, onCheckedChange = { autoRest = it }) }
                 Text(String.format("%02d:%02d", remaining / 60, remaining % 60), color = FutbolThemeInk, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf(15, 30, 45, 60).forEach { sec ->
@@ -291,7 +294,9 @@ private fun RoutineAssistantDialog(prefs: SharedPreferences, routineContext: Str
                 val prompt = question.trim()
                 scope.launch {
                     busy = true; error = ""; answer = ""
-                    try { answer = SupabaseRest.askCoach(prefs, prompt + "\n\nContexto de mi rutina actual: " + routineContext, emptyList()).answer }
+                    try { answer = SupabaseRest.askCoach(prefs, prompt + "
+
+Contexto de mi rutina actual: " + routineContext, emptyList()).answer }
                     catch (e: Exception) { error = e.message ?: "No se pudo consultar la IA." }
                     busy = false
                 }
