@@ -55,7 +55,9 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
     }
     Column(Modifier.fillMaxSize().background(CoachBg).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            FutbolAvatar(58.dp, coach = true)
+            Surface(color = CoachGreen.copy(alpha = .14f), shape = RoundedCornerShape(16.dp)) {
+                Icon(Icons.Filled.Sports, null, tint = CoachGreen, modifier = Modifier.padding(13.dp).size(30.dp))
+            }
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text("FUTBOL PRO · MODO ENTRENADOR", color = CoachGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
