@@ -223,7 +223,7 @@ object SupabaseRest {
         response.optInt("remaining",10).coerceIn(0,10)
     }
 
-    suspend fun savePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject) = withContext(Dispatchers.IO) {
+    suspend fun savePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject): Unit = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: return@withContext
         val id = prefs.getString("sb_user_id", null) ?: return@withContext
         val routineId = routine.optString("id")
@@ -231,6 +231,7 @@ object SupabaseRest {
         val details = JSONObject().put("kind","player_ai_routine").put("routine",routine)
         val row = JSONObject().put("user_id",id).put("title",title).put("details",details)
         request("/rest/v1/training_sessions","POST",token,row.toString(),"application/json",mapOf("Prefer" to "return=minimal"))
+        Unit
     }
 
     suspend fun getPlayerRoutines(prefs: android.content.SharedPreferences): List<JSONObject> = withContext(Dispatchers.IO) {
@@ -242,18 +243,20 @@ object SupabaseRest {
         }
     }
 
-    suspend fun updatePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject) = withContext(Dispatchers.IO) {
+    suspend fun updatePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject): Unit = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: return@withContext
         val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() } ?: return@withContext
         val details = JSONObject().put("kind","player_ai_routine").put("routine",routine)
         request("/rest/v1/training_sessions?id=eq.$cloudId","PATCH",token,
             JSONObject().put("details",details).toString(),"application/json",mapOf("Prefer" to "return=minimal"))
+        Unit
     }
 
-    suspend fun deletePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject) = withContext(Dispatchers.IO) {
+    suspend fun deletePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject): Unit = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: return@withContext
         val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() } ?: return@withContext
         request("/rest/v1/training_sessions?id=eq.$cloudId","DELETE",token)
+        Unit
     }
 
     suspend fun saveTraining(prefs: android.content.SharedPreferences, title: String, details: String): String = withContext(Dispatchers.IO) {
