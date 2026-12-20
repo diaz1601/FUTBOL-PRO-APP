@@ -39,19 +39,21 @@ internal object PlayerRoutineStore {
         return null
     }
     private fun isExercise(line: String): Boolean {
-        val value = clean(line)
+        val value = clean(line).replace(Regex("^\\*+|\\*+$"), "").trim()
         if (value.length !in 5..220) return false
-        if (Regex("^(?:duración|duracion|tiempo total|objetivo|material|descanso entre días|frecuencia|nota|consejo|descanso|día|dia)\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(value)) return false
-        if (dayName(value) != null) return false
-        if (Regex("^(?:[-•*]|\\d+[.)])\\s+.+").matches(value)) {
-            val body = value.replace(Regex("^(?:[-•*]|\\d+[.)])\\s+"), "").trim()
-            if (dayName(body) != null || body.matches(Regex("^(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)$", RegexOption.IGNORE_CASE))) return false
-            if (Regex("^(?:duración|duracion|tiempo total|objetivo|material|frecuencia|descanso|sesión|sesion)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
-            if (Regex("^ejercicio\\s*\\d+\\s*[:.-]\\s*(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
-            if (Regex("^\\d+\\s*(?:min|minutos|h|horas)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
-            return true
-        }
-        return value.startsWith("ejercicio ", true) || value.startsWith("calentamiento ", true) || value.startsWith("vuelta a la calma", true)
+        val body = value.replace(Regex("^(?:[-•*]|\\d+[.)])\\s+"), "")
+            .replace(Regex("^ejercicio\\s*\\d+\\s*[:.-]\\s*", RegexOption.IGNORE_CASE), "")
+            .trim().trim('*', ' ')
+        if (body.length < 5) return false
+        if (dayName(body) != null) return false
+        // Estas líneas son explicaciones o datos de la rutina, nunca ejercicios.
+        val metadata = Regex("^(?:por qué|porque|nota|consejo|errores comunes|posición|series(?: y repeticiones)?|repeticiones|duración|duracion|tiempo total|objetivo|material|frecuencia|descanso|descanso entre días|día|dia|beneficio|importante)\\b", RegexOption.IGNORE_CASE)
+        if (metadata.containsMatchIn(body)) return false
+        if (body.matches(Regex("^(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)$", RegexOption.IGNORE_CASE))) return false
+        if (Regex("^\\d+\\s*(?:min|minutos|h|horas)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
+        if (value.startsWith("ejercicio ", true)) return body.length >= 5
+        if (Regex("^(?:[-•*]|\\d+[.)])\\s+.+").matches(value)) return true
+        return value.startsWith("calentamiento ", true) || value.startsWith("vuelta a la calma", true)
     }
     private fun parseDays(answer: String): List<Pair<String,List<String>>> {
         val groups = mutableListOf<Pair<String,MutableList<String>>>()
