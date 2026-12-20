@@ -31,9 +31,6 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     var playerName by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
     val userRole = "player"
-    var coachExperience by remember { mutableStateOf("1–3 años") }
-    var teamName by remember { mutableStateOf("Mi equipo") }
-    var coachingCategory by remember { mutableStateOf("Fútbol base") }
     var ageGroup by remember { mutableStateOf(prefs.getString("age_group", "18–24 años") ?: "18–24 años") }
     var position by remember { mutableStateOf(prefs.getString("position", "Delantero") ?: "Delantero") }
     var foot by remember { mutableStateOf(prefs.getString("preferred_foot", "Derecho") ?: "Derecho") }
@@ -75,13 +72,13 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                 color = OnboardWhite, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold
             )
             Text(
-                listOf("Primero elegiremos tu espacio de trabajo.", "Personalizaremos las herramientas para tu función.", "Ajustaremos tu semana y tus recursos.", "Últimos detalles para configurar tu cuenta.")[step],
+                listOf("Primero elegiremos tu espacio de trabajo.", "Personalizaremos las herramientas para tu desarrollo como futbolista.", "Ajustaremos tu semana y tus recursos.", "Últimos detalles para configurar tu cuenta.")[step],
                 color = OnboardMuted, fontSize = 12.sp
             )
             Spacer(Modifier.height(18.dp))
             when (step) {
                 0 -> {
-                    OnboardField(if (userRole == "coach") "¿Cómo te llamas, entrenador?" else "¿Cómo te llamas?") {
+                    OnboardField("¿Cómo te llamas?") {
                         OutlinedTextField(playerName, { playerName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Tu nombre") })
                     }
                     OnboardChoice("¿En qué grupo de edad estás?", ageGroup, listOf("Menos de 13 años", "13–15 años", "16–17 años", "18–24 años", "25–34 años", "35 años o más", "Prefiero no decirlo")) { ageGroup = it }
@@ -89,12 +86,11 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                     OnboardChoice("¿Con qué pie juegas mejor?", foot, listOf("Derecho", "Izquierdo", "Ambos")) { foot = it }
                     OnboardChoice("¿Qué nivel tienes actualmente?", level, listOf("Principiante", "Intermedio", "Avanzado", "Competitivo")) { level = it }
                     OnboardChoice("¿Cuánto tiempo llevas jugando?", experience, listOf("Estoy empezando", "Menos de 1 año", "1–3 años", "4–7 años", "Más de 7 años")) { experience = it }
-                    }
                 }
                 1 -> {
                     OnboardChoice("¿Cuál es tu objetivo principal?", goal, goals) { goal = it }
                     OnboardChoice("¿Qué más quieres mejorar?", secondaryGoal, goals.filter { it != goal }) { secondaryGoal = it }
-                    OnboardInfo("Tu plan se centrará primero en tu objetivo principal. La IA podrá ajustar el plan según tus resultados y comentarios.")
+                    OnboardInfo("Tu plan se centrará primero en tu objetivo principal y se ajustará según tus resultados y comentarios.")
                 }
                 2 -> {
                     OnboardChoice("¿Cuántos días puedes entrenar por semana?", days, listOf("1 día", "2 días", "3 días", "4 días", "5 días", "6 días", "7 días")) { days = it }
@@ -118,7 +114,7 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                     }
                 }
                 3 -> {
-                    OnboardChoice("¿Cómo prefieres que te entrene la IA?", style, listOf("Equilibrado", "Exigente y directo", "Explicaciones detalladas", "Motivador y positivo", "Breve y práctico")) { style = it }
+                    OnboardChoice("¿Cómo prefieres recibir tus planes de entrenamiento?", style, listOf("Equilibrado", "Exigente y directo", "Explicaciones detalladas", "Motivador y positivo", "Breve y práctico")) { style = it }
                     OnboardInfo("Tu perfil inicial quedará guardado en tu cuenta. Podrás cambiar estos datos desde Mi perfil y completar más información después.")
                     OnboardInfo("La app utiliza tus respuestas para personalizar sugerencias deportivas. No sustituye a un entrenador, nutricionista ni profesional sanitario.")
                     if (ageGroup == "Menos de 13 años") {
