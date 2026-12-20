@@ -529,13 +529,13 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
     )
     Box(Modifier.fillMaxSize().background(Color(0xFF050B12))) {
         Image(
-            painter = painterResource(id = R.drawable.stadium_futuristic_green),
+            painter = painterResource(id = R.drawable.art_brand_stadium),
             contentDescription = "Estadio FUTBOL PRO como fondo de inicio de sesión",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
         Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0x99030A12), Color(0xAA030A12), Color(0xCC030A12)))
+            Brush.verticalGradient(listOf(Color(0x66030A12), Color(0x88030A12), Color(0xB0030A12)))
         ))
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
@@ -1799,12 +1799,6 @@ private fun ProfilePage(
         }
     }
     Spacer(Modifier.height(10.dp))
-    Image(
-        painter = painterResource(id = R.drawable.art_profile),
-        contentDescription = "Perfil de futbolista FUTBOL PRO",
-        modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)),
-        contentScale = ContentScale.Crop
-    )
     Panel {
         FieldLabel("NOMBRE")
         OutlinedTextField(name, setName, modifier = Modifier.fillMaxWidth(), singleLine = true,
