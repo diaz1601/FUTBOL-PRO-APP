@@ -1631,7 +1631,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                 Spacer(Modifier.height(13.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Surface(color = Color(0xFF1B5948), shape = RoundedCornerShape(30.dp)) {
-                        Text("⚡ IA GEMINI", color = Color(0xFFB9FFE2), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                        Text("⚡ IA ESPECIALIZADA", color = Color(0xFFB9FFE2), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                     Surface(color = Color(0xFF243A4A), shape = RoundedCornerShape(30.dp)) {
                         Text("● REQUIERE INTERNET", color = Color(0xFFD5E7F5), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
