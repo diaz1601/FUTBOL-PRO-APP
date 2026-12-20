@@ -869,6 +869,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
 
 @Composable
 private fun TrainingPage(position: String, level: String, done: Boolean, prefs: android.content.SharedPreferences, complete: () -> Unit) {
+    val goal = prefs.getString("primary_goal", prefs.getString("goal", "Mejorar mi fútbol") ?: "Mejorar mi fútbol") ?: "Mejorar mi fútbol"
     Image(
         painter = painterResource(id = R.drawable.art_training),
         contentDescription = "Entrenamiento de fútbol FUTBOL PRO",
