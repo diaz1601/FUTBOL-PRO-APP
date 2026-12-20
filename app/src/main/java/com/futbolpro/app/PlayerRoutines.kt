@@ -1,0 +1,234 @@
+package com.futbolpro.app
+
+import android.content.SharedPreferences
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal object PlayerRoutineStore {
+    private const val KEY = "player_ai_routines_v1"
+    fun looksLikeRoutine(answer: String): Boolean {
+        val t = answer.lowercase()
+        val hits = listOf("rutina", "sesión", "sesion", "calentamiento", "series", "repeticiones", "vuelta a la calma", "ejercicios").count { t.contains(it) }
+        return hits >= 2 && (t.contains("1.") || t.contains("1)") || t.contains("•") || t.contains("- "))
+    }
+    fun read(prefs: SharedPreferences): List<JSONObject> = try {
+        val a = JSONArray(prefs.getString(KEY, "[]") ?: "[]")
+        (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+    } catch (_: Exception) { emptyList() }
+    fun save(prefs: SharedPreferences, answer: String) {
+        val all = read(prefs).toMutableList()
+        val title = answer.lines().firstOrNull { it.contains("rutina", true) || it.contains("sesión", true) || it.contains("sesion", true) }
+            ?.replace("*", "")?.replace("#", "")?.trim()?.take(72) ?: "Rutina personalizada"
+        val exercises = answer.lines().map { it.trim() }.filter {
+            it.length in 5..180 && (it.matches(Regex("^(?:[-•*]|\\d+[.)])\\s+.+")) ||
+                listOf("calentamiento", "vuelta a la calma", "descanso", "sprint", "sentadillas", "plancha", "pases", "remates", "control").any { word -> it.startsWith(word, true) })
+        }.map { it.replace(Regex("^(?:[-•*]|\\d+[.)])\\s+"), "").replace("**", "").trim() }.distinct().take(30)
+        val item = JSONObject().put("id", System.currentTimeMillis().toString()).put("title", title)
+            .put("content", answer).put("exercises", JSONArray(exercises.ifEmpty { listOf("Lee las instrucciones y realiza la sesión a tu ritmo.") }))
+            .put("completed", JSONArray())
+        all.add(0, item)
+        val saved = JSONArray(); all.take(30).forEach { saved.put(it) }
+        prefs.edit().putString(KEY, saved.toString()).apply()
+    }
+    fun exercises(item: JSONObject): List<String> {
+        val a = item.optJSONArray("exercises") ?: JSONArray()
+        return (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
+    }
+    fun completed(item: JSONObject): Set<Int> {
+        val a = item.optJSONArray("completed") ?: JSONArray()
+        return (0 until a.length()).map { a.optInt(it) }.toSet()
+    }
+    fun update(prefs: SharedPreferences, id: String, done: Set<Int>) {
+        val out = JSONArray()
+        read(prefs).forEach { item ->
+            if (item.optString("id") == id) item.put("completed", JSONArray(done.sorted()))
+            out.put(item)
+        }
+        prefs.edit().putString(KEY, out.toString()).apply()
+    }
+    fun delete(prefs: SharedPreferences, id: String) {
+        val out = JSONArray(); read(prefs).filter { it.optString("id") != id }.forEach { out.put(it) }
+        prefs.edit().putString(KEY, out.toString()).apply()
+    }
+}
+
+@Composable
+fun PlayerRoutinesPage(prefs: SharedPreferences) {
+    val routines = remember { mutableStateListOf<JSONObject>().apply { addAll(PlayerRoutineStore.read(prefs)) } }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var assistantOpen by remember { mutableStateOf(false) }
+    val selected = routines.firstOrNull { it.optString("id") == selectedId }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("ENTRENAMIENTO PERSONAL", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(if (selected == null) "Mis rutinas" else selected.optString("title"), color = FutbolThemeInk, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Sesiones creadas con IA, listas para entrenar.", color = FutbolThemeMuted, fontSize = 11.sp)
+                }
+                Icon(Icons.Filled.FitnessCenter, null, tint = Color(0xFF13A879), modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+            if (selected == null) {
+                if (routines.isEmpty()) {
+                    Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Filled.AutoAwesome, null, tint = Color(0xFF13A879), modifier = Modifier.size(36.dp))
+                            Text("Todavía no tienes rutinas guardadas", color = FutbolThemeInk, fontWeight = FontWeight.Bold)
+                            Text("Pídele una rutina a IA DEL JUGADOR y toca «Guardar y comenzar rutina».", color = FutbolThemeMuted, fontSize = 11.sp)
+                        }
+                    }
+                }
+                routines.forEach { item ->
+                    val count = PlayerRoutineStore.exercises(item).size
+                    val done = PlayerRoutineStore.completed(item).size
+                    Card(Modifier.fillMaxWidth().padding(bottom = 9.dp).clickable { selectedId = item.optString("id") },
+                        colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(17.dp)) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(item.optString("title"), color = FutbolThemeInk, fontWeight = FontWeight.Bold)
+                            Text(count.toString() + " ejercicios · " + done + " completados", color = FutbolThemeMuted, fontSize = 10.sp)
+                            Spacer(Modifier.height(8.dp))
+                            LinearProgressIndicator(progress = { if (count == 0) 0f else done.toFloat() / count }, modifier = Modifier.fillMaxWidth())
+                            Text("ABRIR RUTINA  →", color = Color(0xFF13A879), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            } else {
+                PlayerRoutineSession(prefs, selected, onBack = { selectedId = null }, onDelete = {
+                    PlayerRoutineStore.delete(prefs, selected.optString("id"))
+                    routines.clear(); routines.addAll(PlayerRoutineStore.read(prefs)); selectedId = null
+                })
+            }
+            Spacer(Modifier.height(85.dp))
+        }
+        SmallFloatingActionButton(onClick = { assistantOpen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
+            containerColor = Color(0xFF13A879), contentColor = Color(0xFF06130F), shape = CircleShape) {
+            Icon(Icons.Filled.AutoAwesome, "Preguntar a IA DEL JUGADOR")
+        }
+    }
+    if (assistantOpen) RoutineAssistantDialog(prefs) { assistantOpen = false }
+}
+
+@Composable
+private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, onBack: () -> Unit, onDelete: () -> Unit) {
+    val id = routine.optString("id")
+    val exercises = PlayerRoutineStore.exercises(routine)
+    var completed by remember(id) { mutableStateOf(PlayerRoutineStore.completed(routine)) }
+    var running by remember(id) { mutableStateOf(false) }
+    var elapsed by remember(id) { mutableIntStateOf(0) }
+    var timerDuration by remember(id) { mutableIntStateOf(60) }
+    var remaining by remember(id) { mutableIntStateOf(60) }
+    var timerRunning by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(running) { while (running) { delay(1000); elapsed++ } }
+    LaunchedEffect(timerRunning) {
+        while (timerRunning && remaining > 0) { delay(1000); remaining-- }
+        if (remaining == 0) timerRunning = false
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TextButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, null); Text("Volver a mis rutinas") }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10382F)), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                Text("SESIÓN DE ENTRENAMIENTO", color = Color(0xFF9DECCB), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(routine.optString("title"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                Text(completed.size.toString() + " de " + exercises.size + " ejercicios completados", color = Color(0xFFD0E8DF), fontSize = 11.sp)
+                Spacer(Modifier.height(10.dp))
+                Text(String.format("%02d:%02d", elapsed / 60, elapsed % 60), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { running = !running }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF13A879))) {
+                        Icon(if (running) Icons.Filled.Pause else Icons.Filled.PlayArrow, null); Text(if (running) "Pausar" else "Iniciar sesión")
+                    }
+                    OutlinedButton(onClick = { running = false; elapsed = 0 }) { Text("Reiniciar") }
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.padding(13.dp)) {
+                Text("CRONÓMETRO DE EJERCICIO", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(String.format("%02d:%02d", remaining / 60, remaining % 60), color = FutbolThemeInk, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(30, 60, 90, 120).forEach { sec ->
+                        FilterChip(selected = timerDuration == sec, onClick = { timerDuration = sec; remaining = sec; timerRunning = false }, label = { Text(sec.toString() + "s") })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { if (remaining == 0) remaining = timerDuration; timerRunning = !timerRunning },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF13A879))) {
+                        Icon(if (timerRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow, null); Text(if (timerRunning) "Pausar" else "Comenzar")
+                    }
+                    OutlinedButton(onClick = { timerRunning = false; remaining = timerDuration }) { Text("Reiniciar") }
+                }
+            }
+        }
+        Text("MARCA CADA EJERCICIO AL TERMINAR", color = FutbolThemeMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        exercises.forEachIndexed { index, exercise ->
+            Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(14.dp)) {
+                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = index in completed, onCheckedChange = { checked ->
+                        completed = if (checked) completed + index else completed - index
+                        PlayerRoutineStore.update(prefs, id, completed)
+                    })
+                    Column(Modifier.weight(1f)) {
+                        Text("EJERCICIO " + (index + 1), color = Color(0xFF13A879), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Text(exercise, color = FutbolThemeInk, fontSize = 12.sp, lineHeight = 17.sp)
+                    }
+                    if (index in completed) Icon(Icons.Filled.CheckCircle, null, tint = Color(0xFF13A879))
+                }
+            }
+        }
+        if (exercises.isNotEmpty() && completed.size == exercises.size) {
+            Text("¡Rutina completada! Tu progreso quedó guardado.", color = Color(0xFF13A879), fontWeight = FontWeight.Bold)
+        }
+        OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Filled.DeleteOutline, null); Text("Eliminar rutina") }
+    }
+}
+
+@Composable
+private fun RoutineAssistantDialog(prefs: SharedPreferences, onDismiss: () -> Unit) {
+    var question by remember { mutableStateOf("") }
+    var answer by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(onDismissRequest = onDismiss,
+        title = { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.AutoAwesome, null, tint = Color(0xFF13A879)); Spacer(Modifier.width(7.dp)); Text("IA DEL JUGADOR") } },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Resuelve tus dudas sin salir de la rutina.", color = FutbolThemeMuted, fontSize = 11.sp)
+                OutlinedTextField(question, { question = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Escribe tu duda") }, minLines = 2, enabled = !busy)
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (answer.isNotBlank()) Text(answer, color = FutbolThemeInk, fontSize = 12.sp, lineHeight = 18.sp)
+                if (error.isNotBlank()) Text(error, color = Color(0xFFE28A34), fontSize = 11.sp)
+            }
+        },
+        confirmButton = {
+            Button(enabled = question.isNotBlank() && !busy, onClick = {
+                val prompt = question.trim()
+                scope.launch {
+                    busy = true; error = ""; answer = ""
+                    try { answer = SupabaseRest.askCoach(prefs, prompt, emptyList()).answer }
+                    catch (e: Exception) { error = e.message ?: "No se pudo consultar la IA." }
+                    busy = false
+                }
+            }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF13A879))) { Text(if (busy) "Consultando…" else "Preguntar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } }
+    )
+}
