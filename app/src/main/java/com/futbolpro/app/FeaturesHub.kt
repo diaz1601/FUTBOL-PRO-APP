@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val HubCard get() = FutbolThemeCard
-private val HubLime = Color(0xFF13A879)
+private val HubLime = Color(0xFF45E36B)
 private val HubMuted get() = FutbolThemeMuted
 private val HubWhite get() = FutbolThemeInk
 
@@ -769,7 +769,7 @@ private fun DrillVisual(category: String) {
     Box(
         Modifier.size(104.dp, 78.dp).background(
             androidx.compose.ui.graphics.Brush.linearGradient(
-                listOf(Color(0xFF071C19), Color(0xFF176247), Color(0xFF102D31))
+                listOf(Color(0xFF101C24), Color(0xFF164A38), Color(0xFF142832))
             ), RoundedCornerShape(15.dp)
         ),
         contentAlignment = Alignment.Center
