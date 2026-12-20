@@ -174,10 +174,45 @@ object SupabaseRest {
         "Perfil y progreso sincronizados."
     }
 
+    private fun playerActivityData(prefs: android.content.SharedPreferences): JSONObject {
+        val data = JSONObject()
+        val exactKeys = setOf(
+            "match_count", "match_goals", "match_assists", "last_match",
+            "challenge_done", "completed_video_analyses", "last_training_day",
+            "sessions", "water", "goal_session_day"
+        )
+        prefs.all.forEach { (key, value) ->
+            val shouldKeep = key in exactKeys ||
+                key.startsWith("challenge_") ||
+                key.startsWith("goal_") ||
+                key.startsWith("nutrition_") ||
+                key.startsWith("drill_done_")
+            if (shouldKeep && value != null) data.put(key, value)
+        }
+        return data
+    }
+
+    private fun restorePlayerActivityData(prefs: android.content.SharedPreferences, data: JSONObject) {
+        val edit = prefs.edit()
+        val keys = data.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            when (val value = data.opt(key)) {
+                is Boolean -> edit.putBoolean(key, value)
+                is Int -> edit.putInt(key, value)
+                is Long -> edit.putLong(key, value)
+                is Float -> edit.putFloat(key, value)
+                is Double -> edit.putFloat(key, value.toFloat())
+                is String -> edit.putString(key, value)
+            }
+        }
+        edit.apply()
+    }
+
     suspend fun loadPlayerProfile(prefs: android.content.SharedPreferences): Boolean = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: return@withContext false
         val id = prefs.getString("sb_user_id", null) ?: return@withContext false
-        val rows = JSONArray(request("/rest/v1/profiles?select=display_name,playing_position,skill_level,preferred_foot,goals,performance_scores,total_sessions,water_glasses,completed_challenges,completed_drills&id=eq.$id&limit=1", "GET", token))
+        val rows = JSONArray(request("/rest/v1/profiles?select=display_name,playing_position,skill_level,preferred_foot,goals,performance_scores,total_sessions,water_glasses,completed_challenges,completed_drills,activity_data&id=eq.$id&limit=1", "GET", token))
         if (rows.length() == 0) return@withContext false
         val row = rows.getJSONObject(0)
         val goals = row.optJSONArray("goals")
@@ -192,6 +227,7 @@ object SupabaseRest {
             val scoreKey = when(key) { "Tecnica" -> "Técnica"; else -> key }
             if (scores.has(scoreKey)) edit.putFloat("performance_$scoreKey", scores.optDouble(scoreKey,5.0).toFloat())
         }
+        restorePlayerActivityData(prefs, row.optJSONObject("activity_data") ?: JSONObject())
         val completedDrills = row.optJSONObject("completed_drills") ?: JSONObject()
         val drillKeys = completedDrills.keys()
         while (drillKeys.hasNext()) {
@@ -223,6 +259,7 @@ object SupabaseRest {
             .put("water_glasses", prefs.getInt("water",0))
             .put("completed_challenges", prefs.getInt("challenge_done",0))
             .put("completed_drills", completedDrills)
+            .put("activity_data", playerActivityData(prefs))
         request("/rest/v1/profiles?on_conflict=id","POST",token,row.toString(),"application/json",
             mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"))
     }
