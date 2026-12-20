@@ -157,10 +157,6 @@ private fun FutbolPro(
                 goal = prefs.getString("goal", "Mejorar rendimiento") ?: "Mejorar rendimiento"
                 onboardingComplete = true
             }
-        } else if (prefs.getString("user_role", "player") == "coach") {
-            CoachDashboard(prefs) {
-                scope.launch { SupabaseRest.signOut(prefs); signedIn = false }
-            }
         } else {
             ModalNavigationDrawer(
                 drawerState = drawerState,
@@ -176,7 +172,6 @@ private fun FutbolPro(
                             Triple("Inicio", Icons.Filled.Home, 0),
                             Triple("Entrenamiento", Icons.Filled.FitnessCenter, 1),
                             Triple("Progreso y estadísticas", Icons.Filled.TrendingUp, 2),
-                            Triple("Entrenador IA", Icons.Filled.AutoAwesome, 3),
                             Triple("Mi perfil", Icons.Filled.Person, 4),
                             Triple("Biblioteca", Icons.Filled.Explore, 5),
                             Triple("Retos", Icons.Filled.EmojiEvents, 6),
@@ -185,12 +180,10 @@ private fun FutbolPro(
                             Triple("Rendimiento", Icons.Filled.Insights, 9),
                             Triple("Nutrición", Icons.Filled.Restaurant, 10),
                             Triple("Metas", Icons.Filled.Flag, 11),
-                            Triple("Mi equipo", Icons.Filled.Groups, 12),
                             Triple("GPS y actividad", Icons.Filled.MyLocation, 13),
                             Triple("Mis videos", Icons.Filled.VideoLibrary, 14),
                             Triple("Conexiones", Icons.Filled.CloudSync, 15),
-                            Triple("Mis rutinas", Icons.Filled.Assignment, 16),
-                            Triple("Pizarra táctica", Icons.Filled.Sports, 17)
+                            Triple("Mis rutinas", Icons.Filled.Assignment, 16)
                         ).forEach { item ->
                             NavigationDrawerItem(
                                 label = { Text(item.first, fontWeight = if (page == item.third && extra.isEmpty()) FontWeight.Bold else FontWeight.Normal) },
@@ -344,7 +337,6 @@ private fun FutbolPro(
                                     doneToday = true
                                 })
                                 2 -> ProgressPage(sessions, water, prefs)
-                                3 -> CoachPage(name, position, level, goal, prefs)
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
@@ -798,7 +790,6 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     Spacer(Modifier.height(15.dp))
     Section("ACCESO RÁPIDO", "Todo lo que necesitas para mejorar")
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Quick("Entrenador IA", "Tu coach personal", Icons.Filled.AutoAwesome, Lime, coach, Modifier.weight(1f))
         Quick("Mi progreso", "Gráficas y estadísticas", Icons.Filled.TrendingUp, Blue, progress, Modifier.weight(1f))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
