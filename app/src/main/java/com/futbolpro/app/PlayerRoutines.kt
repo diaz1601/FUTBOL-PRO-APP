@@ -77,10 +77,9 @@ internal object PlayerRoutineStore {
                 if (exercise.isNotBlank() && group.second.none { it.equals(exercise,true) }) group.second.add(exercise)
             }
         }
-        val valid = groups.filter { it.second.isNotEmpty() }
-        return valid.ifEmpty {
-            listOf("Rutina completa" to listOf("Consulta la respuesta original de IA DEL JUGADOR para seguir las instrucciones de esta sesión."))
-        }
+        // No inventar un ejercicio de relleno: si la IA no entrega ejercicios claros,
+        // no se guarda una rutina falsa con instrucciones o mensajes como si fueran ejercicios.
+        return groups.filter { it.second.isNotEmpty() }
     }
     fun save(prefs: SharedPreferences, answer: String): List<JSONObject> {
         val all = read(prefs).toMutableList()
