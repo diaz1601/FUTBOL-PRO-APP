@@ -177,7 +177,7 @@ object SupabaseRest {
     private fun playerActivityData(prefs: android.content.SharedPreferences): JSONObject {
         val data = JSONObject()
         val exactKeys = setOf(
-            "match_count", "match_goals", "match_assists", "last_match",
+            "match_count", "match_goals", "match_assists", "last_match", "match_history",
             "challenge_done", "completed_video_analyses", "last_training_day",
             "sessions", "water", "goal_session_day"
         )
