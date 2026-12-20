@@ -487,6 +487,21 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                     HubStat("GOLES", goals.toString(), Modifier.weight(1f))
                     HubStat("ASIST.", assists.toString(), Modifier.weight(1f))
                 }
+                if (matchHistory.isNotEmpty()) {
+                    val recentContributions = matchHistory.take(8).reversed().map {
+                        (it.optInt("goals") + it.optInt("assists")).toFloat()
+                    }
+                    HubPanel {
+                        Text("EVOLUCIÓN EN TUS ÚLTIMOS PARTIDOS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Goles + asistencias por partido · del más antiguo al más reciente", color = HubMuted, fontSize = 9.sp)
+                        PerformanceHistoryChart(recentContributions)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Últimos " + recentContributions.size + " partidos registrados", color = HubMuted, fontSize = 9.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("Total: " + recentContributions.sum().toInt(), color = HubLime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
                 HubPanel {
                     Text("REGISTRAR PARTIDO", color = HubWhite, fontWeight = FontWeight.Bold)
                     OutlinedTextField(opponent, { opponent = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Rival (opcional)") }, singleLine = true, colors = hubFieldColors())
