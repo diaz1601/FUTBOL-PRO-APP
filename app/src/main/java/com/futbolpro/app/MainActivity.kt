@@ -309,7 +309,7 @@ private fun FutbolPro(
                     }
                     Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs, initialTab = tool) }
                 } else if (extra.isEmpty() && page == 16) {
-                    Box(Modifier.fillMaxSize().padding(padding)) { AssignedRoutinesPage(prefs) }
+                    Box(Modifier.fillMaxSize().padding(padding)) { PlayerRoutinesPage(prefs) }
                 } else {
                     Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp, vertical = 10.dp)) {
@@ -339,7 +339,7 @@ private fun FutbolPro(
                                     doneToday = true
                                 })
                                 2 -> ProgressPage(sessions, water, prefs)
-                                3 -> CoachPage(name, position, level, goal, prefs)
+                                3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { PlayerRoutineStore.save(prefs, it) }, onOpenRoutines = { page = 16 })
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
@@ -1588,7 +1588,7 @@ private fun CoachRobotAvatar(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences) {
+private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences, onSaveRoutine: (String) -> Unit, onOpenRoutines: () -> Unit) {
     var question by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var aiBusy by remember { mutableStateOf(false) }
@@ -1737,6 +1737,29 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                         }
                     }
                     Spacer(Modifier.height(9.dp))
+                }
+            }
+            val latestAnswer = chat.lastOrNull()?.takeIf { it.first == "assistant" }?.second
+            if (latestAnswer != null && PlayerRoutineStore.looksLikeRoutine(latestAnswer)) {
+                Spacer(Modifier.height(10.dp))
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10382F)), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.FitnessCenter, null, tint = Color(0xFF9DECCB))
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("RUTINA LISTA PARA ENTRENAR", color = Color(0xFF9DECCB), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("Guárdala y realiza cada ejercicio desde la app.", color = Color.White, fontSize = 10.sp)
+                            }
+                        }
+                        Spacer(Modifier.height(9.dp))
+                        Button(onClick = { onSaveRoutine(latestAnswer); onOpenRoutines() },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Color(0xFF07140D))) {
+                            Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(6.dp))
+                            Text("Guardar y comenzar rutina", fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
             if (aiBusy) {
