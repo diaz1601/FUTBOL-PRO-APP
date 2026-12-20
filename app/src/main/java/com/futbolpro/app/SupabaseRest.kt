@@ -185,15 +185,32 @@ object SupabaseRest {
         history: List<Pair<String, String>> = emptyList()
     ): String = withContext(Dispatchers.IO) {
         require(question.isNotBlank()) { "Escribe una pregunta para tu entrenador." }
-        CoachBrain.reply(
-            question = question,
-            history = history,
-            name = prefs.getString("player_name", prefs.getString("name", "Jugador") ?: "Jugador") ?: "Jugador",
-            position = prefs.getString("position", "Jugador") ?: "Jugador",
-            level = prefs.getString("level", "Principiante") ?: "Principiante",
-            goal = prefs.getString("primary_goal", prefs.getString("goal", "Mejorar mi fútbol") ?: "Mejorar mi fútbol") ?: "Mejorar mi fútbol",
-            prefs = prefs
-        )
+        val token = readToken(prefs) ?: error("Inicia sesión para hablar con el entrenador IA.")
+        val player = JSONObject()
+            .put("name", prefs.getString("player_name", prefs.getString("name", "Jugador") ?: "Jugador") ?: "Jugador")
+            .put("position", prefs.getString("position", "Jugador") ?: "Jugador")
+            .put("level", prefs.getString("level", "Principiante") ?: "Principiante")
+            .put("goal", prefs.getString("primary_goal", prefs.getString("goal", "Mejorar mi fútbol") ?: "Mejorar mi fútbol") ?: "Mejorar mi fútbol")
+        val messages = JSONArray()
+        history.takeLast(12).forEach { (role, content) ->
+            if ((role == "user" || role == "assistant") && content.isNotBlank()) {
+                messages.put(JSONObject().put("role", role).put("content", content.take(4000)))
+            }
+        }
+        val body = JSONObject()
+            .put("action", "chat")
+            .put("message", question.take(5000))
+            .put("history", messages)
+            .put("player", player)
+        val response = JSONObject(request(
+            "/functions/v1/futbol-coach",
+            "POST",
+            token,
+            body.toString(),
+            extraHeaders = mapOf("Content-Type" to "application/json")
+        ))
+        response.optString("answer").takeIf { it.isNotBlank() }
+            ?: error(response.optString("error", "El entrenador IA no pudo responder."))
     }
 
     suspend fun createCoachInvite(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
