@@ -177,7 +177,7 @@ object SupabaseRest {
     suspend fun loadPlayerProfile(prefs: android.content.SharedPreferences): Boolean = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: return@withContext false
         val id = prefs.getString("sb_user_id", null) ?: return@withContext false
-        val rows = JSONArray(request("/rest/v1/profiles?select=display_name,playing_position,skill_level,preferred_foot,goals,performance_scores&id=eq.$id&limit=1", "GET", token))
+        val rows = JSONArray(request("/rest/v1/profiles?select=display_name,playing_position,skill_level,preferred_foot,goals,performance_scores,total_sessions,water_glasses,completed_challenges&id=eq.$id&limit=1", "GET", token))
         if (rows.length() == 0) return@withContext false
         val row = rows.getJSONObject(0)
         val goals = row.optJSONArray("goals")
@@ -210,6 +210,9 @@ object SupabaseRest {
             .put("preferred_foot", prefs.getString("preferred_foot","Derecho"))
             .put("goals", JSONArray().put(prefs.getString("goal","Mejorar rendimiento")))
             .put("performance_scores", scores)
+            .put("total_sessions", prefs.getInt("sessions",0))
+            .put("water_glasses", prefs.getInt("water",0))
+            .put("completed_challenges", prefs.getInt("challenge_done",0))
         request("/rest/v1/profiles?on_conflict=id","POST",token,row.toString(),"application/json",
             mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"))
     }
