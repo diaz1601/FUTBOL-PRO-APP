@@ -1595,6 +1595,8 @@ private fun CoachRobotAvatar(modifier: Modifier = Modifier) {
 private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences) {
     var question by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    var aiBusy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val userKey = prefs.getString("sb_user_id", "local") ?: "local"
     val chat = remember(userKey) {
         mutableStateListOf<Pair<String, String>>().apply {
@@ -1632,10 +1634,10 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                 Spacer(Modifier.height(13.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Surface(color = Color(0xFF1B5948), shape = RoundedCornerShape(30.dp)) {
-                        Text("⚡ MODO GRATUITO", color = Color(0xFFB9FFE2), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                        Text("⚡ IA GEMINI", color = Color(0xFFB9FFE2), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                     Surface(color = Color(0xFF243A4A), shape = RoundedCornerShape(30.dp)) {
-                        Text("● DISPONIBLE SIN INTERNET", color = Color(0xFFD5E7F5), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                        Text("● REQUIERE INTERNET", color = Color(0xFFD5E7F5), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                 }
             }
@@ -1647,7 +1649,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
             Spacer(Modifier.width(4.dp))
             Column(Modifier.weight(1f)) {
                 Text("FUTBOL PRO COACH", color = White, fontWeight = FontWeight.Bold)
-                Text("MODO GRATUITO · SIN CRÉDITOS", color = Lime, fontSize = 9.sp, letterSpacing = .7.sp)
+                Text("IA CONVERSACIONAL · GEMINI", color = Lime, fontSize = 9.sp, letterSpacing = .7.sp)
             }
             Icon(Icons.Filled.SportsSoccer, null, tint = Lime)
         }
@@ -1727,28 +1729,38 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         )
         Spacer(Modifier.height(8.dp))
         Button(
-            enabled = question.isNotBlank(),
+            enabled = question.isNotBlank() && !aiBusy && !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
             onClick = {
                 val prompt = question.trim()
                 val previous = chat.toList()
                 chat.add("user" to prompt)
-                val response = CoachBrain.reply(prompt, previous, name, position, level, goal, prefs)
-                chat.add("assistant" to response)
-                saveChat()
                 question = ""
                 error = ""
+                saveChat()
+                scope.launch {
+                    aiBusy = true
+                    try {
+                        val response = SupabaseRest.askCoach(prefs, prompt, previous)
+                        chat.add("assistant" to response)
+                        saveChat()
+                    } catch (e: Exception) {
+                        error = e.message ?: "No se pudo conectar con el entrenador IA."
+                    }
+                    aiBusy = false
+                }
             },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White)
         ) {
-            Icon(Icons.Filled.Send, null)
+            if (aiBusy) CircularProgressIndicator(Modifier.size(18.dp), color = White, strokeWidth = 2.dp)
+            else Icon(Icons.Filled.Send, null)
             Spacer(Modifier.width(7.dp))
-            Text("Enviar mensaje", fontWeight = FontWeight.Bold)
+            Text(if (aiBusy) "Pensando..." else "Enviar mensaje", fontWeight = FontWeight.Bold)
         }
         Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Lock, null, tint = Lime, modifier = Modifier.size(13.dp))
             Spacer(Modifier.width(5.dp))
-            Text("Chat local y gratuito · No necesitas créditos ni iniciar sesión.", color = Lime, fontSize = 10.sp)
+            Text("Conexión segura con Gemini. Inicia sesión y usa el nivel gratuito disponible.", color = Lime, fontSize = 10.sp)
         }
     }
     Section("PRUEBA PREGUNTÁNDOLE", "Toca una idea para enviarla al chat")
