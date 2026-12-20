@@ -1915,6 +1915,47 @@ private fun ProfilePage(
         Spacer(Modifier.height(9.dp))
         Choice("OBJETIVO", goal, listOf("Mejorar rendimiento", "Ganar técnica", "Aumentar resistencia", "Mejorar velocidad"), setGoal)
     }
+    val savedPlayerData = remember {
+        runCatching {
+            JSONObject(prefs.getString("onboarding_data", "{}") ?: "{}")
+        }.getOrDefault(JSONObject())
+    }
+    val playerEquipment = remember(savedPlayerData) {
+        val items = savedPlayerData.optJSONArray("equipment") ?: JSONArray()
+        (0 until items.length()).mapNotNull { items.optString(it).takeIf { value -> value.isNotBlank() } }
+    }
+    val profileDetails = listOf(
+        "EDAD" to savedPlayerData.optString("age_group", "No registrado"),
+        "PIE DOMINANTE" to savedPlayerData.optString("preferred_foot", "No registrado"),
+        "EXPERIENCIA" to savedPlayerData.optString("experience", "No registrada"),
+        "DÍAS DE ENTRENAMIENTO" to savedPlayerData.optString("training_days_per_week", "No registrados"),
+        "TIEMPO POR SESIÓN" to savedPlayerData.optString("session_duration", "No registrado"),
+        "LUGAR PRINCIPAL" to savedPlayerData.optString("training_location", "No registrado"),
+        "ENTORNO" to savedPlayerData.optString("training_environment", "No registrado"),
+        "SITUACIÓN DE EQUIPO" to savedPlayerData.optString("team_status", "No registrada"),
+        "ESTILO DE PLAN" to savedPlayerData.optString("coach_style", "No registrado")
+    )
+    Section("DATOS DEPORTIVOS", "Información para adaptar mejor tus entrenamientos")
+    Panel {
+        profileDetails.forEach { (label, value) ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f))
+                Text(value, color = White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Divider(color = CardAlt.copy(alpha = .7f))
+        }
+        Spacer(Modifier.height(5.dp))
+        Text("MATERIAL DISPONIBLE", color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(5.dp))
+        Text(
+            playerEquipment.takeIf { it.isNotEmpty() }?.joinToString(" · ") ?: "No registrado",
+            color = White, fontSize = 11.sp, lineHeight = 16.sp
+        )
+    }
     Section("MÁS HERRAMIENTAS", "Tu preparación fuera del campo")
     Quick("Nutrición deportiva", "Ideas de comidas y recuperación", Icons.Filled.Restaurant, Blue, nutrition, Modifier.fillMaxWidth())
     Spacer(Modifier.height(8.dp))
