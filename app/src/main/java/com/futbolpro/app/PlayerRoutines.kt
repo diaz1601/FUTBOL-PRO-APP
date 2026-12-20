@@ -41,12 +41,13 @@ internal object PlayerRoutineStore {
     private fun isExercise(line: String): Boolean {
         val value = clean(line)
         if (value.length !in 5..220) return false
-        if (Regex("^(?:duración|duracion|tiempo total|objetivo|material|descanso entre días|frecuencia|nota|consejo|día|dia)\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(value)) return false
+        if (Regex("^(?:duración|duracion|tiempo total|objetivo|material|descanso entre días|frecuencia|nota|consejo|descanso|día|dia)\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(value)) return false
         if (dayName(value) != null) return false
         if (Regex("^(?:[-•*]|\\d+[.)])\\s+.+").matches(value)) {
             val body = value.replace(Regex("^(?:[-•*]|\\d+[.)])\\s+"), "").trim()
             if (dayName(body) != null || body.matches(Regex("^(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)$", RegexOption.IGNORE_CASE))) return false
-            if (Regex("^(?:duración|duracion|tiempo total|objetivo|material|frecuencia|sesión|sesion)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
+            if (Regex("^(?:duración|duracion|tiempo total|objetivo|material|frecuencia|descanso|sesión|sesion)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
+            if (Regex("^ejercicio\\s*\\d+\\s*[:.-]\\s*(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
             if (Regex("^\\d+\\s*(?:min|minutos|h|horas)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
             return true
         }
