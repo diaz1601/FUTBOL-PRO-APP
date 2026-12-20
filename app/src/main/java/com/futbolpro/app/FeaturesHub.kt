@@ -115,6 +115,14 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
     var matchCount by remember { mutableIntStateOf(prefs.getInt("match_count", 0)) }
     var goals by remember { mutableIntStateOf(prefs.getInt("match_goals", 0)) }
     var assists by remember { mutableIntStateOf(prefs.getInt("match_assists", 0)) }
+    val matchHistory = remember {
+        mutableStateListOf<org.json.JSONObject>().apply {
+            runCatching {
+                val saved = org.json.JSONArray(prefs.getString("match_history", "[]") ?: "[]")
+                for (index in 0 until saved.length()) saved.optJSONObject(index)?.let { add(it) }
+            }
+        }
+    }
     val performanceSkills = listOf("Técnica", "Velocidad", "Resistencia", "Control del balón", "Pase", "Disparo")
     val performanceScores = remember {
         mutableStateListOf<Float>().apply {
@@ -492,9 +500,23 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                     }
                     Button(onClick = {
                         matchCount += 1
-                        goals += (matchGoals.toIntOrNull() ?: 0)
-                        assists += (matchAssists.toIntOrNull() ?: 0)
+                        val newGoals = matchGoals.toIntOrNull() ?: 0
+                        val newAssists = matchAssists.toIntOrNull() ?: 0
+                        goals += newGoals
+                        assists += newAssists
+                        val matchDate = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date())
+                        val match = org.json.JSONObject()
+                            .put("date", matchDate)
+                            .put("opponent", opponent.trim().ifBlank { "Rival no indicado" })
+                            .put("goals", newGoals)
+                            .put("assists", newAssists)
+                            .put("result", result)
+                        matchHistory.add(0, match)
+                        while (matchHistory.size > 30) matchHistory.removeAt(matchHistory.lastIndex)
+                        val historyJson = org.json.JSONArray()
+                        matchHistory.forEach { historyJson.put(it) }
                         prefs.edit().putInt("match_count", matchCount).putInt("match_goals", goals).putInt("match_assists", assists)
+                            .putString("match_history", historyJson.toString())
                             .putString("last_match", "$result · ${opponent.ifBlank { "Rival no indicado" }} · $matchGoals goles · $matchAssists asistencias").apply()
                         savedMessage = "Partido guardado correctamente."
                         opponent = ""; matchGoals = ""; matchAssists = ""
@@ -505,6 +527,26 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                 }
                 prefs.getString("last_match", null)?.let { last ->
                     HubPanel { Text("ÚLTIMO REGISTRO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold); Text(last, color = HubWhite, fontSize = 12.sp) }
+                }
+                if (matchHistory.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("HISTORIAL DE PARTIDOS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    matchHistory.take(10).forEach { item ->
+                        HubPanel {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.optString("opponent", "Rival no indicado"), color = HubWhite, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(item.optString("date"), color = HubMuted, fontSize = 9.sp)
+                                }
+                                Text(item.optString("result"), color = when (item.optString("result")) {
+                                    "Victoria" -> HubLime
+                                    "Derrota" -> Color(0xFFFF7777)
+                                    else -> HubMuted
+                                }, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("${item.optInt("goals")} goles · ${item.optInt("assists")} asistencias", color = HubMuted, fontSize = 10.sp)
+                        }
+                    }
                 }
                 Text("Registro manual: las estadísticas no se verifican automáticamente.", color = HubMuted, fontSize = 10.sp)
             }
