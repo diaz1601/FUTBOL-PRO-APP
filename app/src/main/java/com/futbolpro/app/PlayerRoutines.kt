@@ -46,6 +46,8 @@ internal object PlayerRoutineStore {
         if (Regex("^(?:[-•*]|\\d+[.)])\\s+.+").matches(value)) {
             val body = value.replace(Regex("^(?:[-•*]|\\d+[.)])\\s+"), "").trim()
             if (dayName(body) != null || body.matches(Regex("^(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)$", RegexOption.IGNORE_CASE))) return false
+            if (Regex("^(?:duración|duracion|tiempo total|objetivo|material|frecuencia|sesión|sesion)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
+            if (Regex("^\\d+\\s*(?:min|minutos|h|horas)\\b", RegexOption.IGNORE_CASE).containsMatchIn(body)) return false
             return true
         }
         return value.startsWith("ejercicio ", true) || value.startsWith("calentamiento ", true) || value.startsWith("vuelta a la calma", true)
