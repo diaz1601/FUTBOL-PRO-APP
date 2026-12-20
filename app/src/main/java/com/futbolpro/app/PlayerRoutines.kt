@@ -24,49 +24,92 @@ import org.json.JSONObject
 
 internal object PlayerRoutineStore {
     private const val KEY = "player_ai_routines_v1"
+    private val weekdays = listOf("lunes","martes","miércoles","miercoles","jueves","viernes","sábado","sabado","domingo")
     fun looksLikeRoutine(answer: String): Boolean {
         val t = answer.lowercase()
-        val hits = listOf("rutina", "sesión", "sesion", "calentamiento", "series", "repeticiones", "vuelta a la calma", "ejercicios").count { t.contains(it) }
-        return hits >= 2 && (t.contains("1.") || t.contains("1)") || t.contains("•") || t.contains("- "))
+        return listOf("rutina","sesión","sesion","calentamiento","series","repeticiones","ejercicios").count { t.contains(it) } >= 2
     }
-    fun read(prefs: SharedPreferences): List<JSONObject> = try {
-        val a = JSONArray(prefs.getString(KEY, "[]") ?: "[]")
-        (0 until a.length()).mapNotNull { a.optJSONObject(it) }
-    } catch (_: Exception) { emptyList() }
+    private fun clean(line: String) = line.trim().replace(Regex("^#+\\s*"), "").replace("**","").trim()
+    private fun dayName(line: String): String? {
+        val value = clean(line).lowercase().replace(Regex("^[\\d.)\\-: ]+"), "")
+        val day = weekdays.firstOrNull { value.startsWith(it) }
+        if (day != null) return day.replaceFirstChar { it.uppercase() }
+        val match = Regex("^(?:día|dia)\\s*(\\d+)\\s*[:.\\-–— ]*([a-záéíóúñ]+)?", RegexOption.IGNORE_CASE).find(value)
+        if (match != null) return (match.groupValues.getOrNull(2)?.takeIf { it.isNotBlank() } ?: "Día " + match.groupValues[1]).replaceFirstChar { it.uppercase() }
+        return null
+    }
+    private fun isExercise(line: String): Boolean {
+        val value = clean(line)
+        if (value.length !in 5..220) return false
+        if (Regex("^(?:duración|duracion|tiempo total|objetivo|material|descanso entre días|frecuencia|nota|consejo|día|dia)\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(value)) return false
+        if (dayName(value) != null) return false
+        if (Regex("^(?:[-•*]|\\d+[.)])\\s+.+").matches(value)) {
+            val body = value.replace(Regex("^(?:[-•*]|\\d+[.)])\\s+"), "").trim()
+            if (dayName(body) != null || body.matches(Regex("^(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)$", RegexOption.IGNORE_CASE))) return false
+            return true
+        }
+        return value.startsWith("ejercicio ", true) || value.startsWith("calentamiento ", true) || value.startsWith("vuelta a la calma", true)
+    }
+    private fun parseDays(answer: String): List<Pair<String,List<String>>> {
+        val groups = mutableListOf<Pair<String,MutableList<String>>>()
+        var current = "Rutina completa"
+        answer.lines().forEach { raw ->
+            val line = clean(raw)
+            if (line.isBlank()) return@forEach
+            val heading = dayName(line)
+            if (heading != null) {
+                current = heading
+                if (groups.none { it.first.equals(current,true) }) groups.add(current to mutableListOf())
+                return@forEach
+            }
+            if (isExercise(line)) {
+                var group = groups.lastOrNull { it.first.equals(current,true) }
+                if (group == null) {
+                    val created = current to mutableListOf<String>()
+                    groups.add(created); group = created
+                }
+                val exercise = line.replace(Regex("^(?:[-•*]|\\d+[.)])\\s+"), "").trim()
+                if (exercise.isNotBlank() && group.second.none { it.equals(exercise,true) }) group.second.add(exercise)
+            }
+        }
+        val valid = groups.filter { it.second.isNotEmpty() }
+        return valid.ifEmpty {
+            listOf("Rutina completa" to listOf("Consulta la respuesta original de IA DEL JUGADOR para seguir las instrucciones de esta sesión."))
+        }
+    }
     fun save(prefs: SharedPreferences, answer: String) {
         val all = read(prefs).toMutableList()
-        val title = answer.lines().firstOrNull { it.contains("rutina", true) || it.contains("sesión", true) || it.contains("sesion", true) }
-            ?.replace("*", "")?.replace("#", "")?.trim()?.take(72) ?: "Rutina personalizada"
-        val exercises = answer.lines().map { it.trim() }.filter {
-            it.length in 5..180 && (it.matches(Regex("^(?:[-•*]|\\d+[.)])\\s+.+")) ||
-                listOf("calentamiento", "vuelta a la calma", "descanso", "sprint", "sentadillas", "plancha", "pases", "remates", "control").any { word -> it.startsWith(word, true) })
-        }.map { it.replace(Regex("^(?:[-•*]|\\d+[.)])\\s+"), "").replace("**", "").trim() }.distinct().take(30)
-        val item = JSONObject().put("id", System.currentTimeMillis().toString()).put("title", title)
-            .put("content", answer).put("exercises", JSONArray(exercises.ifEmpty { listOf("Lee las instrucciones y realiza la sesión a tu ritmo.") }))
-            .put("completed", JSONArray())
-        all.add(0, item)
-        val saved = JSONArray(); all.take(30).forEach { saved.put(it) }
-        prefs.edit().putString(KEY, saved.toString()).apply()
+        val days = parseDays(answer)
+        days.forEachIndexed { index, day ->
+            val item = JSONObject().put("id", System.currentTimeMillis().toString() + "_" + index)
+                .put("title", if (days.size > 1) "Rutina · " + day.first else answer.lines().firstOrNull { it.contains("rutina",true) }?.replace("*","")?.take(65) ?: "Rutina personalizada")
+                .put("day", day.first).put("content", answer).put("exercises", JSONArray(day.second))
+                .put("completed", JSONArray()).put("created", System.currentTimeMillis())
+            all.add(0,item)
+        }
+        val saved = JSONArray(); all.take(60).forEach { saved.put(it) }
+        prefs.edit().putString(KEY,saved.toString()).apply()
     }
+    fun read(prefs: SharedPreferences): List<JSONObject> = try {
+        val a=JSONArray(prefs.getString(KEY,"[]") ?: "[]")
+        (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+    } catch (_:Exception) { emptyList() }
     fun exercises(item: JSONObject): List<String> {
-        val a = item.optJSONArray("exercises") ?: JSONArray()
+        val a=item.optJSONArray("exercises") ?: JSONArray()
         return (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
     }
     fun completed(item: JSONObject): Set<Int> {
-        val a = item.optJSONArray("completed") ?: JSONArray()
+        val a=item.optJSONArray("completed") ?: JSONArray()
         return (0 until a.length()).map { a.optInt(it) }.toSet()
     }
-    fun update(prefs: SharedPreferences, id: String, done: Set<Int>) {
-        val out = JSONArray()
-        read(prefs).forEach { item ->
-            if (item.optString("id") == id) item.put("completed", JSONArray(done.sorted()))
-            out.put(item)
-        }
-        prefs.edit().putString(KEY, out.toString()).apply()
+    fun update(prefs: SharedPreferences,id:String,done:Set<Int>) {
+        val out=JSONArray()
+        read(prefs).forEach { item -> if(item.optString("id")==id) item.put("completed",JSONArray(done.sorted())); out.put(item) }
+        prefs.edit().putString(KEY,out.toString()).apply()
     }
-    fun delete(prefs: SharedPreferences, id: String) {
-        val out = JSONArray(); read(prefs).filter { it.optString("id") != id }.forEach { out.put(it) }
-        prefs.edit().putString(KEY, out.toString()).apply()
+    fun delete(prefs: SharedPreferences,id:String) {
+        val out=JSONArray(); read(prefs).filter { it.optString("id")!=id }.forEach { out.put(it) }
+        prefs.edit().putString(KEY,out.toString()).apply()
     }
 }
 
@@ -103,7 +146,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                     Card(Modifier.fillMaxWidth().padding(bottom = 9.dp).clickable { selectedId = item.optString("id") },
                         colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(17.dp)) {
                         Column(Modifier.padding(14.dp)) {
-                            Text(item.optString("title"), color = FutbolThemeInk, fontWeight = FontWeight.Bold)
+                            Text(item.optString("day", item.optString("title")), color = FutbolThemeInk, fontWeight = FontWeight.Bold)
                             Text(count.toString() + " ejercicios · " + done + " completados", color = FutbolThemeMuted, fontSize = 10.sp)
                             Spacer(Modifier.height(8.dp))
                             LinearProgressIndicator(progress = { if (count == 0) 0f else done.toFloat() / count }, modifier = Modifier.fillMaxWidth())
@@ -141,7 +184,7 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
     var elapsed by remember(id) { mutableIntStateOf(0) }
     var timerDuration by remember(id) { mutableIntStateOf(60) }
     var remaining by remember(id) { mutableIntStateOf(60) }
-    var timerRunning by remember(id) { mutableStateOf(false) }
+    var timerRunning by remember(id) { mutableStateOf(false) }\n    var restSeconds by remember(id) { mutableIntStateOf(30) }\n    var autoRest by remember(id) { mutableStateOf(true) }
     LaunchedEffect(running) { while (running) { delay(1000); elapsed++ } }
     LaunchedEffect(timerRunning) {
         while (timerRunning && remaining > 0) { delay(1000); remaining-- }
@@ -166,11 +209,11 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
         }
         Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(13.dp)) {
-                Text("CRONÓMETRO DE EJERCICIO", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("DESCANSO ENTRE EJERCICIOS", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)\n                Row(verticalAlignment = Alignment.CenterVertically) { Text("Iniciar al completar ejercicio", color = FutbolThemeMuted, fontSize = 10.sp, modifier = Modifier.weight(1f)); Switch(checked = autoRest, onCheckedChange = { autoRest = it }) }
                 Text(String.format("%02d:%02d", remaining / 60, remaining % 60), color = FutbolThemeInk, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf(30, 60, 90, 120).forEach { sec ->
-                        FilterChip(selected = timerDuration == sec, onClick = { timerDuration = sec; remaining = sec; timerRunning = false }, label = { Text(sec.toString() + "s") })
+                    listOf(15, 30, 45, 60).forEach { sec ->
+                        FilterChip(selected = timerDuration == sec, onClick = { timerDuration = sec; remaining = sec; restSeconds = sec; timerRunning = false }, label = { Text(sec.toString() + "s") })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
