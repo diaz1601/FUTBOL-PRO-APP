@@ -217,10 +217,10 @@ private fun FutbolPro(
                 Row(Modifier.fillMaxWidth().heightIn(min = 64.dp, max = 76.dp).background(Color(0xF20B151D)).padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { extra = "more" }) {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
                             Icon(Icons.Filled.Menu, "Abrir opciones", tint = Lime)
                         }
-                        TextButton(onClick = { extra = "more" },
+                        TextButton(onClick = { scope.launch { drawerState.open() } },
                             contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
                             Text("Más", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
@@ -1644,7 +1644,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(4.dp))
             Column(Modifier.weight(1f)) {
-                Text("FUTBOL PRO COACH", color = White, fontWeight = FontWeight.Bold)
+                Text("IA DEL JUGADOR", color = White, fontWeight = FontWeight.Bold)
                 Text("IA CONVERSACIONAL · GEMINI", color = Lime, fontSize = 9.sp, letterSpacing = .7.sp)
             }
             Icon(Icons.Filled.SportsSoccer, null, tint = Lime)
@@ -1657,7 +1657,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("CHAT CON TU ENTRENADOR", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                Text("CHAT CON LA IA DEL JUGADOR", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                 Text("Pregunta, recibe consejos y continúa la conversación. El historial se guarda en este dispositivo.", color = Muted, fontSize = 10.sp)
             }
             TextButton(onClick = {
@@ -1669,7 +1669,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         if (chat.isEmpty()) {
             Surface(color = CardAlt, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(13.dp)) {
-                    Text("¡Hola, $name! Soy tu entrenador gratuito de FUTBOL PRO. ⚽", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("¡Hola, $name! Soy la IA del Jugador de FOOTBALL PLAYER. ⚽", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Spacer(Modifier.height(5.dp))
                     Text("Puedo ayudarte con técnica, táctica, fuerza, velocidad, recuperación, alimentación general y planificación de entrenamientos.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
                 }
@@ -1696,7 +1696,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                     ) {
                         Column(Modifier.padding(horizontal = 13.dp, vertical = 11.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (isUser) "TÚ" else "FUTBOL PRO COACH", color = if (isUser) Color(0xFFC5F5E4) else Lime, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp, letterSpacing = .5.sp)
+                                Text(if (isUser) "TÚ" else "IA DEL JUGADOR", color = if (isUser) Color(0xFFC5F5E4) else Lime, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp, letterSpacing = .5.sp)
                                 Spacer(Modifier.weight(1f))
                                 Icon(if (isUser) Icons.Filled.Person else Icons.Filled.Verified, null,
                                     tint = if (isUser) Color(0xFFC5F5E4) else Lime, modifier = Modifier.size(13.dp))
@@ -1740,9 +1740,12 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                         chat.add("assistant" to response)
                         saveChat()
                     } catch (e: Exception) {
+                        if (chat.lastOrNull() == ("user" to prompt)) chat.removeAt(chat.lastIndex)
+                        saveChat()
                         error = e.message ?: "No se pudo conectar con la IA del jugador."
+                    } finally {
+                        aiBusy = false
                     }
-                    aiBusy = false
                 }
             },
             modifier = Modifier.fillMaxWidth(),
