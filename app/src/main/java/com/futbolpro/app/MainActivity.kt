@@ -48,8 +48,8 @@ private data class FutbolPalette(
 )
 private val lightPalette = FutbolPalette(Color(0xFFF3F7FB), Color(0xFFFFFFFF), Color(0xFFE6F0F4),
     Color(0xFF13A879), Color(0xFF60758A), Color(0xFF172B3A), Color(0xFF2878C7), Color(0xFFE28A34), false)
-private val darkPalette = FutbolPalette(Color(0xFF0B1220), Color(0xFF151F30), Color(0xFF202D40),
-    Color(0xFF35D39A), Color(0xFF9DB0C5), Color(0xFFF2F6FC), Color(0xFF69AFFF), Color(0xFFFFB15C), true)
+private val darkPalette = FutbolPalette(Color(0xFF080F17), Color(0xFF14212A), Color(0xFF20323B),
+    Color(0xFF45E36B), Color(0xFFAABBC8), Color(0xFFF5F8FA), Color(0xFF55BFD0), Color(0xFFF2B84B), true)
 private val activePalette = mutableStateOf(lightPalette)
 private val Bg get() = activePalette.value.bg
 private val CardBg get() = activePalette.value.card
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
                 Box(
                     Modifier.fillMaxSize().background(
                         Brush.verticalGradient(
-                            listOf(Color(0xB807121B), Color(0xE807121B), Color(0xF207121B))
+                            listOf(Color(0xD9081119), Color(0xD9081119), Color(0xD9081119))
                         )
                     )
                 )
@@ -221,7 +221,7 @@ private fun FutbolPro(
                 }
             ) {
             Scaffold(containerColor = Color.Transparent, topBar = {
-                Row(Modifier.fillMaxWidth().background(Bg.copy(alpha = 0.88f)).padding(start = 8.dp, end = 18.dp, top = 8.dp, bottom = 4.dp),
+                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp, max = 76.dp).background(Color(0xF20B151D)).padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
@@ -704,12 +704,12 @@ private fun BrandHeader() {
         Image(
             painter = painterResource(id = R.drawable.ic_launcher),
             contentDescription = "Logo FUTBOL PRO",
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp))
         )
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text("FUTBOL PRO", color = White, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-            Text("TU ENTRENAMIENTO. TU EVOLUCIÓN.", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+        Spacer(Modifier.width(7.dp))
+        Column(Modifier.widthIn(max = 158.dp)) {
+            Text("FUTBOL PRO", color = White, fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = .7.sp, maxLines = 1)
+            Text("TU ENTRENAMIENTO. TU EVOLUCIÓN.", color = Muted, fontSize = 7.sp, letterSpacing = .5.sp, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.clip(CircleShape).background(CardAlt).padding(horizontal = 9.dp, vertical = 7.dp),
@@ -725,7 +725,7 @@ private fun PremiumTrainingArtwork() {
     Image(
         painter = painterResource(id = R.drawable.art_home),
         contentDescription = "FUTBOL PRO: entrenamiento en el estadio",
-        modifier = Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(25.dp)),
+        modifier = Modifier.fillMaxWidth().height(250.dp).clip(RoundedCornerShape(25.dp)),
         contentScale = ContentScale.Crop
     )
 }
@@ -751,7 +751,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     Card(shape = RoundedCornerShape(25.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF071C19))) {
         Box {
             PremiumTrainingArtwork()
-            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6071717)))).padding(17.dp)) {
+            Column(Modifier.fillMaxWidth().height(250.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xC9081119)))).padding(17.dp)) {
                 Surface(color = Color(0x3335D39A), shape = RoundedCornerShape(30.dp)) {
                     Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Bolt, null, tint = Color(0xFF8EF0C7), modifier = Modifier.size(14.dp))
@@ -759,7 +759,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
                         Text("TU CAMINO AL SIGUIENTE NIVEL", color = Color(0xFFB9FFE2), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
                     }
                 }
-                Spacer(Modifier.height(96.dp))
+                Spacer(Modifier.weight(1f))
                 Text(if (done) "MISIÓN COMPLETADA" else "HOY SE ENTRENA", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Text(if (done) "Buen trabajo. Dale prioridad a la recuperación." else "Cada sesión cuenta. Trabaja con intención.", color = Color(0xFFD2E4DF), fontSize = 10.sp)
                 Spacer(Modifier.height(8.dp))
@@ -1611,8 +1611,8 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     }
 
     Eyebrow("ENTRENADOR INTELIGENTE")
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF102B2A))) {
-        Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF123D35), Color(0xFF101D2D)))).padding(17.dp)) {
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
+        Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF173A35), Color(0xFF14212A)))).padding(17.dp)) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
