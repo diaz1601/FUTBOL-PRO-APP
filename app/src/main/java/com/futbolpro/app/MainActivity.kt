@@ -1616,184 +1616,240 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         prefs.edit().putString("coach_chat_$userKey", saved.toString()).apply()
     }
 
-    Eyebrow("ASISTENTE INTELIGENTE DEL JUGADOR")
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
-        Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF173A35), Color(0xFF14212A)))).padding(17.dp)) {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("TU ASISTENTE PERSONAL", color = Color(0xFF8EF0C7), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                        Text("Entrena con inteligencia.", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Consejos adaptados a tu posición y objetivo.", color = Color(0xFFD1E5E1), fontSize = 11.sp)
-                    }
-                    Spacer(Modifier.size(1.dp))
-                }
-                Spacer(Modifier.height(13.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    Eyebrow("TU ASISTENTE DE FÚTBOL")
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF102A27))
+    ) {
+        Box(
+            Modifier.fillMaxWidth().background(
+                Brush.linearGradient(listOf(Color(0xFF174C3D), Color(0xFF10212D), Color(0xFF101820)))
+            ).padding(17.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Surface(color = Color(0xFF1B5948), shape = RoundedCornerShape(30.dp)) {
-                        Text("⚡ IA ESPECIALIZADA", color = Color(0xFFB9FFE2), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                        Text("● IA ESPECIALIZADA", color = Color(0xFFB9FFE2), fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                     }
-                    Surface(color = Color(0xFF243A4A), shape = RoundedCornerShape(30.dp)) {
-                        Text("● REQUIERE INTERNET", color = Color(0xFFD5E7F5), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                    Text("IA DEL JUGADOR", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Tu compañero para mejorar dentro y fuera del campo.", color = Color(0xFFD1E5E1),
+                        fontSize = 11.sp, lineHeight = 16.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Wifi, null, tint = Color(0xFF8EF0C7), modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("Necesita conexión a internet", color = Color(0xFFB8D2CA), fontSize = 9.sp)
                     }
                 }
+                Spacer(Modifier.width(5.dp))
+                CoachRobotAvatar(Modifier.size(108.dp))
             }
         }
     }
-    Spacer(Modifier.height(13.dp))
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.width(4.dp))
-            Column(Modifier.weight(1f)) {
-                Text("IA DEL JUGADOR", color = White, fontWeight = FontWeight.Bold)
-                Text("IA DEPORTIVA ESPECIALIZADA · 10 PREGUNTAS DIARIAS", color = Lime, fontSize = 9.sp, letterSpacing = .5.sp)
-            }
-            Icon(Icons.Filled.SportsSoccer, null, tint = Lime)
-        }
-        Spacer(Modifier.height(10.dp))
-        Text("TU PERFIL", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Text("$name · $position · $level", color = White, fontWeight = FontWeight.SemiBold)
-        Text("Objetivo: $goal", color = Muted, fontSize = 11.sp)
-    }
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("CHAT CON LA IA DEL JUGADOR", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                Text("Analiza tus preguntas de fútbol y adapta las respuestas a tu posición, nivel y objetivos. El historial se guarda en este dispositivo.", color = Muted, fontSize = 10.sp)
-            }
-            TextButton(onClick = {
-                chat.clear()
-                saveChat()
-                error = ""
-            }, enabled = chat.isNotEmpty()) { Text("Borrar chat", color = Orange, fontSize = 10.sp) }
-        }
-        Surface(color = CardAlt, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-            Text(if (aiRemaining >= 0) "PREGUNTAS DE HOY: $aiRemaining de 10 disponibles" else "LÍMITE DIARIO: 10 preguntas por cuenta · se renuevan cada día", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(11.dp))
-        }
-        Spacer(Modifier.height(8.dp))
-        if (chat.isEmpty()) {
-            Surface(color = CardAlt, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(13.dp)) {
-                    Text("¡Hola, $name! Soy la IA del Jugador de FOOTBALL PLAYER. ⚽", color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Spacer(Modifier.height(5.dp))
-                    Text("Puedo ayudarte con técnica, táctica, fuerza, velocidad, recuperación, alimentación general y planificación de entrenamientos.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-                }
-            }
-        } else {
-            chat.forEach { (role, message) ->
-                val isUser = role == "user"
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    if (!isUser) {
 
-                    }
-                    Surface(
-                        color = if (isUser) Color(0xFF176B55) else Color(0xFF172B2C),
-                        shape = RoundedCornerShape(
-                            topStart = 17.dp, topEnd = 17.dp,
-                            bottomEnd = if (isUser) 5.dp else 17.dp,
-                            bottomStart = if (isUser) 17.dp else 5.dp
-                        ),
-                        modifier = Modifier.fillMaxWidth(if (isUser) .82f else .82f)
-                    ) {
-                        Column(Modifier.padding(horizontal = 13.dp, vertical = 11.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (isUser) "TÚ" else "IA DEL JUGADOR", color = if (isUser) Color(0xFFC5F5E4) else Lime, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp, letterSpacing = .5.sp)
-                                Spacer(Modifier.weight(1f))
-                                Icon(if (isUser) Icons.Filled.Person else Icons.Filled.Verified, null,
-                                    tint = if (isUser) Color(0xFFC5F5E4) else Lime, modifier = Modifier.size(13.dp))
-                            }
-                            Spacer(Modifier.height(5.dp))
-                            Text(message, color = White, fontSize = 12.sp, lineHeight = 19.sp)
-                        }
+    Spacer(Modifier.height(12.dp))
+    Card(shape = RoundedCornerShape(19.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Person, null, tint = Lime, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("TU PERFIL DE JUGADOR", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(name, color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Surface(color = CardAlt, shape = RoundedCornerShape(30.dp)) {
+                    Text(position, color = White, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                }
+                Surface(color = CardAlt, shape = RoundedCornerShape(30.dp)) {
+                    Text(level, color = White, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                }
+            }
+            Text("Objetivo: $goal", color = Muted, fontSize = 11.sp)
+        }
+    }
+
+    Spacer(Modifier.height(10.dp))
+    Card(shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = CardAlt)) {
+        Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Bolt, null, tint = Lime, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f)) {
+                Text("TUS PREGUNTAS DE HOY", color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Se renuevan cada día", color = Muted, fontSize = 10.sp)
+            }
+            Text(if (aiRemaining >= 0) "$aiRemaining / 10" else "10 / 10",
+                color = Lime, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+
+    Spacer(Modifier.height(16.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Pregúntale a tu IA", color = White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Escribe tu duda y recibirás una guía personalizada.", color = Muted, fontSize = 11.sp)
+        }
+        TextButton(onClick = {
+            chat.clear()
+            saveChat()
+            error = ""
+        }, enabled = chat.isNotEmpty() && !aiBusy) {
+            Text("Borrar chat", color = Orange, fontSize = 10.sp)
+        }
+    }
+
+    Spacer(Modifier.height(9.dp))
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
+        Column(Modifier.fillMaxWidth().padding(13.dp)) {
+            if (chat.isEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CoachRobotAvatar(Modifier.size(46.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("¡Hola, $name!", color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("¿En qué quieres mejorar hoy?", color = Muted, fontSize = 11.sp)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
+                Text("Puedo ayudarte con técnica, táctica, velocidad, fuerza, resistencia, nutrición, recuperación y planes de entrenamiento.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
+            } else {
+                chat.forEach { (role, message) ->
+                    val isUser = role == "user"
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
+                        verticalAlignment = Alignment.Bottom) {
+                        if (!isUser) {
+                            CoachRobotAvatar(Modifier.size(34.dp))
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Surface(
+                            color = if (isUser) Color(0xFF176B55) else CardAlt,
+                            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp,
+                                bottomEnd = if (isUser) 4.dp else 16.dp, bottomStart = if (isUser) 16.dp else 4.dp),
+                            modifier = Modifier.fillMaxWidth(.86f)
+                        ) {
+                            Column(Modifier.padding(11.dp)) {
+                                Text(if (isUser) "TÚ" else "IA DEL JUGADOR",
+                                    color = if (isUser) Color(0xFFC5F5E4) else Lime,
+                                    fontWeight = FontWeight.ExtraBold, fontSize = 9.sp)
+                                Spacer(Modifier.height(5.dp))
+                                Text(message, color = White, fontSize = 12.sp, lineHeight = 18.sp)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(9.dp))
+                }
             }
-        }
-        if (error.isNotBlank()) {
-            Spacer(Modifier.height(7.dp))
-            Text(error, color = Orange, fontSize = 11.sp, lineHeight = 16.sp)
-        }
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = question,
-            onValueChange = { question = it },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 2,
-            maxLines = 5,
-            label = { Text("Escribe tu mensaje") },
-            placeholder = { Text("Ej.: Me cuesta controlar el balón cuando voy rápido. ¿Cómo puedo mejorar?") }
-        )
-        Spacer(Modifier.height(8.dp))
-        Button(
-            enabled = question.isNotBlank() && !aiBusy && !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
-            onClick = {
-                val prompt = question.trim()
-                val previous = chat.toList()
-                chat.add("user" to prompt)
-                question = ""
-                error = ""
-                saveChat()
-                scope.launch {
-                    aiBusy = true
-                    try {
-                        val response = SupabaseRest.askCoach(prefs, prompt, previous)
-                        aiRemaining = response.remaining
-                        chat.add("assistant" to response.answer)
-                        saveChat()
-                    } catch (e: Exception) {
-                        if (chat.lastOrNull() == ("user" to prompt)) chat.removeAt(chat.lastIndex)
-                        saveChat()
-                        error = e.message ?: "No se pudo conectar con la IA del jugador."
-                    } finally {
-                        aiBusy = false
+            if (aiBusy) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CoachRobotAvatar(Modifier.size(34.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("La IA está preparando tu respuesta…", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Normalmente tarda unos segundos.", color = Muted, fontSize = 10.sp)
+                        Spacer(Modifier.height(5.dp))
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Lime, trackColor = CardAlt)
                     }
                 }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = White)
-        ) {
-            if (aiBusy) CircularProgressIndicator(Modifier.size(18.dp), color = White, strokeWidth = 2.dp)
-            else Icon(Icons.Filled.Send, null)
-            Spacer(Modifier.width(7.dp))
-            Text(if (aiBusy) "Pensando..." else "Enviar mensaje", fontWeight = FontWeight.Bold)
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Lock, null, tint = Lime, modifier = Modifier.size(13.dp))
-            Spacer(Modifier.width(5.dp))
-            Text("Consultas protegidas por cuenta. Las preguntas fallidas por errores del servicio no se descuentan.", color = Lime, fontSize = 10.sp)
-        }
-    }
-    Section("PRUEBA PREGUNTÁNDOLE", "Toca una idea para enviarla al chat")
-    listOf(
-        "¿Qué debería entrenar hoy según mi posición?",
-        "Me cuesta controlar el balón cuando voy rápido. Ayúdame.",
-        "Hazme un plan semanal para mejorar mi velocidad.",
-        "Explícame cómo mejorar mi primer toque.",
-        "¿Qué puedo comer antes y después de entrenar?"
-    ).forEachIndexed { index, suggestion ->
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable { question = suggestion },
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = CardBg)
-        ) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = CardAlt, shape = RoundedCornerShape(12.dp)) {
-                    Icon(listOf(Icons.Filled.FitnessCenter, Icons.Filled.SportsSoccer, Icons.Filled.Bolt, Icons.Filled.TrackChanges, Icons.Filled.Restaurant)[index], null, tint = Lime, modifier = Modifier.padding(9.dp).size(19.dp))
+            }
+            if (error.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Surface(color = Color(0xFF3B2B20), shape = RoundedCornerShape(12.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.ErrorOutline, null, tint = Orange, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text(error, color = Color(0xFFFFD7B0), fontSize = 10.sp, lineHeight = 15.sp)
+                    }
                 }
-                Spacer(Modifier.width(11.dp))
-                Text(suggestion, color = White, fontSize = 12.sp, modifier = Modifier.weight(1f), lineHeight = 17.sp)
-                Icon(Icons.Filled.ArrowForward, null, tint = Lime, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = question,
+                onValueChange = { question = it },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                maxLines = 4,
+                label = { Text("Escribe tu pregunta") },
+                placeholder = { Text("Ej.: ¿Cómo mejoro mi velocidad con balón?") },
+                enabled = !aiBusy && aiRemaining != 0
+            )
+            Spacer(Modifier.height(8.dp))
+            Button(
+                enabled = question.isNotBlank() && !aiBusy && aiRemaining != 0 &&
+                    !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
+                onClick = {
+                    val prompt = question.trim()
+                    val previous = chat.toList()
+                    chat.add("user" to prompt)
+                    question = ""
+                    error = ""
+                    saveChat()
+                    scope.launch {
+                        aiBusy = true
+                        try {
+                            val response = SupabaseRest.askCoach(prefs, prompt, previous)
+                            aiRemaining = response.remaining
+                            chat.add("assistant" to response.answer)
+                            saveChat()
+                        } catch (e: Exception) {
+                            if (chat.lastOrNull() == ("user" to prompt)) chat.removeAt(chat.lastIndex)
+                            saveChat()
+                            error = e.message ?: "No se pudo conectar con la IA. Inténtalo de nuevo."
+                        } finally {
+                            aiBusy = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Color(0xFF07140D))
+            ) {
+                if (aiBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color(0xFF07140D), strokeWidth = 2.dp)
+                else Icon(Icons.Filled.Send, null)
+                Spacer(Modifier.width(8.dp))
+                Text(if (aiBusy) "Esperando respuesta…" else "Enviar pregunta", fontWeight = FontWeight.Bold)
+            }
+            if (aiRemaining == 0) {
+                Spacer(Modifier.height(6.dp))
+                Text("Has utilizado tus 10 preguntas de hoy. Vuelve mañana para seguir conversando.", color = Orange, fontSize = 10.sp)
             }
         }
     }
+
+    Spacer(Modifier.height(17.dp))
+    Text("¿NO SABES QUÉ PREGUNTAR?", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+    Text("Elige un tema para empezar", color = White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+    Spacer(Modifier.height(8.dp))
+    val suggestions = listOf(
+        Triple("Entrenamiento", "Crea una sesión para mi posición", Icons.Filled.FitnessCenter),
+        Triple("Técnica individual", "Ayúdame a mejorar mi primer toque", Icons.Filled.SportsSoccer),
+        Triple("Velocidad y resistencia", "Hazme un plan para ser más rápido", Icons.Filled.Bolt),
+        Triple("Nutrición deportiva", "Qué comer antes y después de entrenar", Icons.Filled.Restaurant),
+        Triple("Recuperación", "Cómo recuperarme después de un partido", Icons.Filled.Favorite),
+        Triple("Táctica individual", "Cómo moverme mejor como $position", Icons.Filled.TrackChanges)
+    )
+    suggestions.forEach { item ->
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp).clickable(enabled = !aiBusy) { question = item.second },
+            shape = RoundedCornerShape(15.dp),
+            colors = CardDefaults.cardColors(containerColor = CardBg)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = CardAlt, shape = RoundedCornerShape(11.dp)) {
+                    Icon(item.third, null, tint = Lime, modifier = Modifier.padding(9.dp).size(19.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(item.first, color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(item.second, color = Muted, fontSize = 10.sp)
+                }
+                Icon(Icons.Filled.ArrowForward, null, tint = Lime, modifier = Modifier.size(17.dp))
+            }
+        }
+    }
+
+    Spacer(Modifier.height(7.dp))
     Panel {
-        Text("ENTRENAMIENTO RESPONSABLE", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Text("Los consejos son orientación deportiva general. No diagnostican lesiones ni reemplazan a un entrenador cualificado o profesional sanitario. Si sientes dolor, detén el ejercicio.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+        Text("USO RESPONSABLE", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("La IA ofrece orientación deportiva general. No diagnostica lesiones ni sustituye a un profesional. Si sientes dolor, detén el ejercicio y busca ayuda adecuada.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
 }
 
