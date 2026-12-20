@@ -48,8 +48,8 @@ private data class FutbolPalette(
 )
 private val lightPalette = FutbolPalette(Color(0xFFF3F7FB), Color(0xFFFFFFFF), Color(0xFFE6F0F4),
     Color(0xFF13A879), Color(0xFF60758A), Color(0xFF172B3A), Color(0xFF2878C7), Color(0xFFE28A34), false)
-private val darkPalette = FutbolPalette(Color(0xFF080F17), Color(0xFF14212A), Color(0xFF20323B),
-    Color(0xFF45E36B), Color(0xFFAABBC8), Color(0xFFF5F8FA), Color(0xFF55BFD0), Color(0xFFF2B84B), true)
+private val darkPalette = FutbolPalette(Color(0xFF050B12), Color(0xFF101820), Color(0xFF1B2933),
+    Color(0xFF28E840), Color(0xFFB2C0CA), Color(0xFFF5F8FA), Color(0xFF35C6F4), Color(0xFFFFC247), true)
 private val activePalette = mutableStateOf(lightPalette)
 private val Bg get() = activePalette.value.bg
 private val CardBg get() = activePalette.value.card
@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Box(Modifier.fillMaxSize()) {
                 Image(
-                    painter = painterResource(id = R.drawable.art_brand_stadium),
+                    painter = painterResource(id = R.drawable.stadium_futuristic_green),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
                 Box(
                     Modifier.fillMaxSize().background(
                         Brush.verticalGradient(
-                            listOf(Color(0xD9081119), Color(0xD9081119), Color(0xD9081119))
+                            listOf(Color(0xA6050B12), Color(0x97050B12), Color(0xA6050B12))
                         )
                     )
                 )
