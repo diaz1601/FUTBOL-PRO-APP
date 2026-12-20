@@ -294,9 +294,7 @@ private fun RoutineAssistantDialog(prefs: SharedPreferences, routineContext: Str
                 val prompt = question.trim()
                 scope.launch {
                     busy = true; error = ""; answer = ""
-                    try { answer = SupabaseRest.askCoach(prefs, prompt + "
-
-Contexto de mi rutina actual: " + routineContext, emptyList()).answer }
+                    try { answer = SupabaseRest.askCoach(prefs, prompt + "\n\nContexto de mi rutina actual: " + routineContext, emptyList()).answer }
                     catch (e: Exception) { error = e.message ?: "No se pudo consultar la IA." }
                     busy = false
                 }
