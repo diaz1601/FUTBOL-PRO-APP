@@ -7,7 +7,7 @@
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:icon="@drawable/logo_futbol_pro"
         android:roundIcon="@drawable/logo_futbol_pro"
-        android:label="FUTBOL PRO PLAYER"
+        android:label="FOOTBALL PLAYER"
         android:allowBackup="true"
         android:supportsRtl="true">
         <activity
