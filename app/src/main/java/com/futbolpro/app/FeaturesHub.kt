@@ -129,7 +129,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
             }
         }
         Spacer(Modifier.height(5.dp))
-        Text("Explora FUTBOL PRO", color = HubWhite, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Explora FOOTBALL PLAYER", color = HubWhite, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
         Text("Herramientas para entrenar, competir y progresar.", color = HubMuted, fontSize = 11.sp)
         val sectionArtwork = when (section) {
             "Biblioteca" -> R.drawable.art_training
