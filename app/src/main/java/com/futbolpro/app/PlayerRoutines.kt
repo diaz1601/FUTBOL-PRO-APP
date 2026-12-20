@@ -121,7 +121,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
         }
         SmallFloatingActionButton(onClick = { assistantOpen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
             containerColor = Color(0xFF13A879), contentColor = Color(0xFF06130F), shape = CircleShape) {
-            Icon(Icons.Filled.AutoAwesome, "Preguntar a IA DEL JUGADOR")
+            CoachRobotAvatar(Modifier.size(34.dp))
         }
     }
     if (assistantOpen) RoutineAssistantDialog(prefs) { assistantOpen = false }
