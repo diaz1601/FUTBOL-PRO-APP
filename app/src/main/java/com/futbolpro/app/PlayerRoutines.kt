@@ -77,18 +77,21 @@ internal object PlayerRoutineStore {
             listOf("Rutina completa" to listOf("Consulta la respuesta original de IA DEL JUGADOR para seguir las instrucciones de esta sesión."))
         }
     }
-    fun save(prefs: SharedPreferences, answer: String) {
+    fun save(prefs: SharedPreferences, answer: String): List<JSONObject> {
         val all = read(prefs).toMutableList()
         val days = parseDays(answer)
+        val created = mutableListOf<JSONObject>()
         days.forEachIndexed { index, day ->
             val item = JSONObject().put("id", System.currentTimeMillis().toString() + "_" + index)
                 .put("title", if (days.size > 1) "Rutina · " + day.first else answer.lines().firstOrNull { it.contains("rutina",true) }?.replace("*","")?.take(65) ?: "Rutina personalizada")
                 .put("day", day.first).put("content", answer).put("exercises", JSONArray(day.second))
                 .put("completed", JSONArray()).put("created", System.currentTimeMillis())
             all.add(0,item)
+            created.add(item)
         }
         val saved = JSONArray(); all.take(60).forEach { saved.put(it) }
         prefs.edit().putString(KEY,saved.toString()).apply()
+        return created
     }
     fun read(prefs: SharedPreferences): List<JSONObject> = try {
         val a=JSONArray(prefs.getString(KEY,"[]") ?: "[]")
@@ -119,6 +122,18 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
     var selectedId by remember { mutableStateOf<String?>(null) }
     var assistantOpen by remember { mutableStateOf(false) }
     val selected = routines.firstOrNull { it.optString("id") == selectedId }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        try {
+            val cloud = SupabaseRest.getPlayerRoutines(prefs)
+            if (cloud.isNotEmpty()) {
+                val merged = (cloud + PlayerRoutineStore.read(prefs)).distinctBy { it.optString("id") }
+                val array = JSONArray(); merged.take(60).forEach { array.put(it) }
+                prefs.edit().putString("player_ai_routines_v1", array.toString()).apply()
+                routines.clear(); routines.addAll(merged)
+            }
+        } catch (_: Exception) { }
+    }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -156,6 +171,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                 }
             } else {
                 PlayerRoutineSession(prefs, selected, onBack = { selectedId = null }, onDelete = {
+                    scope.launch { runCatching { SupabaseRest.deletePlayerRoutine(prefs, selected) } }
                     PlayerRoutineStore.delete(prefs, selected.optString("id"))
                     routines.clear(); routines.addAll(PlayerRoutineStore.read(prefs)); selectedId = null
                 })
@@ -179,6 +195,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
 private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, onBack: () -> Unit, onDelete: () -> Unit) {
     val id = routine.optString("id")
     val exercises = PlayerRoutineStore.exercises(routine)
+    val scope = rememberCoroutineScope()
     var completed by remember(id) { mutableStateOf(PlayerRoutineStore.completed(routine)) }
     var running by remember(id) { mutableStateOf(false) }
     var elapsed by remember(id) { mutableIntStateOf(0) }
