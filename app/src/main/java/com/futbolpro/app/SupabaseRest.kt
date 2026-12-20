@@ -172,6 +172,85 @@ object SupabaseRest {
         "Perfil y progreso sincronizados."
     }
 
+    suspend fun loadPlayerProfile(prefs: android.content.SharedPreferences): Boolean = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: return@withContext false
+        val id = prefs.getString("sb_user_id", null) ?: return@withContext false
+        val rows = JSONArray(request("/rest/v1/profiles?select=display_name,playing_position,skill_level,preferred_foot,goals,performance_scores&id=eq.$id&limit=1", "GET", token))
+        if (rows.length() == 0) return@withContext false
+        val row = rows.getJSONObject(0)
+        val goals = row.optJSONArray("goals")
+        val scores = row.optJSONObject("performance_scores") ?: JSONObject()
+        val edit = prefs.edit()
+            .putString("name", row.optString("display_name", "Jugador"))
+            .putString("position", row.optString("playing_position", "Delantero"))
+            .putString("level", row.optString("skill_level", "Principiante"))
+            .putString("preferred_foot", row.optString("preferred_foot", "Derecho"))
+        if (goals != null && goals.length() > 0) edit.putString("goal", goals.optString(0))
+        for (key in listOf("Tecnica","Velocidad","Resistencia","Control del balón","Pase","Finalización")) {
+            val scoreKey = when(key) { "Tecnica" -> "Técnica"; else -> key }
+            if (scores.has(scoreKey)) edit.putFloat("performance_$scoreKey", scores.optDouble(scoreKey,5.0).toFloat())
+        }
+        edit.apply()
+        true
+    }
+
+    suspend fun savePlayerProfile(prefs: android.content.SharedPreferences): Unit = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: return@withContext
+        val id = prefs.getString("sb_user_id", null) ?: return@withContext
+        val scores = JSONObject()
+        listOf("Técnica","Velocidad","Resistencia","Control del balón","Pase","Finalización").forEach {
+            scores.put(it, prefs.getFloat("performance_$it", 5f).toDouble())
+        }
+        val row = JSONObject().put("id", id)
+            .put("display_name", prefs.getString("name","Jugador"))
+            .put("playing_position", prefs.getString("position","Delantero"))
+            .put("skill_level", prefs.getString("level","Principiante"))
+            .put("preferred_foot", prefs.getString("preferred_foot","Derecho"))
+            .put("goals", JSONArray().put(prefs.getString("goal","Mejorar rendimiento")))
+            .put("performance_scores", scores)
+        request("/rest/v1/profiles?on_conflict=id","POST",token,row.toString(),"application/json",
+            mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"))
+    }
+
+    suspend fun getPlayerAiQuota(prefs: android.content.SharedPreferences): Int = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: return@withContext 10
+        val response = JSONObject(request("/rest/v1/rpc/get_player_ai_quota","POST",token,"{}"))
+        response.optInt("remaining",10).coerceIn(0,10)
+    }
+
+    suspend fun savePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject) = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: return@withContext
+        val id = prefs.getString("sb_user_id", null) ?: return@withContext
+        val routineId = routine.optString("id")
+        val title = "FUTBOLPRO_ROUTINE:" + routineId + ":" + routine.optString("title","Rutina")
+        val details = JSONObject().put("kind","player_ai_routine").put("routine",routine)
+        val row = JSONObject().put("user_id",id).put("title",title).put("details",details)
+        request("/rest/v1/training_sessions","POST",token,row.toString(),"application/json",mapOf("Prefer" to "return=minimal"))
+    }
+
+    suspend fun getPlayerRoutines(prefs: android.content.SharedPreferences): List<JSONObject> = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: return@withContext emptyList()
+        val rows = JSONArray(request("/rest/v1/training_sessions?select=id,title,details,created_at&title=like.FUTBOLPRO_ROUTINE%3A*&order=created_at.desc&limit=60","GET",token))
+        (0 until rows.length()).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            row.optJSONObject("details")?.optJSONObject("routine")?.put("_cloud_id",row.optString("id"))
+        }
+    }
+
+    suspend fun updatePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject) = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: return@withContext
+        val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() } ?: return@withContext
+        val details = JSONObject().put("kind","player_ai_routine").put("routine",routine)
+        request("/rest/v1/training_sessions?id=eq.$cloudId","PATCH",token,
+            JSONObject().put("details",details).toString(),"application/json",mapOf("Prefer" to "return=minimal"))
+    }
+
+    suspend fun deletePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject) = withContext(Dispatchers.IO) {
+        val token = readToken(prefs) ?: return@withContext
+        val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() } ?: return@withContext
+        request("/rest/v1/training_sessions?id=eq.$cloudId","DELETE",token)
+    }
+
     suspend fun saveTraining(prefs: android.content.SharedPreferences, title: String, details: String): String = withContext(Dispatchers.IO) {
         val token=readToken(prefs) ?: error("Inicia sesión para sincronizar entrenamientos.")
         val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
