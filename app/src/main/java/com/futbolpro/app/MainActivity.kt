@@ -1560,7 +1560,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
     Text("Nota: las sesiones anteriores a esta actualización cuentan en el total, pero no aparecen en el gráfico porque no tenían fecha guardada.", color = Muted, fontSize = 9.sp, lineHeight = 14.sp)
 }
 @Composable
-private fun CoachRobotAvatar(modifier: Modifier = Modifier) {
+internal fun CoachRobotAvatar(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val cx = size.width / 2f
         val cy = size.height / 2f
