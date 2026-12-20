@@ -497,117 +497,64 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                 Text("Registro manual: las estadísticas no se verifican automáticamente.", color = HubMuted, fontSize = 10.sp)
             }
             "Rendimiento" -> {
-                Text("EVALUACIÓN DEL JUGADOR", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Valora tu nivel del 1 al 10. Actualiza las puntuaciones cuando notes avances.", color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                var completedVideos by remember { mutableIntStateOf(prefs.getInt("completed_video_analyses",0)) }
+                LaunchedEffect(Unit) {
+                    runCatching {
+                        val records = SupabaseRest.getVideoAnalyses(prefs)
+                        completedVideos = records.count { it.status.equals("completed",true) }
+                        prefs.edit().putInt("completed_video_analyses",completedVideos).apply()
+                    }
+                }
+                val totalSessions = prefs.getInt("sessions",0)
+                val drillCompletions = prefs.all.entries.count { it.key.startsWith("drill_done_") && it.value == true }
+                val lastTraining = prefs.getString("last_training_day","") ?: ""
+                val daysInactive = if (lastTraining.isBlank()) 0 else runCatching {
+                    val parsed = java.text.SimpleDateFormat("yyyyMMdd",java.util.Locale.US).parse(lastTraining)
+                    if (parsed == null) 0 else ((System.currentTimeMillis()-parsed.time)/86400000L).toInt().coerceAtLeast(0)
+                }.getOrDefault(0)
+                val inactivityPenalty = (daysInactive / 14).coerceAtMost(3) * 0.25f
+                val base = (5f + (totalSessions * 0.08f).coerceAtMost(2f) +
+                    (drillCompletions * 0.025f).coerceAtMost(1.5f) +
+                    (completedVideos * 0.2f).coerceAtMost(1.5f) - inactivityPenalty).coerceIn(3f,10f)
+                val performanceSkills = listOf("Técnica","Velocidad","Resistencia","Control del balón","Pase","Finalización")
+                val skillScores = performanceSkills.mapIndexed { index, skill ->
+                    val specific = when(index) {
+                        0,3,4,5 -> (drillCompletions * 0.025f).coerceAtMost(1.2f)
+                        1,2 -> (totalSessions * 0.06f).coerceAtMost(1.2f)
+                        else -> 0f
+                    }
+                    (base + specific).coerceIn(3f,10f)
+                }
+                val performanceAverage = skillScores.average().toFloat()
+                Text("EVALUACIÓN AUTOMÁTICA DEL JUGADOR", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Tus estadísticas empiezan en un nivel base y evolucionan con tus entrenamientos registrados y los análisis de vídeo completados. No puedes modificarlas manualmente.",
+                    color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
                 HubPanel {
                     Text("ÍNDICE GENERAL", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text(String.format("%.1f / 10", performanceAverage), color = HubWhite, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                    LinearProgressIndicator(progress = { performanceAverage / 10f }, modifier = Modifier.fillMaxWidth(),
-                        color = HubLime, trackColor = Color(0xFF263128))
-                    Text(
-                        if (performanceAverage >= 8f) "Buen nivel general. Mantén la constancia y trabaja los detalles."
-                        else if (performanceAverage >= 6f) "Vas por buen camino. Refuerza la habilidad con menor puntuación."
-                        else "Empieza con objetivos pequeños y mejora una habilidad cada vez.",
-                        color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp
-                    )
+                    Text(String.format("%.1f / 10",performanceAverage), color = HubWhite, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                    LinearProgressIndicator(progress = { performanceAverage/10f }, modifier = Modifier.fillMaxWidth(), color = HubLime, trackColor = Color(0xFF263128))
+                    Text("Basado en $totalSessions entrenamientos, $drillCompletions ejercicios registrados y $completedVideos análisis de vídeo completados.",
+                        color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
                 }
                 performanceSkills.forEachIndexed { index, skill ->
                     HubPanel {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(skill, color = HubWhite, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f))
-                            Text("${performanceScores[index].toInt()} / 10", color = HubLime,
-                                fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(skill,color=HubWhite,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            Text(String.format("%.1f / 10",skillScores[index]),color=HubLime,fontSize=15.sp,fontWeight=FontWeight.ExtraBold)
                         }
-                        Slider(value = performanceScores[index], onValueChange = { value ->
-                            performanceScores[index] = value
-                            prefs.edit().putFloat("performance_$skill", value).apply()
-                        }, valueRange = 1f..10f, steps = 8,
-                            colors = SliderDefaults.colors(thumbColor = HubLime, activeTrackColor = HubLime))
-                        Text(
-                            when (skill) {
-                                "Técnica" -> "Dominio de fundamentos, golpeo y ejecución de movimientos."
-                                "Velocidad" -> "Rapidez en arrancadas y desplazamientos cortos."
-                                "Resistencia" -> "Capacidad para mantener el esfuerzo durante el partido."
-                                "Control del balón" -> "Primer toque, conducción y protección del balón."
-                                "Pase" -> "Precisión, fuerza adecuada y elección del pase."
-                                else -> "Precisión y calidad al finalizar las jugadas."
-                            },
-                            color = HubMuted, fontSize = 10.sp, lineHeight = 14.sp
-                        )
+                        LinearProgressIndicator(progress={skillScores[index]/10f},modifier=Modifier.fillMaxWidth(),color=HubLime,trackColor=Color(0xFF263128))
                     }
                 }
-                val weakestIndex = performanceScores.indices.minByOrNull { performanceScores[it] } ?: 0
+                val weakestIndex = skillScores.indices.minByOrNull { skillScores[it] } ?: 0
                 HubPanel {
-                    Text("TU PRIORIDAD DE MEJORA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text(performanceSkills[weakestIndex], color = HubWhite, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Dedica una parte de tus próximas sesiones a esta habilidad. Repite la evaluación cada dos semanas para comparar tu progreso.",
-                        color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
-                    Text("Consejo: sé sincero al puntuarte. Esta evaluación es orientativa y no mide automáticamente tu rendimiento.",
-                        color = HubMuted, fontSize = 9.sp, lineHeight = 14.sp)
+                    Text("PRIORIDAD DE MEJORA",color=HubLime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    Text(performanceSkills[weakestIndex],color=HubWhite,fontSize=18.sp,fontWeight=FontWeight.ExtraBold)
+                    Text("Completa entrenamientos relacionados y registra tus ejercicios. Si dejas de entrenar durante varias semanas, el índice disminuirá gradualmente.",
+                        color=HubMuted,fontSize=10.sp,lineHeight=15.sp)
                 }
-                var historyVersion by remember { mutableIntStateOf(prefs.getInt("performance_history_count", 0)) }
-                val historyValues = (0 until historyVersion).map { index ->
-                    prefs.getFloat("performance_history_$index", 5f)
-                }
-                HubPanel {
-                    Text("EVOLUCIÓN DE TU RENDIMIENTO", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("Guarda una evaluación para empezar a comparar tus resultados.", color = HubMuted, fontSize = 10.sp)
-                    if (historyValues.isNotEmpty()) {
-                        PerformanceHistoryChart(historyValues)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Primera", color = HubMuted, fontSize = 9.sp)
-                            Text("Última", color = HubMuted, fontSize = 9.sp)
-                        }
-                        Text("Registros guardados: $historyVersion", color = HubWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        val previous = historyValues.dropLast(1).lastOrNull()
-                        if (previous != null) {
-                            val change = historyValues.last() - previous
-                            Text(
-                                if (change > 0.05f) "Subiste ${String.format("%.1f", change)} puntos desde tu evaluación anterior."
-                                else if (change < -0.05f) "Bajaste ${String.format("%.1f", -change)} puntos desde tu evaluación anterior."
-                                else "Tu promedio se mantiene igual que en la evaluación anterior.",
-                                color = HubMuted, fontSize = 10.sp
-                            )
-                        }
-                    } else {
-                        Text("Todavía no hay historial. Pulsa el botón para guardar tu primera evaluación.", color = HubMuted, fontSize = 11.sp)
-                    }
-                    Button(onClick = {
-                        val count = prefs.getInt("performance_history_count", 0)
-                        prefs.edit()
-                            .putFloat("performance_history_$count", performanceAverage)
-                            .putString("performance_history_date_$count",
-                                java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date()))
-                            .putInt("performance_history_count", count + 1)
-                            .apply()
-                        historyVersion = count + 1
-                        savedMessage = "Evaluación guardada en tu historial."
-                    }, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
-                        Icon(Icons.Filled.Save, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Guardar evaluación")
-                    }
-                    if (savedMessage.isNotBlank()) Text(savedMessage, color = HubLime, fontSize = 10.sp)
-                    historyValues.indices.reversed().take(5).forEach { index ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(prefs.getString("performance_history_date_$index", "Fecha no disponible") ?: "Fecha no disponible",
-                                color = HubMuted, fontSize = 10.sp)
-                            Text("${String.format("%.1f", historyValues[index])} / 10",
-                                color = HubWhite, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-                OutlinedButton(onClick = {
-                    performanceSkills.forEachIndexed { index, skill ->
-                        performanceScores[index] = 5f
-                        prefs.edit().putFloat("performance_$skill", 5f).apply()
-                    }
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Refresh, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Reiniciar evaluación")
+                if (completedVideos == 0) {
+                    Text("Los vídeos guardados que todavía no tienen un análisis completado no modifican tus estadísticas. Así evitamos inventar resultados.",
+                        color=HubMuted,fontSize=10.sp,lineHeight=15.sp)
                 }
             }
             else -> {
