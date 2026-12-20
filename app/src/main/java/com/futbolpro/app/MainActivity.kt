@@ -1123,8 +1123,8 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                             prefs,
                             "Diseña un plan semanal de fútbol realista y progresivo para mi posición y nivel. Incluye días, objetivo, ejercicios, duración, descanso y adaptación a mi objetivo principal. Evita cargas excesivas y explica cómo ajustar si siento dolor o fatiga."
                         )
-                        weeklyPlan = result
-                        prefs.edit().putString("weekly_ai_plan", result).apply()
+                        weeklyPlan = result.answer
+                        prefs.edit().putString("weekly_ai_plan", result.answer).apply()
                     } catch (e: Exception) {
                         weeklyError = e.message ?: "No se pudo generar el plan. Comprueba tu conexión."
                     }
