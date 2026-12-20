@@ -788,7 +788,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     Spacer(Modifier.height(15.dp))
     Section("ACCESO RÁPIDO", "Todo lo que necesitas para mejorar")
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Quick("IA del Jugador", "Resuelve tus dudas y mejora", Icons.Filled.AutoAwesome, Lime, { page = 3 }, Modifier.weight(1f))
+        Quick("IA del Jugador", "Resuelve tus dudas y mejora", Icons.Filled.AutoAwesome, Lime, coach, Modifier.weight(1f))
         Quick("Mi progreso", "Gráficas y estadísticas", Icons.Filled.TrendingUp, Blue, progress, Modifier.weight(1f))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
