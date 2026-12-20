@@ -122,6 +122,15 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
         }
     }
     val performanceAverage = performanceScores.average().toFloat()
+    LaunchedEffect(
+        waterGlasses, mealBreakfast, mealLunch, mealDinner, mealSnack,
+        weeklySessionGoal, weeklySessionsDone, weeklyMinutesGoal, weeklyMinutesDone,
+        challengeDone, matchCount, goals, assists, sessionRegisteredToday
+    ) {
+        if (prefs.getString("sb_user_id", null) != null) {
+            runCatching { SupabaseRest.savePlayerProfile(prefs) }
+        }
+    }
     val categories = listOf("Todos", "Favoritos", "Control", "Pase", "Disparo", "Regate", "Velocidad", "Agilidad", "Fuerza", "Movilidad", "Táctica", "Defensa", "Portero")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -361,7 +370,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
             }
             "Metas" -> {
                 Text("TUS OBJETIVOS SEMANALES", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Elige metas realistas y registra tus avances. Los datos se guardan en este teléfono.", color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("Elige metas realistas y registra tus avances. Con tu cuenta iniciada, también se respaldan en la nube.", color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
                 HubPanel {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -442,7 +451,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
             }
             "Retos" -> {
                 Text("RETOS Y CONSTANCIA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Marca los desafíos que completes. Se guardan en este dispositivo.", color = HubMuted, fontSize = 11.sp)
+                Text("Marca los desafíos que completes. Con tu cuenta iniciada, se respaldan y recuperan al volver a entrar.", color = HubMuted, fontSize = 11.sp)
                 val challenges = listOf("Completar una sesión técnica", "Practicar la pierna menos hábil", "Realizar movilidad y calentamiento", "Hacer 10 minutos de control", "Practicar pases con precisión", "Registrar un partido", "Hacer recuperación después de entrenar", "Revisar mis objetivos semanales", "Practicar escaneo antes de recibir", "Respetar un día de descanso")
                 HubPanel {
                     Text("$challengeDone / ${challenges.size} retos completados", color = HubLime, fontWeight = FontWeight.Bold)
