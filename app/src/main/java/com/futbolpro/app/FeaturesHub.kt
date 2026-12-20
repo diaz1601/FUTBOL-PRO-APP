@@ -2,6 +2,7 @@ package com.futbolpro.app
 
 import android.content.SharedPreferences
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -16,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -127,6 +130,22 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
         Spacer(Modifier.height(5.dp))
         Text("Explora FUTBOL PRO", color = HubWhite, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
         Text("Herramientas para entrenar, competir y progresar.", color = HubMuted, fontSize = 11.sp)
+        val sectionArtwork = when (section) {
+            "Biblioteca" -> R.drawable.art_training
+            "Retos" -> R.drawable.art_challenges
+            "Partidos" -> R.drawable.art_achievements
+            "Táctica" -> R.drawable.art_tactics_one
+            "Rendimiento" -> R.drawable.art_stadium_profile
+            "Nutrición" -> R.drawable.art_nutrition_energy
+            else -> R.drawable.art_brand_stadium
+        }
+        Spacer(Modifier.height(11.dp))
+        Image(
+            painter = painterResource(id = sectionArtwork),
+            contentDescription = "Imagen de la sección $section",
+            modifier = Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(18.dp)),
+            contentScale = ContentScale.Crop
+        )
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             listOf("Biblioteca", "Retos", "Partidos", "Táctica", "Rendimiento", "Nutrición", "Metas").forEach { tab ->
