@@ -191,8 +191,8 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         (query.isBlank() || it.name.contains(query, true) || it.detail.contains(query, true))
                     }
                 }
-                val drillsCompletedToday = remember(nutritionDay) {
-                    drills.count { prefs.getBoolean("drill_done_${nutritionDay}_${it.name}", false) }
+                var drillsCompletedToday by remember(nutritionDay) {
+                    mutableIntStateOf(drills.count { prefs.getBoolean("drill_done_${nutritionDay}_${it.name}", false) })
                 }
                 Text("${filtered.size} ejercicios encontrados · ${drillsCompletedToday} completados hoy", color = HubMuted, fontSize = 10.sp)
                 filtered.forEach { drill ->
@@ -230,6 +230,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             onClick = {
                                 if (!drillCompleted) {
                                     drillCompleted = true
+                                    drillsCompletedToday += 1
                                     prefs.edit()
                                         .putBoolean("drill_done_${nutritionDay}_${drill.name}", true)
                                         .putInt("goal_minutes_done_$goalWeekKey",
