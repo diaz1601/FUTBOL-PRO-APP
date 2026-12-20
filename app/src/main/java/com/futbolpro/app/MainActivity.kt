@@ -139,7 +139,7 @@ private fun FutbolPro(
     var notificationsOpen by remember { mutableStateOf(false) }
     var notificationsRead by remember { mutableStateOf(prefs.getBoolean("notifications_read", false)) }
 
-    LaunchedEffect(name, position, level, goal, water, sessions) {
+    LaunchedEffect(signedIn, name, position, level, goal, water, sessions) {
         save(name, position, level, goal, water, sessions)
         if (signedIn) runCatching { SupabaseRest.savePlayerProfile(prefs) }
     }
