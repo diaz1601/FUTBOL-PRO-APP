@@ -509,7 +509,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                 val drillCompletions = prefs.all.entries.count { it.key.startsWith("drill_done_") && it.value == true }
                 val lastTraining = prefs.getString("last_training_day","") ?: ""
                 val daysInactive = if (lastTraining.isBlank()) 0 else runCatching {
-                    val parsed = java.text.SimpleDateFormat("yyyyMMdd",java.util.Locale.US).parse(lastTraining)
+                    val parsed = java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).parse(lastTraining)
                     if (parsed == null) 0 else ((System.currentTimeMillis()-parsed.time)/86400000L).toInt().coerceAtLeast(0)
                 }.getOrDefault(0)
                 val inactivityPenalty = (daysInactive / 14).coerceAtMost(3) * 0.25f
