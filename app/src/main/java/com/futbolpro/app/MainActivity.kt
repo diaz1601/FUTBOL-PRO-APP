@@ -1592,6 +1592,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     var question by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var aiBusy by remember { mutableStateOf(false) }
+    var aiRemaining by remember { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
     val userKey = prefs.getString("sb_user_id", "local") ?: "local"
     val chat = remember(userKey) {
@@ -1645,7 +1646,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
             Spacer(Modifier.width(4.dp))
             Column(Modifier.weight(1f)) {
                 Text("IA DEL JUGADOR", color = White, fontWeight = FontWeight.Bold)
-                Text("IA CONVERSACIONAL · GEMINI", color = Lime, fontSize = 9.sp, letterSpacing = .7.sp)
+                Text("IA DEPORTIVA ESPECIALIZADA · 10 PREGUNTAS DIARIAS", color = Lime, fontSize = 9.sp, letterSpacing = .5.sp)
             }
             Icon(Icons.Filled.SportsSoccer, null, tint = Lime)
         }
@@ -1658,7 +1659,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("CHAT CON LA IA DEL JUGADOR", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                Text("Pregunta, recibe consejos y continúa la conversación. El historial se guarda en este dispositivo.", color = Muted, fontSize = 10.sp)
+                Text("Analiza tus preguntas de fútbol y adapta las respuestas a tu posición, nivel y objetivos. El historial se guarda en este dispositivo.", color = Muted, fontSize = 10.sp)
             }
             TextButton(onClick = {
                 chat.clear()
@@ -1666,6 +1667,10 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                 error = ""
             }, enabled = chat.isNotEmpty()) { Text("Borrar chat", color = Orange, fontSize = 10.sp) }
         }
+        Surface(color = CardAlt, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(if (aiRemaining >= 0) "PREGUNTAS DE HOY: $aiRemaining de 10 disponibles" else "LÍMITE DIARIO: 10 preguntas por cuenta · se renuevan cada día", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(11.dp))
+        }
+        Spacer(Modifier.height(8.dp))
         if (chat.isEmpty()) {
             Surface(color = CardAlt, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(13.dp)) {
@@ -1737,7 +1742,8 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                     aiBusy = true
                     try {
                         val response = SupabaseRest.askCoach(prefs, prompt, previous)
-                        chat.add("assistant" to response)
+                        aiRemaining = response.remaining
+                        chat.add("assistant" to response.answer)
                         saveChat()
                     } catch (e: Exception) {
                         if (chat.lastOrNull() == ("user" to prompt)) chat.removeAt(chat.lastIndex)
@@ -1759,7 +1765,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Lock, null, tint = Lime, modifier = Modifier.size(13.dp))
             Spacer(Modifier.width(5.dp))
-            Text("Conexión segura con Gemini. Inicia sesión y usa el nivel gratuito disponible.", color = Lime, fontSize = 10.sp)
+            Text("Consultas protegidas por cuenta. Las preguntas fallidas por errores del servicio no se descuentan.", color = Lime, fontSize = 10.sp)
         }
     }
     Section("PRUEBA PREGUNTÁNDOLE", "Toca una idea para enviarla al chat")
