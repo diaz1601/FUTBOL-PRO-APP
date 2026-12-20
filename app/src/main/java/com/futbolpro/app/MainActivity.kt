@@ -527,22 +527,16 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
         unfocusedLabelColor = Color(0xFFB5C9C1),
         cursorColor = Color(0xFF9AF2C6)
     )
-    Box(Modifier.fillMaxSize().background(
-        Brush.verticalGradient(listOf(Color(0xFF061712), Color(0xFF102D24), Color(0xFF07131D)))
-    )) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF2DD68B).copy(alpha = .20f), Color.Transparent),
-                center = androidx.compose.ui.geometry.Offset(w * .82f, h * .12f), radius = h * .36f),
-                radius = h * .36f, center = androidx.compose.ui.geometry.Offset(w * .82f, h * .12f))
-            drawCircle(Color.White.copy(alpha = .035f), w * .43f, androidx.compose.ui.geometry.Offset(w * .08f, h * .78f))
-            for (i in 0..5) {
-                val x = w * (.08f + i * .17f)
-                drawLine(Color.White.copy(alpha = .045f), androidx.compose.ui.geometry.Offset(x, h * .08f),
-                    androidx.compose.ui.geometry.Offset(x + w * .08f, h * .92f), 1.dp.toPx())
-            }
-        }
+    Box(Modifier.fillMaxSize().background(Color(0xFF050B12))) {
+        Image(
+            painter = painterResource(id = R.drawable.stadium_futuristic_green),
+            contentDescription = "Estadio FUTBOL PRO como fondo de inicio de sesión",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0x99030A12), Color(0xAA030A12), Color(0xCC030A12)))
+        ))
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -736,8 +730,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     progress: () -> Unit, coach: () -> Unit, profile: () -> Unit, library: () -> Unit, pro: () -> Unit) {
     Eyebrow("TU CENTRO DE RENDIMIENTO")
     Row(verticalAlignment = Alignment.CenterVertically) {
-        FutbolAvatar(62.dp)
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f)) {
             Text("¡Hola, " + name.ifBlank { "Jugador" } + "!", color = White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
             Text("$position  ·  Nivel $level", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -1620,7 +1613,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                         Text("Entrena con inteligencia.", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Consejos adaptados a tu posición y objetivo.", color = Color(0xFFD1E5E1), fontSize = 11.sp)
                     }
-                    CoachRobotAvatar(Modifier.size(76.dp))
+                    Spacer(Modifier.size(1.dp))
                 }
                 Spacer(Modifier.height(13.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1637,8 +1630,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     Spacer(Modifier.height(13.dp))
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CoachRobotAvatar(Modifier.size(70.dp))
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(4.dp))
             Column(Modifier.weight(1f)) {
                 Text("FUTBOL PRO COACH", color = White, fontWeight = FontWeight.Bold)
                 Text("MODO GRATUITO · SIN CRÉDITOS", color = Lime, fontSize = 9.sp, letterSpacing = .7.sp)
@@ -1679,8 +1671,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                     verticalAlignment = Alignment.Bottom
                 ) {
                     if (!isUser) {
-                        CoachRobotAvatar(Modifier.size(30.dp))
-                        Spacer(Modifier.width(7.dp))
+
                     }
                     Surface(
                         color = if (isUser) Color(0xFF176B55) else Color(0xFF172B2C),
@@ -1789,8 +1780,7 @@ private fun ProfilePage(
     Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF10382F))) {
         Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF174C3D), Color(0xFF101E2B)))).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FutbolAvatar(82.dp)
-                Spacer(Modifier.width(13.dp))
+                Spacer(Modifier.width(4.dp))
                 Column(Modifier.weight(1f)) {
                     Text("FICHA DEL JUGADOR", color = Color(0xFF9DECCB), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                     Spacer(Modifier.height(5.dp))
@@ -1815,7 +1805,6 @@ private fun ProfilePage(
         modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(20.dp)),
         contentScale = ContentScale.Crop
     )
-    Panel { PlayerAvatarEditor(prefs) }
     Panel {
         FieldLabel("NOMBRE")
         OutlinedTextField(name, setName, modifier = Modifier.fillMaxWidth(), singleLine = true,
