@@ -22,15 +22,20 @@ internal object CoachBrain {
         val profile = try {
             JSONObject(prefs.getString("onboarding_data", "{}") ?: "{}")
         } catch (_: Exception) { JSONObject() }
+        val ageGroup = profile.optString("age_group", "No especificado")
+        val preferredFoot = profile.optString("preferred_foot", "No especificado")
+        val experience = profile.optString("experience", "No especificada")
         val days = profile.optString("training_days_per_week", "3 días")
         val duration = profile.optString("session_duration", "45–60 minutos")
+        val trainingEnvironment = profile.optString("training_environment",
+            profile.optString("training_location", "espacio disponible"))
         val equipment = profile.optJSONArray("equipment")?.let { array ->
             (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }.joinToString(", ")
         }?.takeIf { it.isNotBlank() } ?: "balón y espacio disponible"
         val sessions = prefs.getInt("sessions", 0)
         val firstName = name.trim().substringBefore(" ").ifBlank { "jugador" }
-        val personal = "Para ti, $firstName ($position, nivel $level), con el objetivo de $goal."
-        val context = "Tu perfil indica $days de entrenamiento por semana y sesiones de $duration. Material registrado: $equipment."
+        val personal = "Para ti, $firstName ($position, nivel $level), con el objetivo de $goal. Tu pie dominante es $preferredFoot y tu experiencia es $experience."
+        val context = "Tu perfil indica edad $ageGroup, $days de entrenamiento por semana, sesiones de $duration y entorno $trainingEnvironment. Material registrado: $equipment. Adapta la propuesta a estos datos y prioriza técnica segura y recuperación."
         val recent = history.lastOrNull { it.first == "user" }?.second.orEmpty().lowercase(Locale.ROOT)
 
         if (q.contains("hola") || q.contains("buenas") || q.contains("quien eres") || q.contains("quién eres")) {
