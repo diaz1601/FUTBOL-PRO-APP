@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val HubCard get() = FutbolThemeCard
 private val HubLime = Color(0xFF45E36B)
@@ -84,6 +85,7 @@ private val drills = listOf(
 @Composable
 fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca") {
     var section by remember(initialSection) { mutableStateOf(initialSection) }
+    val coroutineScope = rememberCoroutineScope()
     val nutritionDay = remember { java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date()) }
     var waterGlasses by remember { mutableIntStateOf(if (prefs.getString("nutrition_water_day", "") == nutritionDay) prefs.getInt("nutrition_water_glasses", 0) else 0) }
     var mealBreakfast by remember { mutableStateOf(prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_breakfast", false)) }
@@ -240,6 +242,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                                             (weeklyMinutesDone + drill.minutes).coerceAtMost(weeklyMinutesGoal * 2))
                                         .apply()
                                     weeklyMinutesDone = (weeklyMinutesDone + drill.minutes).coerceAtMost(weeklyMinutesGoal * 2)
+                                    coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                                     if (!sessionRegisteredToday) {
                                         weeklySessionsDone = (weeklySessionsDone + 1).coerceAtMost(weeklySessionGoal)
                                         sessionRegisteredToday = true
