@@ -177,7 +177,7 @@ object SupabaseRest {
     suspend fun loadPlayerProfile(prefs: android.content.SharedPreferences): Boolean = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: return@withContext false
         val id = prefs.getString("sb_user_id", null) ?: return@withContext false
-        val rows = JSONArray(request("/rest/v1/profiles?select=display_name,playing_position,skill_level,preferred_foot,goals,performance_scores,total_sessions,water_glasses,completed_challenges&id=eq.$id&limit=1", "GET", token))
+        val rows = JSONArray(request("/rest/v1/profiles?select=display_name,playing_position,skill_level,preferred_foot,goals,performance_scores,total_sessions,water_glasses,completed_challenges,completed_drills&id=eq.$id&limit=1", "GET", token))
         if (rows.length() == 0) return@withContext false
         val row = rows.getJSONObject(0)
         val goals = row.optJSONArray("goals")
@@ -192,6 +192,12 @@ object SupabaseRest {
             val scoreKey = when(key) { "Tecnica" -> "Técnica"; else -> key }
             if (scores.has(scoreKey)) edit.putFloat("performance_$scoreKey", scores.optDouble(scoreKey,5.0).toFloat())
         }
+        val completedDrills = row.optJSONObject("completed_drills") ?: JSONObject()
+        val drillKeys = completedDrills.keys()
+        while (drillKeys.hasNext()) {
+            val drillKey = drillKeys.next()
+            if (completedDrills.optBoolean(drillKey, false)) edit.putBoolean(drillKey, true)
+        }
         edit.apply()
         true
     }
@@ -203,6 +209,9 @@ object SupabaseRest {
         listOf("Técnica","Velocidad","Resistencia","Control del balón","Pase","Finalización").forEach {
             scores.put(it, prefs.getFloat("performance_$it", 5f).toDouble())
         }
+        val completedDrills = JSONObject()
+        prefs.all.entries.filter { it.key.startsWith("drill_done_") && it.value == true }
+            .forEach { completedDrills.put(it.key, true) }
         val row = JSONObject().put("id", id)
             .put("display_name", prefs.getString("name","Jugador"))
             .put("playing_position", prefs.getString("position","Delantero"))
@@ -213,6 +222,7 @@ object SupabaseRest {
             .put("total_sessions", prefs.getInt("sessions",0))
             .put("water_glasses", prefs.getInt("water",0))
             .put("completed_challenges", prefs.getInt("challenge_done",0))
+            .put("completed_drills", completedDrills)
         request("/rest/v1/profiles?on_conflict=id","POST",token,row.toString(),"application/json",
             mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"))
     }
