@@ -217,10 +217,10 @@ private fun FutbolPro(
                 Row(Modifier.fillMaxWidth().heightIn(min = 64.dp, max = 76.dp).background(Color(0xF20B151D)).padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Filled.Menu, "Abrir menú", tint = Lime)
+                        IconButton(onClick = { extra = "more" }) {
+                            Icon(Icons.Filled.Menu, "Abrir opciones", tint = Lime)
                         }
-                        TextButton(onClick = { scope.launch { drawerState.open() } },
+                        TextButton(onClick = { extra = "more" },
                             contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
                             Text("Más", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
@@ -314,6 +314,11 @@ private fun FutbolPro(
                     Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp, vertical = 10.dp)) {
                         when (extra) {
+                            "more" -> MorePage(
+                                onNavigate = { target -> page = target; extra = "" },
+                                onSettings = { extra = "settings" },
+                                onLogout = { extra = "logout" }
+                            )
                             "nutrition" -> NutritionPage { extra = "" }
                             "habits" -> HabitsPage(prefs) { extra = "" }
                             "settings" -> SettingsPage(prefs, { extra = "" }, {
@@ -692,8 +697,8 @@ private fun BrandHeader() {
         )
         Spacer(Modifier.width(7.dp))
         Column(Modifier.widthIn(max = 158.dp)) {
-            Text("FUTBOL PRO", color = White, fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = .7.sp, maxLines = 1)
-            Text("TU ENTRENAMIENTO. TU EVOLUCIÓN.", color = Muted, fontSize = 7.sp, letterSpacing = .5.sp, maxLines = 1, softWrap = false)
+            Text("FOOTBALL PLAYER", color = White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = .7.sp, maxLines = 1)
+            Text("YOUR GAME. YOUR EVOLUTION.", color = Muted, fontSize = 7.sp, letterSpacing = .5.sp, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.clip(CircleShape).background(CardAlt).padding(horizontal = 9.dp, vertical = 7.dp),
@@ -1935,6 +1940,80 @@ private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Uni
         }
     }
     Text("Tus marcas se guardan en este teléfono y se reinician automáticamente cada día.", color = Muted, fontSize = 10.sp)
+}
+
+@Composable
+private fun MorePage(
+    onNavigate: (Int) -> Unit,
+    onSettings: () -> Unit,
+    onLogout: () -> Unit
+) {
+    val options = listOf(
+        listOf(Triple("Entrenamiento", "Rutinas y sesiones personales", Icons.Filled.FitnessCenter) to 1,
+            Triple("Progreso y estadísticas", "Revisa tu evolución", Icons.Filled.TrendingUp) to 2),
+        listOf(Triple("IA del Jugador", "Tu asistente inteligente", Icons.Filled.AutoAwesome) to 3,
+            Triple("Mi perfil", "Datos y objetivos personales", Icons.Filled.Person) to 4),
+        listOf(Triple("Biblioteca", "Ejercicios para mejorar", Icons.Filled.Explore) to 5,
+            Triple("Retos", "Desafíos y objetivos", Icons.Filled.EmojiEvents) to 6),
+        listOf(Triple("Partidos", "Registra tus actuaciones", Icons.Filled.SportsSoccer) to 7,
+            Triple("Rendimiento", "Evalúa tus habilidades", Icons.Filled.Insights) to 9),
+        listOf(Triple("Nutrición", "Alimentación deportiva", Icons.Filled.Restaurant) to 10,
+            Triple("Metas", "Objetivos semanales", Icons.Filled.Flag) to 11),
+        listOf(Triple("GPS y actividad", "Actividad y recorridos", Icons.Filled.MyLocation) to 13,
+            Triple("Mis videos", "Tus videos personales", Icons.Filled.VideoLibrary) to 14),
+        listOf(Triple("Conexiones", "Servicios conectados", Icons.Filled.CloudSync) to 15,
+            Triple("Mis rutinas", "Rutinas guardadas", Icons.Filled.Assignment) to 16)
+    )
+    Eyebrow("CENTRO DE OPCIONES")
+    Text("Más herramientas", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Todo tu entrenamiento en un solo lugar.", color = Muted, fontSize = 11.sp)
+    Spacer(Modifier.height(16.dp))
+    options.forEach { group ->
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+            group.forEach { entry ->
+                val item = entry.first
+                Card(
+                    modifier = Modifier.weight(1f).clickable { onNavigate(entry.second) },
+                    shape = RoundedCornerShape(17.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardBg)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Icon(item.third, null, tint = Lime, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.height(9.dp))
+                        Text(item.first, color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(item.second, color = Muted, fontSize = 9.sp, minLines = 2)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(9.dp))
+    }
+    Spacer(Modifier.height(8.dp))
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onSettings),
+        shape = RoundedCornerShape(15.dp),
+        colors = CardDefaults.cardColors(containerColor = CardBg)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Settings, null, tint = Blue)
+            Spacer(Modifier.width(10.dp))
+            Text("Configuración", color = White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Spacer(Modifier.weight(1f))
+            Icon(Icons.Filled.ChevronRight, null, tint = Muted)
+        }
+    }
+    Spacer(Modifier.height(9.dp))
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onLogout),
+        shape = RoundedCornerShape(15.dp),
+        colors = CardDefaults.cardColors(containerColor = CardBg)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Logout, null, tint = Orange)
+            Spacer(Modifier.width(10.dp))
+            Text("Cerrar sesión", color = Orange, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        }
+    }
 }
 
 @Composable
