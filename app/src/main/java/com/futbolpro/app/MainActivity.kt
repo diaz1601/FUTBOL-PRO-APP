@@ -172,6 +172,7 @@ private fun FutbolPro(
                             Triple("Inicio", Icons.Filled.Home, 0),
                             Triple("Entrenamiento", Icons.Filled.FitnessCenter, 1),
                             Triple("Progreso y estadísticas", Icons.Filled.TrendingUp, 2),
+                            Triple("IA del Jugador", Icons.Filled.AutoAwesome, 3),
                             Triple("Mi perfil", Icons.Filled.Person, 4),
                             Triple("Biblioteca", Icons.Filled.Explore, 5),
                             Triple("Retos", Icons.Filled.EmojiEvents, 6),
@@ -333,6 +334,7 @@ private fun FutbolPro(
                                     doneToday = true
                                 })
                                 2 -> ProgressPage(sessions, water, prefs)
+                                3 -> CoachPage(name, position, level, goal, prefs)
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
@@ -786,6 +788,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     Spacer(Modifier.height(15.dp))
     Section("ACCESO RÁPIDO", "Todo lo que necesitas para mejorar")
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Quick("IA del Jugador", "Resuelve tus dudas y mejora", Icons.Filled.AutoAwesome, Lime, { page = 3 }, Modifier.weight(1f))
         Quick("Mi progreso", "Gráficas y estadísticas", Icons.Filled.TrendingUp, Blue, progress, Modifier.weight(1f))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1607,13 +1610,13 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         prefs.edit().putString("coach_chat_$userKey", saved.toString()).apply()
     }
 
-    Eyebrow("ENTRENADOR INTELIGENTE")
+    Eyebrow("ASISTENTE INTELIGENTE DEL JUGADOR")
     Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBg)) {
         Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF173A35), Color(0xFF14212A)))).padding(17.dp)) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("TU COACH PERSONAL", color = Color(0xFF8EF0C7), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Text("TU ASISTENTE PERSONAL", color = Color(0xFF8EF0C7), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                         Text("Entrena con inteligencia.", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Consejos adaptados a tu posición y objetivo.", color = Color(0xFFD1E5E1), fontSize = 11.sp)
                     }
@@ -1732,7 +1735,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                         chat.add("assistant" to response)
                         saveChat()
                     } catch (e: Exception) {
-                        error = e.message ?: "No se pudo conectar con el entrenador IA."
+                        error = e.message ?: "No se pudo conectar con la IA del jugador."
                     }
                     aiBusy = false
                 }
