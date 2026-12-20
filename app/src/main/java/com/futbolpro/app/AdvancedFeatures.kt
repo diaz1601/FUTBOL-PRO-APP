@@ -283,7 +283,7 @@ private val PB get() = FutbolThemeBg
   Text("COACH IA · MODO GRATUITO",color=PX,fontWeight=FontWeight.Bold)
   Text("El Coach responde desde el propio teléfono usando tu posición, nivel y objetivo. No necesita créditos ni una API de pago.",color=PM,fontSize=11.sp)
   OutlinedTextField(coachQuestion,{coachQuestion=it},modifier=Modifier.fillMaxWidth(),minLines=2,label={Text("Pregunta a tu entrenador IA")})
-  Button(enabled=signedIn&&!busy&&coachQuestion.isNotBlank(),onClick={scope.launch { busy=true;message=try{SupabaseRest.askCoach(prefs,coachQuestion)}catch(e:Exception){e.message ?: "No se pudo contactar al entrenador IA"};busy=false }},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Preguntar al Coach IA")}
+  Button(enabled=signedIn&&!busy&&coachQuestion.isNotBlank(),onClick={scope.launch { busy=true;message=try{SupabaseRest.askCoach(prefs,coachQuestion).answer}catch(e:Exception){e.message ?: "No se pudo contactar al entrenador IA"};busy=false }},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Preguntar al Coach IA")}
   Text("Modo local gratuito: las respuestas se generan en el dispositivo.",color=PX,fontSize=10.sp)
  }
  ProCard {
