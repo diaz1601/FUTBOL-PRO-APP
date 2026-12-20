@@ -191,8 +191,14 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         (query.isBlank() || it.name.contains(query, true) || it.detail.contains(query, true))
                     }
                 }
-                Text("${filtered.size} ejercicios encontrados", color = HubMuted, fontSize = 10.sp)
+                val drillsCompletedToday = remember(nutritionDay) {
+                    drills.count { prefs.getBoolean("drill_done_${nutritionDay}_${it.name}", false) }
+                }
+                Text("${filtered.size} ejercicios encontrados · ${drillsCompletedToday} completados hoy", color = HubMuted, fontSize = 10.sp)
                 filtered.forEach { drill ->
+                    var drillCompleted by remember(drill.name, nutritionDay) {
+                        mutableStateOf(prefs.getBoolean("drill_done_${nutritionDay}_${drill.name}", false))
+                    }
                     HubPanel {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             DrillVisual(drill.category)
@@ -219,6 +225,32 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             color = HubWhite, fontSize = 10.sp, lineHeight = 15.sp)
                         Spacer(Modifier.height(7.dp))
                         ExerciseVideoButton(drill.name, drill.category)
+                        Spacer(Modifier.height(8.dp))
+                        Button(
+                            onClick = {
+                                if (!drillCompleted) {
+                                    drillCompleted = true
+                                    prefs.edit()
+                                        .putBoolean("drill_done_${nutritionDay}_${drill.name}", true)
+                                        .putInt("goal_minutes_done_$goalWeekKey",
+                                            (weeklyMinutesDone + drill.minutes).coerceAtMost(weeklyMinutesGoal * 2))
+                                        .apply()
+                                    weeklyMinutesDone = (weeklyMinutesDone + drill.minutes).coerceAtMost(weeklyMinutesGoal * 2)
+                                }
+                            },
+                            enabled = !drillCompleted,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (drillCompleted) HubCard else HubLime,
+                                contentColor = if (drillCompleted) HubMuted else Color(0xFF080B09),
+                                disabledContainerColor = HubCard,
+                                disabledContentColor = HubLime
+                            )
+                        ) {
+                            Icon(if (drillCompleted) Icons.Filled.CheckCircle else Icons.Filled.Check, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (drillCompleted) "Ejercicio completado" else "Completar · +${drill.minutes} min")
+                        }
                     }
                 }
                 if (filtered.isEmpty()) Text("No hay ejercicios con esa búsqueda.", color = HubMuted, fontSize = 12.sp)
