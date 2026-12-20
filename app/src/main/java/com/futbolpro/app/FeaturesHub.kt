@@ -135,7 +135,6 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
             "Biblioteca" -> R.drawable.art_training
             "Retos" -> R.drawable.art_challenges
             "Partidos" -> R.drawable.art_achievements
-            "Táctica" -> R.drawable.art_tactics_one
             "Rendimiento" -> R.drawable.art_stadium_profile
             "Nutrición" -> R.drawable.art_nutrition_energy
             else -> R.drawable.art_brand_stadium
@@ -149,7 +148,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
         )
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            listOf("Biblioteca", "Retos", "Partidos", "Táctica", "Rendimiento", "Nutrición", "Metas").forEach { tab ->
+            listOf("Biblioteca", "Retos", "Partidos", "Rendimiento", "Nutrición", "Metas").forEach { tab ->
                 val selected = section == tab
                 Surface(onClick = { section = tab }, color = if (selected) HubLime else HubCard,
                     shape = RoundedCornerShape(10.dp), modifier = Modifier.width(88.dp)) {
