@@ -176,7 +176,6 @@ private fun FutbolPro(
                             Triple("Biblioteca", Icons.Filled.Explore, 5),
                             Triple("Retos", Icons.Filled.EmojiEvents, 6),
                             Triple("Partidos", Icons.Filled.SportsSoccer, 7),
-                            Triple("Táctica", Icons.Filled.Sports, 8),
                             Triple("Rendimiento", Icons.Filled.Insights, 9),
                             Triple("Nutrición", Icons.Filled.Restaurant, 10),
                             Triple("Metas", Icons.Filled.Flag, 11),
@@ -291,23 +290,20 @@ private fun FutbolPro(
                 if (extra == "logout") {
                     LaunchedEffect(extra) { SupabaseRest.signOut(prefs); signedIn = false; extra = "" }
                 }
-                if (extra.isEmpty() && page in 5..11) {
+                if (extra.isEmpty() && (page in 5..7 || page in 9..11)) {
                     val section = when (page) {
                         5 -> "Biblioteca"
                         6 -> "Retos"
                         7 -> "Partidos"
-                        8 -> "Táctica"
                         9 -> "Rendimiento"
                         10 -> "Nutrición"
                         else -> "Metas"
                     }
                     Box(Modifier.fillMaxSize().padding(padding)) { FeaturesHub(prefs, initialSection = section) }
-                } else if (extra.isEmpty() && (page in 12..15 || page == 17)) {
+                } else if (extra.isEmpty() && page in 13..15) {
                     val tool = when (page) {
-                        12 -> "Equipo"
                         13 -> "GPS"
                         14 -> "Media"
-                        17 -> "Pizarra"
                         else -> "Conexiones"
                     }
                     Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs, initialTab = tool) }
