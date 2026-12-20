@@ -1042,7 +1042,12 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     blocks.forEachIndexed { index, block ->
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                DrillArtwork(index = index, completed = checked[index], modifier = Modifier.size(width = 86.dp, height = 72.dp))
+                Image(
+                    painter = painterResource(id = R.drawable.art_training),
+                    contentDescription = "Ejercicio de entrenamiento",
+                    modifier = Modifier.size(width = 86.dp, height = 72.dp).clip(RoundedCornerShape(10.dp)),
+                    contentScale = ContentScale.Crop
+                )
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text(block.first, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
