@@ -30,7 +30,7 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
     val scope = rememberCoroutineScope()
     var step by remember { mutableIntStateOf(0) }
     var playerName by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
-    var userRole by remember { mutableStateOf(prefs.getString("user_role", "player") ?: "player") }
+    val userRole = "player"
     var coachExperience by remember { mutableStateOf("1–3 años") }
     var teamName by remember { mutableStateOf("Mi equipo") }
     var coachingCategory by remember { mutableStateOf("Fútbol base") }
@@ -81,17 +81,9 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
             Spacer(Modifier.height(18.dp))
             when (step) {
                 0 -> {
-                    OnboardChoice("¿Cómo vas a usar FUTBOL PRO?", if (userRole == "coach") "Entrenador" else "Jugador", listOf("Jugador", "Entrenador")) { userRole = if (it == "Entrenador") "coach" else "player" }
                     OnboardField(if (userRole == "coach") "¿Cómo te llamas, entrenador?" else "¿Cómo te llamas?") {
                         OutlinedTextField(playerName, { playerName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Tu nombre") })
                     }
-                    if (userRole == "coach") {
-                        OnboardChoice("¿Cuánto tiempo llevas entrenando?", coachExperience, listOf("Estoy empezando", "Menos de 1 año", "1–3 años", "4–7 años", "Más de 7 años")) { coachExperience = it }
-                        OnboardChoice("¿A qué categoría entrenas?", coachingCategory, listOf("Fútbol base", "Juvenil", "Amateur", "Semiprofesional", "Profesional", "Entrenamiento personal", "Varias categorías")) { coachingCategory = it }
-                        OnboardField("¿Cómo se llama tu equipo o academia?") {
-                            OutlinedTextField(teamName, { teamName = it }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        }
-                    } else {
                     OnboardChoice("¿En qué grupo de edad estás?", ageGroup, listOf("Menos de 13 años", "13–15 años", "16–17 años", "18–24 años", "25–34 años", "35 años o más", "Prefiero no decirlo")) { ageGroup = it }
                     OnboardChoice("¿Cuál es tu posición principal?", position, positions) { position = it }
                     OnboardChoice("¿Con qué pie juegas mejor?", foot, listOf("Derecho", "Izquierdo", "Ambos")) { foot = it }
@@ -156,11 +148,8 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                                 try {
                                     val data = JSONObject()
                                         .put("player_name", playerName.trim())
-                                        .put("user_role", userRole)
-                                        .put("coach_experience", coachExperience)
-                                        .put("team_name", teamName.trim())
-                                        .put("coaching_category", coachingCategory)
-                                        .put("age_group", ageGroup)
+                                        .put("user_role", "player")
+                                                                                                                                                                .put("age_group", ageGroup)
                                         .put("position", position)
                                         .put("preferred_foot", foot)
                                         .put("skill_level", level)
@@ -176,9 +165,7 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                                         .put("coach_style", style)
                                     prefs.edit()
                                         .putString("name", playerName.trim())
-                                        .putString("user_role", userRole)
-                                        .putString("team_name", teamName.trim())
-                                        .putString("coaching_category", coachingCategory)
+                                        .putString("user_role", "player")
                                         .putString("position", position)
                                         .putString("preferred_foot", foot)
                                         .putString("level", level)
