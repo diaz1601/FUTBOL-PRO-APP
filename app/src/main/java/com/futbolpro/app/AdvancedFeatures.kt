@@ -122,6 +122,27 @@ private val PB get() = FutbolThemeBg
   }
   OutlinedTextField(notes,{notes=it;prefs.edit().putString("pro_coach_notes",it).apply()},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Notas del entrenador")})
   Text("Los datos se guardan localmente en este dispositivo.",color=PM,fontSize=10.sp)
+  OutlinedButton(
+   onClick={
+    val roster=buildString {
+     appendLine("PLANTILLA · $title")
+     appendLine("Jugadores: ${names.size}")
+     names.forEachIndexed { index, player -> appendLine("${index+1}. $player") }
+    }
+    runCatching {
+     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+      type="text/plain"
+      putExtra(Intent.EXTRA_SUBJECT,"Plantilla · $title")
+      putExtra(Intent.EXTRA_TEXT,roster)
+     },"Compartir plantilla"))
+    }
+   },
+   modifier=Modifier.fillMaxWidth()
+  ) {
+   Icon(Icons.Filled.Share,null)
+   Spacer(Modifier.width(8.dp))
+   Text("Compartir plantilla")
+  }
  }
 }
 @Composable private fun TacticalBoard(prefs:android.content.SharedPreferences) {
