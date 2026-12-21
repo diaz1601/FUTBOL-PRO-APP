@@ -2122,6 +2122,16 @@ private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Uni
             addAll(items.indices.map { prefs.getBoolean("habit_${day}_$it", false) })
         }
     }
+    val weekDates = (0..6).map { offset ->
+        val calendar = java.util.Calendar.getInstance()
+        calendar.add(java.util.Calendar.DAY_OF_YEAR, -offset)
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+    }
+    val weekCounts = weekDates.map { date ->
+        items.indices.count { index -> prefs.getBoolean("habit_${date}_${index}", false) }
+    }
+    val weekTotal = weekCounts.sum()
+    val bestDay = weekCounts.maxOrNull() ?: 0
     BackHeader("RUTINA DIARIA", back)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Image(
@@ -2149,6 +2159,31 @@ private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Uni
         Spacer(Modifier.height(8.dp))
         LinearProgressIndicator(progress = { checked.count { it }.toFloat() / items.size.toFloat() },
             modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape), color = Lime, trackColor = CardAlt)
+    }
+    Panel {
+        Text("RESUMEN DE LOS ÚLTIMOS 7 DÍAS", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(7.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("$weekTotal / 35", color = White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text("hábitos completados", color = Muted, fontSize = 10.sp)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("$bestDay / ${items.size}", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("mejor día", color = Muted, fontSize = 10.sp)
+            }
+        }
+        Spacer(Modifier.height(9.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+            weekCounts.reversed().forEachIndexed { index, count ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape)
+                        .background(if (count == items.size) Lime else if (count > 0) Blue else CardAlt))
+                    Spacer(Modifier.height(4.dp))
+                    Text(listOf("L","M","X","J","V","S","D")[index], color = Muted, fontSize = 8.sp)
+                }
+            }
+        }
     }
     items.forEachIndexed { i, item ->
         Panel {
