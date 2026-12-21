@@ -353,7 +353,7 @@ private fun FutbolPro(
                                 3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { answer -> PlayerRoutineStore.save(prefs, answer).forEach { routine -> scope.launch { runCatching { SupabaseRest.savePlayerRoutine(prefs, routine) } } } }, onOpenRoutines = { page = 16 })
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
-                                17 -> PlayerCvPage(prefs, name, position, level)
+                                17 -> PlayerCvPage(prefs, name, position, level) { page = 0 }
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
                                     { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
                                     { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
@@ -692,7 +692,7 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
 }
 
 @Composable
-private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,position:String,level:String) {
+private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,position:String,level:String,onBack:()->Unit) {
  var fullName by remember{mutableStateOf(prefs.getString("cv_full_name",name)?:name)}
  var age by remember{mutableStateOf(prefs.getString("cv_age","")?:"")}
  var height by remember{mutableStateOf(prefs.getString("cv_height","")?:"")}
@@ -711,7 +711,7 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
   if(contact.isNotBlank()||email.isNotBlank()){appendLine();appendLine("CONTACTO");if(contact.isNotBlank())appendLine("Teléfono: $contact");if(email.isNotBlank())appendLine("Correo: $email")}
  }
  val ctx=LocalContext.current
- BackHeader("CV FUTBOLÍSTICO"){ }
+ BackHeader("CV FUTBOLÍSTICO",onBack)
  Text("Crea tu perfil deportivo y compártelo con clubes, entrenadores o representantes.",color=Muted,fontSize=11.sp)
  Spacer(Modifier.height(12.dp))
  Panel {
