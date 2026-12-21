@@ -269,11 +269,10 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
                             remaining = timerDuration
                             timerRunning = true
                         }
+                        routine.put("completed", JSONArray(nextCompleted.sorted()))
                         PlayerRoutineStore.update(prefs, id, nextCompleted)
-                        val updatedRoutine = JSONObject(routine.toString())
-                            .put("completed", JSONArray(nextCompleted.sorted()))
                         scope.launch {
-                            runCatching { SupabaseRest.updatePlayerRoutine(prefs, updatedRoutine) }
+                            runCatching { SupabaseRest.updatePlayerRoutine(prefs, routine) }
                         }
                     })
                     Column(Modifier.weight(1f)) {
