@@ -352,6 +352,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                                     "nutrition_dinner" -> mealDinner = value
                                 }
                                 prefs.edit().putString("nutrition_meals_day", nutritionDay).putBoolean(key, value).apply()
+                                coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                             }, colors = CheckboxDefaults.colors(checkedColor = HubLime, uncheckedColor = HubMuted))
                             Text(label, color = HubWhite, fontSize = 12.sp)
                         }
@@ -366,6 +367,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             onClick = {
                                 waterGlasses = (waterGlasses - 1).coerceAtLeast(0)
                                 prefs.edit().putString("nutrition_water_day", nutritionDay).putInt("nutrition_water_glasses", waterGlasses).apply()
+                                coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                             },
                             modifier = Modifier.weight(1f),
                             enabled = waterGlasses > 0
@@ -374,6 +376,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             onClick = {
                                 waterGlasses += 1
                                 prefs.edit().putString("nutrition_water_day", nutritionDay).putInt("nutrition_water_glasses", waterGlasses).apply()
+                                coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                             },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))
