@@ -708,6 +708,8 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
   if(age.isNotBlank())appendLine("EDAD: $age");if(height.isNotBlank())appendLine("ALTURA: $height");if(foot.isNotBlank())appendLine("PIE DOMINANTE: $foot");if(club.isNotBlank())appendLine("CLUB / EQUIPO: $club")
   if(experience.isNotBlank()){appendLine();appendLine("EXPERIENCIA");appendLine(experience)}
   if(achievements.isNotBlank()){appendLine();appendLine("LOGROS Y ESTADÍSTICAS");appendLine(achievements)}
+  val matches=prefs.getInt("match_count",0);val goals=prefs.getInt("match_goals",0);val assists=prefs.getInt("match_assists",0)
+  if(matches>0){appendLine();appendLine("ESTADÍSTICAS REGISTRADAS");appendLine("Partidos: $matches");appendLine("Goles: $goals");appendLine("Asistencias: $assists");appendLine("Participaciones de gol: ${goals+assists}")}
   if(contact.isNotBlank()||email.isNotBlank()){appendLine();appendLine("CONTACTO");if(contact.isNotBlank())appendLine("Teléfono: $contact");if(email.isNotBlank())appendLine("Correo: $email")}
  }
  val ctx=LocalContext.current
