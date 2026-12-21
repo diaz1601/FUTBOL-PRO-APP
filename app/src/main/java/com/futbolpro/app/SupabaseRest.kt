@@ -190,7 +190,8 @@ object SupabaseRest {
                 key.startsWith("session_note_") ||
                 key.startsWith("session_effort_") ||
                 key.startsWith("recovery_marked_") ||
-                key.startsWith("habit_")
+                key.startsWith("habit_") ||
+                key.startsWith("training_block_")
             if (shouldKeep && value != null) data.put(key, value)
         }
         return data
