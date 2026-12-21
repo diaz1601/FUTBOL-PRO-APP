@@ -1042,6 +1042,14 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         }
     }
     val finished = checked.count { it }
+    val trainingWeek = (0..6).map { offset ->
+        val calendar = Calendar.getInstance()
+        calendar.add(Calendar.DAY_OF_YEAR, -offset)
+        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+        blocks.indices.count { index -> prefs.getBoolean("training_block_${date}_${index}", false) }
+    }
+    val trainingWeekTotal = trainingWeek.sum()
+    val trainingWeekCompleted = trainingWeek.count { it == blocks.size }
     Eyebrow("CENTRO DE ENTRENAMIENTO")
     Text("Tu sesión de hoy", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
     Text("Un entrenamiento adaptado a tu posición: $position · $level", color = Muted, fontSize = 12.sp)
@@ -1064,6 +1072,33 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         }
         Spacer(Modifier.height(6.dp))
         LinearProgressIndicator(progress = { finished / blocks.size.toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = Lime, trackColor = CardAlt)
+    }
+    Panel {
+        Text("ACTIVIDAD DE LOS ÚLTIMOS 7 DÍAS", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Spacer(Modifier.height(7.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("$trainingWeekCompleted / 7", color = White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text("sesiones completas", color = Muted, fontSize = 10.sp)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("$trainingWeekTotal / ${blocks.size * 7}", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("bloques realizados", color = Muted, fontSize = 10.sp)
+            }
+        }
+        Spacer(Modifier.height(9.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            trainingWeek.reversed().forEachIndexed { index, count ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.fillMaxWidth().height((count * 6 + 3).dp).clip(RoundedCornerShape(5.dp))
+                            .background(if (count == blocks.size) Lime else if (count > 0) Blue else CardAlt))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(if (index == 6) "HOY" else "-${6 - index}", color = Muted, fontSize = 8.sp)
+                }
+            }
+        }
     }
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
