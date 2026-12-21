@@ -97,11 +97,15 @@ class MainActivity : ComponentActivity() {
                 prefs.getString("position", "Delantero") ?: "Delantero",
                 prefs.getString("level", "Intermedio") ?: "Intermedio",
                 prefs.getString("goal", "Mejorar rendimiento") ?: "Mejorar rendimiento",
-                prefs.getInt("water", 0), prefs.getInt("sessions", 0),
+                if (prefs.getString("nutrition_water_day", "") == SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())) prefs.getInt("nutrition_water_glasses", 0) else 0,
+                prefs.getInt("sessions", 0),
                 { n, p, l, g, w, s ->
                     prefs.edit().putString("name", n).putString("position", p)
                         .putString("level", l).putString("goal", g)
-                        .putInt("water", w).putInt("sessions", s).apply()
+                        .putInt("water", w)
+                        .putString("nutrition_water_day", SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()))
+                        .putInt("nutrition_water_glasses", w)
+                        .putInt("sessions", s).apply()
                 }
                 )
             }
@@ -134,6 +138,12 @@ private fun FutbolPro(
     var goal by remember { mutableStateOf(initialGoal) }
     var water by remember { mutableIntStateOf(initialWater) }
     var sessions by remember { mutableIntStateOf(initialSessions) }
+    LaunchedEffect(page) {
+        val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        water = if (prefs.getString("nutrition_water_day", "") == today) {
+            prefs.getInt("nutrition_water_glasses", 0)
+        } else 0
+    }
     var doneToday by remember { mutableStateOf(prefs.getString("last_training_day", "") == todayKey()) }
     var extra by remember { mutableStateOf("") }
     var signedIn by remember { mutableStateOf(!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) }
