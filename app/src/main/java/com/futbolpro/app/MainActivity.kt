@@ -227,7 +227,7 @@ private fun FutbolPro(
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
                             Icon(Icons.Filled.Menu, "Abrir opciones", tint = Lime)
                         }
-                        TextButton(onClick = { scope.launch { drawerState.open() } },
+                        TextButton(onClick = { extra = "more" },
                             contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
                             Text("Más", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
