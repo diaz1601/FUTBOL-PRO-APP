@@ -6,6 +6,8 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.clip
@@ -190,7 +193,8 @@ private fun FutbolPro(
                             Triple("GPS y actividad", Icons.Filled.MyLocation, 13),
                             Triple("Mis videos", Icons.Filled.VideoLibrary, 14),
                             Triple("Conexiones", Icons.Filled.CloudSync, 15),
-                            Triple("Mis rutinas", Icons.Filled.Assignment, 16)
+                            Triple("Mis rutinas", Icons.Filled.Assignment, 16),
+                            Triple("CV futbolístico", Icons.Filled.Badge, 17)
                         ).forEach { item ->
                             NavigationDrawerItem(
                                 label = { Text(item.first, fontWeight = if (page == item.third && extra.isEmpty()) FontWeight.Bold else FontWeight.Normal) },
@@ -349,6 +353,7 @@ private fun FutbolPro(
                                 3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { answer -> PlayerRoutineStore.save(prefs, answer).forEach { routine -> scope.launch { runCatching { SupabaseRest.savePlayerRoutine(prefs, routine) } } } }, onOpenRoutines = { page = 16 })
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
+                                17 -> PlayerCvPage(prefs, name, position, level)
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
                                     { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
                                     { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
@@ -633,65 +638,96 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
 
 @Composable
 private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> Unit, signOut: () -> Unit) {
-    var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
-    var restSoundEnabled by remember { mutableStateOf(prefs.getBoolean("rest_sound_enabled", true)) }
-    var restVibrationEnabled by remember { mutableStateOf(prefs.getBoolean("rest_vibration_enabled", true)) }
-    BackHeader("CONFIGURACIÓN", back)
-    Text("Tu cuenta y tu aplicación.", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-    Spacer(Modifier.height(14.dp))
-    Panel {
-        Text("CUENTA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text(prefs.getString("sb_email", "Correo no disponible") ?: "Correo no disponible",
-            color = White, fontWeight = FontWeight.SemiBold)
-        Text("Sesión protegida en este dispositivo.", color = Muted, fontSize = 10.sp)
-    }
-    Panel {
-        Text("APARIENCIA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (darkMode) "Modo oscuro" else "Modo claro", color = White, fontWeight = FontWeight.SemiBold)
-                Text(if (darkMode) "Fondo oscuro, tarjetas profundas y acentos verdes." else "Fondo claro, tarjetas blancas y acentos verdes.", color = Muted, fontSize = 11.sp)
-            }
-            Switch(checked = darkMode, onCheckedChange = {
-                darkMode = it
-                prefs.edit().putBoolean("dark_mode", it).apply()
-                activePalette.value = if (it) darkPalette else lightPalette
-            })
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !darkMode, onClick = { darkMode = false; prefs.edit().putBoolean("dark_mode", false).apply(); activePalette.value = lightPalette }, label = { Text("☀ Claro") })
-            FilterChip(selected = darkMode, onClick = { darkMode = true; prefs.edit().putBoolean("dark_mode", true).apply(); activePalette.value = darkPalette }, label = { Text("☾ Oscuro") })
-        }
-    }
-    Panel {
-        Text("TEMPORIZADOR DE DESCANSO", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text("Elige cómo quieres que te avise cuando termine el descanso.", color = Muted, fontSize = 11.sp)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Aviso con sonido", color = White, fontWeight = FontWeight.SemiBold)
-                Text("Reproduce un pitido al terminar.", color = Muted, fontSize = 10.sp)
-            }
-            Switch(checked = restSoundEnabled, onCheckedChange = {
-                restSoundEnabled = it
-                prefs.edit().putBoolean("rest_sound_enabled", it).apply()
-            })
-        }
-        Divider(color = CardAlt)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Aviso con vibración", color = White, fontWeight = FontWeight.SemiBold)
-                Text("Usa la respuesta háptica del teléfono.", color = Muted, fontSize = 10.sp)
-            }
-            Switch(checked = restVibrationEnabled, onCheckedChange = {
-                restVibrationEnabled = it
-                prefs.edit().putBoolean("rest_vibration_enabled", it).apply()
-            })
-        }
-    }
-    Button(onClick = signOut, modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE9D6), contentColor = Orange)) {
-        Icon(Icons.Filled.Logout, null); Spacer(Modifier.width(8.dp)); Text("Cerrar sesión")
-    }
+ val ctx=LocalContext.current
+ var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode",true)) }
+ var restSoundEnabled by remember { mutableStateOf(prefs.getBoolean("rest_sound_enabled",true)) }
+ var restVibrationEnabled by remember { mutableStateOf(prefs.getBoolean("rest_vibration_enabled",true)) }
+ var reminderEnabled by remember { mutableStateOf(prefs.getBoolean("training_reminder_enabled",false)) }
+ fun enableReminder() {
+  val request=androidx.work.PeriodicWorkRequestBuilder<TrainingReminderWorker>(24,java.util.concurrent.TimeUnit.HOURS).build()
+  androidx.work.WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("futbolpro_daily_reminder",androidx.work.ExistingPeriodicWorkPolicy.UPDATE,request)
+  reminderEnabled=true;prefs.edit().putBoolean("training_reminder_enabled",true).apply()
+ }
+ val permissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)enableReminder() else {reminderEnabled=false;prefs.edit().putBoolean("training_reminder_enabled",false).apply()}}
+ BackHeader("CONFIGURACIÓN",back)
+ Text("Tu cuenta y tu aplicación.",color=White,fontSize=25.sp,fontWeight=FontWeight.ExtraBold)
+ Spacer(Modifier.height(14.dp))
+ Panel {
+  Text("CUENTA",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Text(prefs.getString("sb_email","Correo no disponible")?:"Correo no disponible",color=White,fontWeight=FontWeight.SemiBold)
+  Text("Sesión protegida en este dispositivo.",color=Muted,fontSize=10.sp)
+ }
+ Panel {
+  Text("APARIENCIA",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Row(verticalAlignment=Alignment.CenterVertically) {
+   Column(Modifier.weight(1f)){Text(if(darkMode)"Modo oscuro" else "Modo claro",color=White,fontWeight=FontWeight.SemiBold);Text(if(darkMode)"Fondo oscuro, tarjetas profundas y acentos verdes." else "Fondo claro, tarjetas blancas y acentos verdes.",color=Muted,fontSize=11.sp)}
+   Switch(checked=darkMode,onCheckedChange={darkMode=it;prefs.edit().putBoolean("dark_mode",it).apply();activePalette.value=if(it)darkPalette else lightPalette})
+  }
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   FilterChip(selected=!darkMode,onClick={darkMode=false;prefs.edit().putBoolean("dark_mode",false).apply();activePalette.value=lightPalette},label={Text("☀ Claro")})
+   FilterChip(selected=darkMode,onClick={darkMode=true;prefs.edit().putBoolean("dark_mode",true).apply();activePalette.value=darkPalette},label={Text("☾ Oscuro")})
+  }
+ }
+ Panel {
+  Text("NOTIFICACIONES Y RECORDATORIOS",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Text("Controla desde aquí el recordatorio diario de entrenamiento.",color=Muted,fontSize=11.sp)
+  Row(verticalAlignment=Alignment.CenterVertically){
+   Column(Modifier.weight(1f)){Text("Recordatorio diario",color=White,fontWeight=FontWeight.SemiBold);Text("Te recuerda revisar tu plan y entrenar a tu ritmo.",color=Muted,fontSize=10.sp)}
+   Switch(checked=reminderEnabled,onCheckedChange={enabled->
+    if(!enabled){androidx.work.WorkManager.getInstance(ctx).cancelUniqueWork("futbolpro_daily_reminder");reminderEnabled=false;prefs.edit().putBoolean("training_reminder_enabled",false).apply()}
+    else if(android.os.Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(ctx,android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    else enableReminder()
+   })
+  }
+  Text("Android puede retrasar las notificaciones para ahorrar batería. También puedes revisar los permisos desde los ajustes del teléfono.",color=Muted,fontSize=10.sp)
+ }
+ Panel {
+  Text("TEMPORIZADOR DE DESCANSO",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Text("Elige cómo quieres que te avise cuando termine el descanso.",color=Muted,fontSize=11.sp)
+  Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Aviso con sonido",color=White,fontWeight=FontWeight.SemiBold);Text("Reproduce un pitido al terminar.",color=Muted,fontSize=10.sp)};Switch(checked=restSoundEnabled,onCheckedChange={restSoundEnabled=it;prefs.edit().putBoolean("rest_sound_enabled",it).apply()})}
+  Divider(color=CardAlt)
+  Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Aviso con vibración",color=White,fontWeight=FontWeight.SemiBold);Text("Usa la respuesta háptica del teléfono.",color=Muted,fontSize=10.sp)};Switch(checked=restVibrationEnabled,onCheckedChange={restVibrationEnabled=it;prefs.edit().putBoolean("rest_vibration_enabled",it).apply()})}
+ }
+ Button(onClick=signOut,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFE9D6),contentColor=Orange)){Icon(Icons.Filled.Logout,null);Spacer(Modifier.width(8.dp));Text("Cerrar sesión")}
+}
+
+@Composable
+private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,position:String,level:String) {
+ var fullName by remember{mutableStateOf(prefs.getString("cv_full_name",name)?:name)}
+ var age by remember{mutableStateOf(prefs.getString("cv_age","")?:"")}
+ var height by remember{mutableStateOf(prefs.getString("cv_height","")?:"")}
+ var foot by remember{mutableStateOf(prefs.getString("cv_foot","")?:"")}
+ var club by remember{mutableStateOf(prefs.getString("cv_club","")?:"")}
+ var experience by remember{mutableStateOf(prefs.getString("cv_experience","")?:"")}
+ var achievements by remember{mutableStateOf(prefs.getString("cv_achievements","")?:"")}
+ var contact by remember{mutableStateOf(prefs.getString("cv_contact","")?:"")}
+ var email by remember{mutableStateOf(prefs.getString("cv_email",prefs.getString("sb_email","")?:"")?:"")}
+ fun save(){prefs.edit().putString("cv_full_name",fullName).putString("cv_age",age).putString("cv_height",height).putString("cv_foot",foot).putString("cv_club",club).putString("cv_experience",experience).putString("cv_achievements",achievements).putString("cv_contact",contact).putString("cv_email",email).apply()}
+ fun cvText()=buildString{
+  appendLine("CURRÍCULUM DE FUTBOLISTA");appendLine(fullName.ifBlank{"Nombre del jugador"});appendLine("POSICIÓN: $position");appendLine("NIVEL: $level")
+  if(age.isNotBlank())appendLine("EDAD: $age");if(height.isNotBlank())appendLine("ALTURA: $height");if(foot.isNotBlank())appendLine("PIE DOMINANTE: $foot");if(club.isNotBlank())appendLine("CLUB / EQUIPO: $club")
+  if(experience.isNotBlank()){appendLine();appendLine("EXPERIENCIA");appendLine(experience)}
+  if(achievements.isNotBlank()){appendLine();appendLine("LOGROS Y ESTADÍSTICAS");appendLine(achievements)}
+  if(contact.isNotBlank()||email.isNotBlank()){appendLine();appendLine("CONTACTO");if(contact.isNotBlank())appendLine("Teléfono: $contact");if(email.isNotBlank())appendLine("Correo: $email")}
+ }
+ val ctx=LocalContext.current
+ BackHeader("CV FUTBOLÍSTICO"){ }
+ Text("Crea tu perfil deportivo y compártelo con clubes, entrenadores o representantes.",color=Muted,fontSize=11.sp)
+ Spacer(Modifier.height(12.dp))
+ Panel {
+  Text("DATOS DEL JUGADOR",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
+  OutlinedTextField(fullName,{fullName=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Nombre completo")})
+  OutlinedTextField(age,{age=it.filter(Char::isDigit).take(2);save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Edad")})
+  OutlinedTextField(height,{height=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Altura (opcional)")})
+  OutlinedTextField(foot,{foot=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Pie dominante")})
+  OutlinedTextField(club,{club=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Club o equipo actual/anterior")})
+  OutlinedTextField(experience,{experience=it;save()},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Experiencia futbolística")})
+  OutlinedTextField(achievements,{achievements=it;save()},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Logros, torneos y estadísticas")})
+  OutlinedTextField(contact,{contact=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Teléfono de contacto (opcional)")})
+  OutlinedTextField(email,{email=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Correo de contacto")})
+  Button(onClick={save();val share=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_SUBJECT,"CV futbolístico · $fullName");putExtra(Intent.EXTRA_TEXT,cvText())};runCatching{ctx.startActivity(Intent.createChooser(share,"Compartir CV futbolístico"))}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Color(0xFF07120D))){Icon(Icons.Filled.Share,null);Spacer(Modifier.width(8.dp));Text("Guardar y compartir CV")}
+ }
+ Panel {Text("VISTA PREVIA",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text(cvText(),color=White,fontSize=11.sp,lineHeight=17.sp)}
 }
 
 @Composable
@@ -800,7 +836,6 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     Spacer(Modifier.height(15.dp))
     Section("ACCESO RÁPIDO", "Todo lo que necesitas para mejorar")
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Quick("IA del Jugador", "Resuelve tus dudas y mejora", Icons.Filled.AutoAwesome, Lime, coach, Modifier.weight(1f))
         Quick("Mi progreso", "Gráficas y estadísticas", Icons.Filled.TrendingUp, Blue, progress, Modifier.weight(1f))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -2074,8 +2109,8 @@ private fun MorePage(
     val options = listOf(
         listOf(Triple("Entrenamiento", "Rutinas y sesiones personales", Icons.Filled.FitnessCenter) to 1,
             Triple("Progreso y estadísticas", "Revisa tu evolución", Icons.Filled.TrendingUp) to 2),
-        listOf(Triple("IA del Jugador", "Tu asistente inteligente", Icons.Filled.AutoAwesome) to 3,
-            Triple("Mi perfil", "Datos y objetivos personales", Icons.Filled.Person) to 4),
+        listOf(Triple("Mi perfil", "Datos y objetivos personales", Icons.Filled.Person) to 4,
+            Triple("CV futbolístico", "Crea y comparte tu perfil deportivo", Icons.Filled.Badge) to 17),
         listOf(Triple("Biblioteca", "Ejercicios para mejorar", Icons.Filled.Explore) to 5,
             Triple("Retos", "Desafíos y objetivos", Icons.Filled.EmojiEvents) to 6),
         listOf(Triple("Partidos", "Registra tus actuaciones", Icons.Filled.SportsSoccer) to 7,
