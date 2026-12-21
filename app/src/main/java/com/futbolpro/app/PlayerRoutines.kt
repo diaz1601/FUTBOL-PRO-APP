@@ -256,6 +256,10 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
                     Checkbox(checked = index in completed, onCheckedChange = { checked ->
                         val nextCompleted = if (checked) completed + index else completed - index
                         completed = nextCompleted
+                        if (checked && autoRest) {
+                            remaining = timerDuration
+                            timerRunning = true
+                        }
                         PlayerRoutineStore.update(prefs, id, nextCompleted)
                         val updatedRoutine = JSONObject(routine.toString())
                             .put("completed", JSONArray(nextCompleted.sorted()))
