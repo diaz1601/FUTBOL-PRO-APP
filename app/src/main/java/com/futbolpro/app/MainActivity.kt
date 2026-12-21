@@ -711,6 +711,12 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
   if(contact.isNotBlank()||email.isNotBlank()){appendLine();appendLine("CONTACTO");if(contact.isNotBlank())appendLine("Teléfono: $contact");if(email.isNotBlank())appendLine("Correo: $email")}
  }
  val ctx=LocalContext.current
+ val pdfLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){ uri ->
+  if(uri!=null){
+   val result=runCatching{writePlayerCvPdf(ctx,uri,cvText())}
+   android.widget.Toast.makeText(ctx,if(result.isSuccess)"CV guardado como PDF." else "No se pudo crear el PDF. Inténtalo de nuevo.",android.widget.Toast.LENGTH_LONG).show()
+  }
+ }
  BackHeader("CV FUTBOLÍSTICO",onBack)
  Text("Crea tu perfil deportivo y compártelo con clubes, entrenadores o representantes.",color=Muted,fontSize=11.sp)
  Spacer(Modifier.height(12.dp))
@@ -725,9 +731,66 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
   OutlinedTextField(achievements,{achievements=it;save()},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Logros, torneos y estadísticas")})
   OutlinedTextField(contact,{contact=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Teléfono de contacto (opcional)")})
   OutlinedTextField(email,{email=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Correo de contacto")})
-  Button(onClick={save();val share=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_SUBJECT,"CV futbolístico · $fullName");putExtra(Intent.EXTRA_TEXT,cvText())};runCatching{ctx.startActivity(Intent.createChooser(share,"Compartir CV futbolístico"))}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Color(0xFF07120D))){Icon(Icons.Filled.Share,null);Spacer(Modifier.width(8.dp));Text("Guardar y compartir CV")}
+  Button(onClick={save();pdfLauncher.launch("CV_Futbolistico_${fullName.trim().ifBlank{"Jugador"}.replace(Regex("[^A-Za-z0-9_-]"),"_").take(40)}.pdf")},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Color(0xFF07120D))){Icon(Icons.Filled.PictureAsPdf,null);Spacer(Modifier.width(8.dp));Text("Exportar CV en PDF")}
+  Spacer(Modifier.height(7.dp))
+  OutlinedButton(onClick={save();val share=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_SUBJECT,"CV futbolístico · $fullName");putExtra(Intent.EXTRA_TEXT,cvText())};runCatching{ctx.startActivity(Intent.createChooser(share,"Compartir CV futbolístico"))}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.Share,null);Spacer(Modifier.width(8.dp));Text("Compartir CV en texto",color=Lime)}
  }
  Panel {Text("VISTA PREVIA",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text(cvText(),color=White,fontSize=11.sp,lineHeight=17.sp)}
+}
+
+
+private fun writePlayerCvPdf(context:android.content.Context,uri:android.net.Uri,content:String){
+ val document=android.graphics.pdf.PdfDocument()
+ try{
+  val width=595
+  val height=842
+  val bodyPaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(35,48,57);textSize=11f;typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL)}
+  val boldPaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(20,92,66);textSize=12f;typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD)}
+  val titlePaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.WHITE;textSize=22f;typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD)}
+  val subPaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(205,238,222);textSize=9f}
+  val wrapped=mutableListOf<String>()
+  content.lines().forEach{line->
+   if(line.isBlank()){wrapped.add("");return@forEach}
+   val paint=if(line==line.uppercase()&&line.length<42)boldPaint else bodyPaint
+   var current=""
+   line.split(Regex("\\s+")).forEach{word->
+    val candidate=if(current.isEmpty())word else "$current $word"
+    if(paint.measureText(candidate)>485f&&current.isNotEmpty()){wrapped.add(current);current=word}else current=candidate
+   }
+   if(current.isNotEmpty())wrapped.add(current)
+  }
+  wrapped.chunked(38).forEachIndexed{index,lines->
+   val page=document.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(width,height,index+1).create())
+   val canvas=page.canvas
+   if(index==0){
+    val header=android.graphics.Paint().apply{color=android.graphics.Color.rgb(8,45,35)}
+    canvas.drawRect(0f,0f,width.toFloat(),116f,header)
+    canvas.drawText("FOOTBALL PLAYER",36f,39f,titlePaint)
+    canvas.drawText("PERFIL DEPORTIVO · CURRÍCULUM DE FUTBOLISTA",37f,61f,subPaint)
+    val accent=android.graphics.Paint().apply{color=android.graphics.Color.rgb(40,220,125)}
+    canvas.drawRect(36f,82f,110f,86f,accent)
+   }else{
+    val header=android.graphics.Paint().apply{color=android.graphics.Color.rgb(8,45,35)}
+    canvas.drawRect(0f,0f,width.toFloat(),48f,header)
+    canvas.drawText("FOOTBALL PLAYER · CV FUTBOLÍSTICO",36f,30f,subPaint)
+   }
+   var y=if(index==0)145f else 78f
+   lines.forEach{line->
+    if(line.isBlank()){y+=9f}
+    else{
+     val paint=if(line==line.uppercase()&&line.length<42)boldPaint else bodyPaint
+     canvas.drawText(line,42f,y,paint)
+     y+=18f
+    }
+   }
+   val footer=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.GRAY;textSize=8f}
+   canvas.drawText("Documento generado desde FOOTBALL PLAYER",36f,815f,footer)
+   canvas.drawText("Página ${index+1}",510f,815f,footer)
+   document.finishPage(page)
+  }
+  val output=context.contentResolver.openOutputStream(uri)?:error("No se pudo abrir el archivo PDF")
+  output.use{document.writeTo(it)}
+ }finally{document.close()}
 }
 
 @Composable
