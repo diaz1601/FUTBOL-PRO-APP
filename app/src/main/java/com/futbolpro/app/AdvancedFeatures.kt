@@ -300,24 +300,12 @@ private val PB get() = FutbolThemeBg
   Button(enabled=signedIn&&!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.syncProfile(prefs)}catch(e:Exception){e.message ?: "Error de sincronización"};busy=false }},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Sincronizar perfil y progreso")}
   OutlinedButton(enabled=signedIn&&!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.saveTraining(prefs,"Entrenamiento registrado","Sesiones completadas: "+prefs.getInt("sessions",0))}catch(e:Exception){e.message ?: "Error al guardar"};busy=false }},modifier=Modifier.fillMaxWidth()){Text("Guardar registro de entrenamiento")}
  }
- ProCard {
-  Text("COACH IA · MODO GRATUITO",color=PX,fontWeight=FontWeight.Bold)
-  Text("El Coach responde desde el propio teléfono usando tu posición, nivel y objetivo. No necesita créditos ni una API de pago.",color=PM,fontSize=11.sp)
-  OutlinedTextField(coachQuestion,{coachQuestion=it},modifier=Modifier.fillMaxWidth(),minLines=2,label={Text("Pregunta a tu entrenador IA")})
-  Button(enabled=signedIn&&!busy&&coachQuestion.isNotBlank(),onClick={scope.launch { busy=true;message=try{SupabaseRest.askCoach(prefs,coachQuestion).answer}catch(e:Exception){e.message ?: "No se pudo contactar al entrenador IA"};busy=false }},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Preguntar al Coach IA")}
-  Text("Modo local gratuito: las respuestas se generan en el dispositivo.",color=PX,fontSize=10.sp)
- }
+
  ProCard {
   Text("ANÁLISIS AUTOMÁTICO DE VÍDEOS",color=PX,fontWeight=FontWeight.Bold)
   Text("Puedes subir tus vídeos desde la pestaña Media. El análisis de movimiento requiere conectar un motor de visión artificial; no se simularán resultados.",color=PM,fontSize=11.sp)
  }
- ProCard {
-  val ctx=LocalContext.current;var on by remember{mutableStateOf(false)}
-  val ask=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted||Build.VERSION.SDK_INT<33){scheduleReminder(ctx);on=true}}
-  Text("NOTIFICACIONES PROGRAMADAS",color=PX,fontWeight=FontWeight.Bold)
-  Text("Activa un recordatorio que se repite aproximadamente cada 24 horas.",color=PM,fontSize=11.sp)
-  Button(onClick={if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(ctx,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)ask.launch(Manifest.permission.POST_NOTIFICATIONS) else {scheduleReminder(ctx);on=true}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text(if(on)"Recordatorio activado" else "Activar recordatorio diario")}
- }
+
 }
 
 private fun scheduleReminder(ctx:Context) {
