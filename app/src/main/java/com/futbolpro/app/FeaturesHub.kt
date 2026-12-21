@@ -470,6 +470,47 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
             "Retos" -> {
                 Text("RETOS Y CONSTANCIA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text("Marca los desafíos que completes. Con tu cuenta iniciada, se respaldan y recuperan al volver a entrar.", color = HubMuted, fontSize = 11.sp)
+                val challengeSessions = prefs.getInt("sessions", 0).coerceAtLeast(0)
+                val challengeDrills = prefs.all.entries.count { it.key.startsWith("drill_done_") && it.value == true }
+                val challengeMatches = matchCount.coerceAtLeast(0)
+                val badges = listOf(
+                    Triple("Primer entrenamiento", challengeSessions, 1),
+                    Triple("Constancia de 5 sesiones", challengeSessions, 5),
+                    Triple("Jugador disciplinado", challengeSessions, 20),
+                    Triple("Técnica en progreso", challengeDrills, 10),
+                    Triple("Primer partido registrado", challengeMatches, 1),
+                    Triple("Experiencia competitiva", challengeMatches, 5),
+                    Triple("Cinco retos completados", challengeDone, 5),
+                    Triple("Maestro de los retos", challengeDone, 10)
+                )
+                HubPanel {
+                    Text("INSIGNIAS DEL JUGADOR", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Se desbloquean automáticamente con tu actividad registrada.", color = HubMuted, fontSize = 10.sp)
+                    badges.forEach { (title, current, target) ->
+                        val unlocked = current >= target
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(color = if (unlocked) HubLime.copy(alpha = .16f) else HubCard,
+                                shape = RoundedCornerShape(11.dp)) {
+                                Icon(if (unlocked) Icons.Filled.EmojiEvents else Icons.Filled.Lock,
+                                    contentDescription = null,
+                                    tint = if (unlocked) HubLime else HubMuted,
+                                    modifier = Modifier.padding(9.dp).size(20.dp))
+                            }
+                            Spacer(Modifier.width(9.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(title, color = if (unlocked) HubWhite else HubMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("$current / $target", color = HubMuted, fontSize = 9.sp)
+                                LinearProgressIndicator(progress = { (current.toFloat() / target).coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                    color = if (unlocked) HubLime else HubMuted, trackColor = Color(0xFF263128))
+                            }
+                            if (unlocked) {
+                                Spacer(Modifier.width(7.dp))
+                                Icon(Icons.Filled.CheckCircle, contentDescription = "Insignia desbloqueada", tint = HubLime, modifier = Modifier.size(17.dp))
+                            }
+                        }
+                    }
+                }
                 val challenges = listOf("Completar una sesión técnica", "Practicar la pierna menos hábil", "Realizar movilidad y calentamiento", "Hacer 10 minutos de control", "Practicar pases con precisión", "Registrar un partido", "Hacer recuperación después de entrenar", "Revisar mis objetivos semanales", "Practicar escaneo antes de recibir", "Respetar un día de descanso")
                 HubPanel {
                     Text("$challengeDone / ${challenges.size} retos completados", color = HubLime, fontWeight = FontWeight.Bold)
