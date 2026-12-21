@@ -107,6 +107,8 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
     var matchRecoveries by remember { mutableStateOf("") }
     var matchShotsOnTarget by remember { mutableStateOf("") }
     var matchDuelsWon by remember { mutableStateOf("") }
+    var matchTotalShots by remember { mutableStateOf("") }
+    var matchFoulsSuffered by remember { mutableStateOf("") }
     var matchRating by remember { mutableFloatStateOf(7f) }
     var result by remember { mutableStateOf("Victoria") }
     var resultMenu by remember { mutableStateOf(false) }
@@ -575,7 +577,9 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         val matchesWithRecoveries = recordedMatches.filter { it.has("recoveries") }
                         val matchesWithShotsOnTarget = recordedMatches.filter { it.has("shotsOnTarget") }
                         val matchesWithDuelsWon = recordedMatches.filter { it.has("duelsWon") }
-                        if (matchesWithMinutes.isNotEmpty() || matchesWithKeyPasses.isNotEmpty() || matchesWithTackles.isNotEmpty() || matchesWithInterceptions.isNotEmpty() || matchesWithRecoveries.isNotEmpty() || matchesWithShotsOnTarget.isNotEmpty() || matchesWithDuelsWon.isNotEmpty()) {
+                        val matchesWithTotalShots = recordedMatches.filter { it.has("totalShots") }
+                        val matchesWithFoulsSuffered = recordedMatches.filter { it.has("foulsSuffered") }
+                        if (matchesWithMinutes.isNotEmpty() || matchesWithKeyPasses.isNotEmpty() || matchesWithTackles.isNotEmpty() || matchesWithInterceptions.isNotEmpty() || matchesWithRecoveries.isNotEmpty() || matchesWithShotsOnTarget.isNotEmpty() || matchesWithDuelsWon.isNotEmpty() || matchesWithTotalShots.isNotEmpty() || matchesWithFoulsSuffered.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
                             Text("OTROS DATOS DE TU JUEGO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             if (matchesWithMinutes.isNotEmpty()) {
@@ -608,6 +612,14 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                                 val average = matchesWithDuelsWon.sumOf { it.optInt("duelsWon") }.toFloat() / matchesWithDuelsWon.size
                                 Text("Duelos ganados por partido: " + String.format(java.util.Locale.US, "%.2f", average), color = HubWhite, fontSize = 11.sp)
                             }
+                            if (matchesWithTotalShots.isNotEmpty()) {
+                                val average = matchesWithTotalShots.sumOf { it.optInt("totalShots") }.toFloat() / matchesWithTotalShots.size
+                                Text("Tiros totales por partido: " + String.format(java.util.Locale.US, "%.2f", average), color = HubWhite, fontSize = 11.sp)
+                            }
+                            if (matchesWithFoulsSuffered.isNotEmpty()) {
+                                val average = matchesWithFoulsSuffered.sumOf { it.optInt("foulsSuffered") }.toFloat() / matchesWithFoulsSuffered.size
+                                Text("Faltas recibidas por partido: " + String.format(java.util.Locale.US, "%.2f", average), color = HubWhite, fontSize = 11.sp)
+                            }
                         }
                     }
                 }
@@ -623,6 +635,8 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                     OutlinedTextField(matchRecoveries, { matchRecoveries = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Balones recuperados (opcional)") }, singleLine = true, colors = hubFieldColors())
                     OutlinedTextField(matchShotsOnTarget, { matchShotsOnTarget = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Tiros a puerta (opcional)") }, singleLine = true, colors = hubFieldColors())
                     OutlinedTextField(matchDuelsWon, { matchDuelsWon = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Duelos ganados (opcional)") }, singleLine = true, colors = hubFieldColors())
+                    OutlinedTextField(matchTotalShots, { matchTotalShots = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Tiros totales (opcional)") }, singleLine = true, colors = hubFieldColors())
+                    OutlinedTextField(matchFoulsSuffered, { matchFoulsSuffered = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Faltas recibidas (opcional)") }, singleLine = true, colors = hubFieldColors())
                     Spacer(Modifier.height(6.dp))
                     Text("¿CÓMO VALORAS TU PARTIDO?", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -667,7 +681,9 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             .putString("last_match", "$result · ${opponent.ifBlank { "Rival no indicado" }} · $matchGoals goles · $matchAssists asistencias").apply()
                         savedMessage = "Partido guardado correctamente."
                         opponent = ""; matchGoals = ""; matchAssists = ""; matchMinutes = ""; matchKeyPasses = ""
-                        matchTackles = ""; matchInterceptions = ""; matchRecoveries = ""; matchShotsOnTarget = ""; matchDuelsWon = ""; matchRating = 7f
+                        if (matchTotalShots.isNotBlank()) match.put("totalShots", matchTotalShots.toInt())
+                        if (matchFoulsSuffered.isNotBlank()) match.put("foulsSuffered", matchFoulsSuffered.toInt())
+                        matchTackles = ""; matchInterceptions = ""; matchRecoveries = ""; matchShotsOnTarget = ""; matchDuelsWon = ""; matchTotalShots = ""; matchFoulsSuffered = ""; matchRating = 7f
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
                         Icon(Icons.Filled.Save, null); Spacer(Modifier.width(5.dp)); Text("Guardar partido", fontWeight = FontWeight.Bold)
                     }
@@ -701,6 +717,9 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             }
                             if (item.has("shotsOnTarget") || item.has("duelsWon")) {
                                 Text("${item.optInt("shotsOnTarget")} tiros a puerta · ${item.optInt("duelsWon")} duelos ganados", color = HubMuted, fontSize = 9.sp)
+                            }
+                            if (item.has("totalShots") || item.has("foulsSuffered")) {
+                                Text("${if (item.has("totalShots")) item.optInt("totalShots").toString() else "—"} tiros totales · ${if (item.has("foulsSuffered")) item.optInt("foulsSuffered").toString() else "—"} faltas recibidas", color = HubMuted, fontSize = 9.sp)
                             }
                             if (item.has("rating")) {
                                 Text("Tu valoración: ${item.optInt("rating")}/10", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
