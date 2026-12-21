@@ -353,7 +353,10 @@ private fun FutbolPro(
                                 3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { answer -> PlayerRoutineStore.save(prefs, answer).forEach { routine -> scope.launch { runCatching { SupabaseRest.savePlayerRoutine(prefs, routine) } } } }, onOpenRoutines = { page = 16 })
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
-                                17 -> PlayerCvPage(prefs, name, position, level) { page = 0 }
+                                17 -> PlayerCvPage(prefs, name, position, level) {
+                                    scope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
+                                    page = 0
+                                }
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
                                     { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
                                     { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
