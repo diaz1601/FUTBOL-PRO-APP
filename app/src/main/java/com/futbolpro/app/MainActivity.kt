@@ -2108,6 +2108,7 @@ private fun NutritionPage(back: () -> Unit) {
 
 @Composable
 private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Unit) {
+    val scope = rememberCoroutineScope()
     val day = todayKey()
     val items = listOf(
         "Preparar el agua" to "Ten una botella disponible y bebe regularmente.",
@@ -2155,6 +2156,7 @@ private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Uni
                 Checkbox(checked = checked[i], onCheckedChange = { yes ->
                     checked[i] = yes
                     prefs.edit().putBoolean("habit_${day}_$i", yes).apply()
+                    scope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                 }, colors = CheckboxDefaults.colors(checkedColor = Lime, checkmarkColor = Bg, uncheckedColor = Muted))
                 Spacer(Modifier.width(5.dp))
                 Column(Modifier.weight(1f)) {
@@ -2165,7 +2167,7 @@ private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Uni
             }
         }
     }
-    Text("Tus marcas se guardan en este teléfono y se reinician automáticamente cada día.", color = Muted, fontSize = 10.sp)
+    Text("Tus marcas se guardan en este teléfono y, con tu sesión iniciada y conexión a internet, también se respaldan en tu cuenta. Cada día comienza un nuevo registro.", color = Muted, fontSize = 10.sp)
 }
 
 @Composable
