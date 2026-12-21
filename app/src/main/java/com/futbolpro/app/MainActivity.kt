@@ -759,7 +759,7 @@ private fun writePlayerCvPdf(context:android.content.Context,uri:android.net.Uri
    }
    if(current.isNotEmpty())wrapped.add(current)
   }
-  wrapped.chunked(38).forEachIndexed{index,lines->
+  wrapped.chunked(35).forEachIndexed{index,lines->
    val page=document.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(width,height,index+1).create())
    val canvas=page.canvas
    if(index==0){
