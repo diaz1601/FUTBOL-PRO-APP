@@ -100,6 +100,8 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
     var opponent by remember { mutableStateOf("") }
     var matchGoals by remember { mutableStateOf("") }
     var matchAssists by remember { mutableStateOf("") }
+    var matchMinutes by remember { mutableStateOf("") }
+    var matchKeyPasses by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("Victoria") }
     var resultMenu by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf("") }
@@ -554,6 +556,22 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         Spacer(Modifier.height(8.dp))
                         Text("EVOLUCIÓN RECIENTE", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         Text(trendText, color = HubWhite, fontSize = 11.sp)
+                        val matchesWithMinutes = recordedMatches.filter { it.has("minutes") && it.optInt("minutes") > 0 }
+                        val matchesWithKeyPasses = recordedMatches.filter { it.has("keyPasses") }
+                        if (matchesWithMinutes.isNotEmpty() || matchesWithKeyPasses.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text("OTROS DATOS DE TU JUEGO", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            if (matchesWithMinutes.isNotEmpty()) {
+                                val averageMinutes = matchesWithMinutes.sumOf { it.optInt("minutes") }.toFloat() / matchesWithMinutes.size
+                                Text("Minutos jugados por partido: " + String.format(java.util.Locale.US, "%.0f", averageMinutes),
+                                    color = HubWhite, fontSize = 11.sp)
+                            }
+                            if (matchesWithKeyPasses.isNotEmpty()) {
+                                val averageKeyPasses = matchesWithKeyPasses.sumOf { it.optInt("keyPasses") }.toFloat() / matchesWithKeyPasses.size
+                                Text("Pases clave por partido: " + String.format(java.util.Locale.US, "%.2f", averageKeyPasses),
+                                    color = HubWhite, fontSize = 11.sp)
+                            }
+                        }
                     }
                 }
                 HubPanel {
@@ -561,6 +579,8 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                     OutlinedTextField(opponent, { opponent = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Rival (opcional)") }, singleLine = true, colors = hubFieldColors())
                     OutlinedTextField(matchGoals, { matchGoals = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Goles") }, singleLine = true, colors = hubFieldColors())
                     OutlinedTextField(matchAssists, { matchAssists = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Asistencias") }, singleLine = true, colors = hubFieldColors())
+                    OutlinedTextField(matchMinutes, { matchMinutes = it.filter(Char::isDigit).take(3) }, modifier = Modifier.fillMaxWidth(), label = { Text("Minutos jugados (opcional)") }, singleLine = true, colors = hubFieldColors())
+                    OutlinedTextField(matchKeyPasses, { matchKeyPasses = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Pases clave (opcional)") }, singleLine = true, colors = hubFieldColors())
                     Box {
                         OutlinedButton(onClick = { resultMenu = true }) { Text(result, color = HubWhite); Icon(Icons.Filled.ExpandMore, null, tint = HubLime) }
                         DropdownMenu(resultMenu, { resultMenu = false }) {
@@ -579,6 +599,8 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             .put("opponent", opponent.trim().ifBlank { "Rival no indicado" })
                             .put("goals", newGoals)
                             .put("assists", newAssists)
+                            .put("minutes", matchMinutes.toIntOrNull() ?: 0)
+                            .put("keyPasses", matchKeyPasses.toIntOrNull() ?: 0)
                             .put("result", result)
                         matchHistory.add(0, match)
                         while (matchHistory.size > 30) matchHistory.removeAt(matchHistory.lastIndex)
@@ -588,7 +610,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             .putString("match_history", historyJson.toString())
                             .putString("last_match", "$result · ${opponent.ifBlank { "Rival no indicado" }} · $matchGoals goles · $matchAssists asistencias").apply()
                         savedMessage = "Partido guardado correctamente."
-                        opponent = ""; matchGoals = ""; matchAssists = ""
+                        opponent = ""; matchGoals = ""; matchAssists = ""; matchMinutes = ""; matchKeyPasses = ""
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
                         Icon(Icons.Filled.Save, null); Spacer(Modifier.width(5.dp)); Text("Guardar partido", fontWeight = FontWeight.Bold)
                     }
@@ -614,6 +636,9 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                                 }, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                             Text("${item.optInt("goals")} goles · ${item.optInt("assists")} asistencias", color = HubMuted, fontSize = 10.sp)
+                            if (item.has("minutes") || item.has("keyPasses")) {
+                                Text("${item.optInt("minutes")} min · ${item.optInt("keyPasses")} pases clave", color = HubMuted, fontSize = 9.sp)
+                            }
                         }
                     }
                 }
