@@ -348,6 +348,7 @@ private fun FutbolPro(
                                         prefs.edit().putString("last_training_day", today).putString("workout_dates", dates.takeLast(180).joinToString(",")).apply()
                                     }
                                     doneToday = true
+                                    scope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                                 })
                                 2 -> ProgressPage(sessions, water, prefs)
                                 3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { answer -> PlayerRoutineStore.save(prefs, answer).forEach { routine -> scope.launch { runCatching { SupabaseRest.savePlayerRoutine(prefs, routine) } } } }, onOpenRoutines = { page = 16 })
@@ -1570,12 +1571,14 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
                 val next = (goal - 1).coerceAtLeast(1)
                 goal = next
                 prefs.edit().putInt("weekly_training_goal", next).apply()
+                weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
             }, enabled = goal > 1) { Icon(Icons.Filled.RemoveCircleOutline, null, tint = Muted) }
             Text("$goal", color = Lime, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             IconButton(onClick = {
                 val next = (goal + 1).coerceAtMost(7)
                 goal = next
                 prefs.edit().putInt("weekly_training_goal", next).apply()
+                weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
             }, enabled = goal < 7) { Icon(Icons.Filled.AddCircle, null, tint = Lime) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
