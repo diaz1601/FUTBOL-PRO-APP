@@ -1265,6 +1265,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             noteSaved = true
             editingDiaryDate = null
             historyRefresh++
+            weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
         }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)) {
             Icon(Icons.Filled.Save, null); Spacer(Modifier.width(6.dp)); Text(if (editingDiaryDate != null) "Guardar cambios" else "Guardar mi diario")
         }
@@ -1368,6 +1369,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         onClick = {
                             recoveryMarked = !recoveryMarked
                             prefs.edit().putBoolean("recovery_marked_${todayKey()}", recoveryMarked).apply()
+                            weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1418,6 +1420,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                     val date = deleteDiaryDate
                     if (date != null) {
                         prefs.edit().remove("session_note_$date").remove("session_effort_$date").apply()
+                        weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                         if (date == todayKey()) {
                             sessionNote = ""
                             sessionEffort = 5f
