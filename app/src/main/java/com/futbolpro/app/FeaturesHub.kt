@@ -616,6 +616,16 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                                 val average = matchesWithTotalShots.sumOf { it.optInt("totalShots") }.toFloat() / matchesWithTotalShots.size
                                 Text("Tiros totales por partido: " + String.format(java.util.Locale.US, "%.2f", average), color = HubWhite, fontSize = 11.sp)
                             }
+                            val matchesWithBothShotStats = recordedMatches.filter {
+                                it.has("totalShots") && it.has("shotsOnTarget") && it.optInt("totalShots") > 0
+                            }
+                            val totalShotsRecorded = matchesWithBothShotStats.sumOf { it.optInt("totalShots") }
+                            val shotsOnTargetRecorded = matchesWithBothShotStats.sumOf { it.optInt("shotsOnTarget") }
+                            if (totalShotsRecorded > 0) {
+                                val shotAccuracy = (shotsOnTargetRecorded.toFloat() / totalShotsRecorded * 100f).coerceIn(0f, 100f)
+                                Text("Precisión de tiro: " + String.format(java.util.Locale.US, "%.1f%%", shotAccuracy),
+                                    color = HubWhite, fontSize = 11.sp)
+                            }
                             if (matchesWithFoulsSuffered.isNotEmpty()) {
                                 val average = matchesWithFoulsSuffered.sumOf { it.optInt("foulsSuffered") }.toFloat() / matchesWithFoulsSuffered.size
                                 Text("Faltas recibidas por partido: " + String.format(java.util.Locale.US, "%.2f", average), color = HubWhite, fontSize = 11.sp)
