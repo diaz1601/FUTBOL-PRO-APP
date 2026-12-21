@@ -414,7 +414,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         weeklySessionsDone = (weeklySessionsDone + 1).coerceAtMost(weeklySessionGoal)
                         prefs.edit().putInt("goal_sessions_done_$goalWeekKey", weeklySessionsDone).apply()
                         savedMessage = "Sesión registrada. ¡Buen trabajo!"
-                    }, enabled = !shotStatsConflict, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
                         Icon(Icons.Filled.Add, null); Spacer(Modifier.width(5.dp)); Text("Registrar una sesión")
                     }
                 }
@@ -704,7 +704,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         savedMessage = "Partido guardado correctamente."
                         opponent = ""; matchGoals = ""; matchAssists = ""; matchMinutes = ""; matchKeyPasses = ""
                         matchTackles = ""; matchInterceptions = ""; matchRecoveries = ""; matchShotsOnTarget = ""; matchDuelsWon = ""; matchTotalShots = ""; matchFoulsSuffered = ""; matchRating = 7f
-                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
+                    }, enabled = !shotStatsConflict, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
                         Icon(Icons.Filled.Save, null); Spacer(Modifier.width(5.dp)); Text("Guardar partido", fontWeight = FontWeight.Bold)
                     }
                     if (savedMessage.isNotBlank()) Text(savedMessage, color = HubLime, fontSize = 10.sp)
