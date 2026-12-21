@@ -703,6 +703,13 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
  var contact by remember{mutableStateOf(prefs.getString("cv_contact","")?:"")}
  var email by remember{mutableStateOf(prefs.getString("cv_email",prefs.getString("sb_email","")?:"")?:"")}
  fun save(){prefs.edit().putString("cv_full_name",fullName).putString("cv_age",age).putString("cv_height",height).putString("cv_foot",foot).putString("cv_club",club).putString("cv_experience",experience).putString("cv_achievements",achievements).putString("cv_contact",contact).putString("cv_email",email).apply()}
+ var cvChanged by remember { mutableStateOf(false) }
+ LaunchedEffect(cvChanged,fullName,age,height,foot,club,experience,achievements,contact,email) {
+  if(cvChanged) {
+   delay(900)
+   runCatching { SupabaseRest.savePlayerProfile(prefs) }
+  }
+ }
  fun cvText()=buildString{
   appendLine("CURRÍCULUM DE FUTBOLISTA");appendLine(fullName.ifBlank{"Nombre del jugador"});appendLine("POSICIÓN: $position");appendLine("NIVEL: $level")
   if(age.isNotBlank())appendLine("EDAD: $age");if(height.isNotBlank())appendLine("ALTURA: $height");if(foot.isNotBlank())appendLine("PIE DOMINANTE: $foot");if(club.isNotBlank())appendLine("CLUB / EQUIPO: $club")
@@ -724,15 +731,15 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
  Spacer(Modifier.height(12.dp))
  Panel {
   Text("DATOS DEL JUGADOR",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp)
-  OutlinedTextField(fullName,{fullName=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Nombre completo")})
-  OutlinedTextField(age,{age=it.filter(Char::isDigit).take(2);save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Edad")})
-  OutlinedTextField(height,{height=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Altura (opcional)")})
-  OutlinedTextField(foot,{foot=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Pie dominante")})
-  OutlinedTextField(club,{club=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Club o equipo actual/anterior")})
-  OutlinedTextField(experience,{experience=it;save()},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Experiencia futbolística")})
-  OutlinedTextField(achievements,{achievements=it;save()},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Logros, torneos y estadísticas")})
-  OutlinedTextField(contact,{contact=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Teléfono de contacto (opcional)")})
-  OutlinedTextField(email,{email=it;save()},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Correo de contacto")})
+  OutlinedTextField(fullName,{fullName=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Nombre completo")})
+  OutlinedTextField(age,{age=it.filter(Char::isDigit).take(2);save();cvChanged=true},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Edad")})
+  OutlinedTextField(height,{height=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Altura (opcional)")})
+  OutlinedTextField(foot,{foot=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Pie dominante")})
+  OutlinedTextField(club,{club=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Club o equipo actual/anterior")})
+  OutlinedTextField(experience,{experience=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Experiencia futbolística")})
+  OutlinedTextField(achievements,{achievements=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Logros, torneos y estadísticas")})
+  OutlinedTextField(contact,{contact=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Teléfono de contacto (opcional)")})
+  OutlinedTextField(email,{email=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Correo de contacto")})
   Button(onClick={save();pdfLauncher.launch("CV_Futbolistico_${fullName.trim().ifBlank{"Jugador"}.replace(Regex("[^A-Za-z0-9_-]"),"_").take(40)}.pdf")},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Color(0xFF07120D))){Icon(Icons.Filled.PictureAsPdf,null);Spacer(Modifier.width(8.dp));Text("Exportar CV en PDF")}
   Spacer(Modifier.height(7.dp))
   OutlinedButton(onClick={save();val share=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_SUBJECT,"CV futbolístico · $fullName");putExtra(Intent.EXTRA_TEXT,cvText())};runCatching{ctx.startActivity(Intent.createChooser(share,"Compartir CV futbolístico"))}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.Share,null);Spacer(Modifier.width(8.dp));Text("Compartir CV en texto",color=Lime)}
