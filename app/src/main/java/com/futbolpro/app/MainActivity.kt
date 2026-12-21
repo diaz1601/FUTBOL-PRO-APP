@@ -351,7 +351,7 @@ private fun FutbolPro(
                                     scope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                                 })
                                 2 -> ProgressPage(sessions, water, prefs)
-                                3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { answer -> PlayerRoutineStore.save(prefs, answer).forEach { routine -> scope.launch { runCatching { val cloudId = SupabaseRest.savePlayerRoutine(prefs, routine); PlayerRoutineStore.attachCloudId(prefs, routine.optString("id"), cloudId) } } } }, onOpenRoutines = { page = 16 })
+                                3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { answer -> PlayerRoutineStore.save(prefs, answer).forEach { routine -> scope.launch { runCatching { val routineId = routine.optString("id"); val cloudId = SupabaseRest.savePlayerRoutine(prefs, routine); PlayerRoutineStore.attachCloudId(prefs, routineId, cloudId); PlayerRoutineStore.read(prefs).firstOrNull { it.optString("id") == routineId }?.let { SupabaseRest.updatePlayerRoutine(prefs, it) } } } } }, onOpenRoutines = { page = 16 })
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
                                 17 -> PlayerCvPage(prefs, name, position, level) {
