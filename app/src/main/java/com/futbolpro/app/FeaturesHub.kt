@@ -414,7 +414,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         weeklySessionsDone = (weeklySessionsDone + 1).coerceAtMost(weeklySessionGoal)
                         prefs.edit().putInt("goal_sessions_done_$goalWeekKey", weeklySessionsDone).apply()
                         savedMessage = "Sesión registrada. ¡Buen trabajo!"
-                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
+                    }, enabled = !shotStatsConflict, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
                         Icon(Icons.Filled.Add, null); Spacer(Modifier.width(5.dp)); Text("Registrar una sesión")
                     }
                 }
@@ -660,6 +660,12 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         DropdownMenu(resultMenu, { resultMenu = false }) {
                             listOf("Victoria", "Empate", "Derrota").forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { result = option; resultMenu = false }) }
                         }
+                    }
+                    val shotStatsConflict = matchShotsOnTarget.toIntOrNull()?.let { onTarget ->
+                        matchTotalShots.toIntOrNull()?.let { total -> onTarget > total }
+                    } == true
+                    if (shotStatsConflict) {
+                        Text("Los tiros a puerta no pueden superar los tiros totales.", color = Color(0xFFFFA5A5), fontSize = 10.sp)
                     }
                     Button(onClick = {
                         matchCount += 1
