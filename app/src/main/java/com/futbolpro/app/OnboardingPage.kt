@@ -40,9 +40,9 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
     var secondaryGoal by remember { mutableStateOf("Mejorar técnica") }
     var days by remember { mutableStateOf("4 días") }
     var duration by remember { mutableStateOf("45–60 minutos") }
-    var location by remember { mutableStateOf("Campo de fútbol") }
+    var location by remember { mutableStateOf("Casa") }
     var teamStatus by remember { mutableStateOf("No, entreno por mi cuenta") }
-    var trainingEnvironment by remember { mutableStateOf("En casa") }
+    var trainingEnvironment by remember { mutableStateOf("Solo en casa") }
     var equipment by remember { mutableStateOf(setOf("Balón", "Conos")) }
     var style by remember { mutableStateOf("Equilibrado") }
     var busy by remember { mutableStateOf(false) }
@@ -88,7 +88,10 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                     OnboardChoice("¿Cuánto tiempo llevas jugando?", experience, listOf("Estoy empezando", "Menos de 1 año", "1–3 años", "4–7 años", "Más de 7 años")) { experience = it }
                 }
                 1 -> {
-                    OnboardChoice("¿Cuál es tu objetivo principal?", goal, goals) { goal = it }
+                    OnboardChoice("¿Cuál es tu objetivo principal?", goal, goals) {
+                        goal = it
+                        if (secondaryGoal == it) secondaryGoal = goals.first { option -> option != it }
+                    }
                     OnboardChoice("¿Qué más quieres mejorar?", secondaryGoal, goals.filter { it != goal }) { secondaryGoal = it }
                     OnboardInfo("Tu plan se centrará primero en tu objetivo principal y se ajustará según tus resultados y comentarios.")
                 }
@@ -102,12 +105,24 @@ fun OnboardingPage(prefs: SharedPreferences, onComplete: () -> Unit) {
                     equipmentOptions.forEach { item ->
                         Row(
                             Modifier.fillMaxWidth().clickable {
-                                equipment = if (item in equipment) equipment - item else equipment + item
+                                equipment = if (item == "No tengo equipamiento") {
+                                    if (item in equipment) emptySet() else setOf(item)
+                                } else if (item in equipment) {
+                                    equipment - item
+                                } else {
+                                    (equipment - "No tengo equipamiento") + item
+                                }
                             }.padding(vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(checked = item in equipment, onCheckedChange = { checked ->
-                                equipment = if (checked) equipment + item else equipment - item
+                                equipment = if (item == "No tengo equipamiento") {
+                                    if (checked) setOf(item) else emptySet()
+                                } else if (checked) {
+                                    (equipment - "No tengo equipamiento") + item
+                                } else {
+                                    equipment - item
+                                }
                             }, colors = CheckboxDefaults.colors(checkedColor = OnboardLime, checkmarkColor = OnboardBg))
                             Text(item, color = OnboardWhite, fontSize = 13.sp)
                         }
