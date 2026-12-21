@@ -254,8 +254,14 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
             Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(14.dp)) {
                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = index in completed, onCheckedChange = { checked ->
-                        completed = if (checked) completed + index else completed - index
-                        PlayerRoutineStore.update(prefs, id, completed)
+                        val nextCompleted = if (checked) completed + index else completed - index
+                        completed = nextCompleted
+                        PlayerRoutineStore.update(prefs, id, nextCompleted)
+                        val updatedRoutine = JSONObject(routine.toString())
+                            .put("completed", JSONArray(nextCompleted.sorted()))
+                        scope.launch {
+                            runCatching { SupabaseRest.updatePlayerRoutine(prefs, updatedRoutine) }
+                        }
                     })
                     Column(Modifier.weight(1f)) {
                         Text("EJERCICIO " + (index + 1), color = Color(0xFF13A879), fontSize = 8.sp, fontWeight = FontWeight.Bold)
