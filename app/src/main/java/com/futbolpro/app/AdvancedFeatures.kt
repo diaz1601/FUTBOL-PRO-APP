@@ -74,6 +74,7 @@ private val PB get() = FutbolThemeBg
  Card(Modifier.fillMaxWidth().padding(vertical=5.dp),colors=CardDefaults.cardColors(containerColor=PC),shape=RoundedCornerShape(15.dp)) { Column(Modifier.padding(13.dp),content=content) }
 }
 @Composable private fun TeamManager(prefs:android.content.SharedPreferences) {
+ val ctx=LocalContext.current
  var title by remember { mutableStateOf(prefs.getString("pro_team_name","Mi equipo") ?: "Mi equipo") }
  val names=remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("pro_team_players",emptySet()) ?: emptySet()) } }
  var newName by remember { mutableStateOf("") }
