@@ -1492,6 +1492,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
 
 @Composable
 private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.SharedPreferences) {
+    val weeklyScope = rememberCoroutineScope()
     val recordedDates = remember(prefs.getString("workout_dates", "")) {
         prefs.getString("workout_dates", "")?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
     }
