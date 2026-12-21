@@ -754,6 +754,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         prefs.edit().putInt("match_count", matchCount).putInt("match_goals", goals).putInt("match_assists", assists)
                             .putString("match_history", historyJson.toString())
                             .putString("last_match", "$result · ${opponent.ifBlank { "Rival no indicado" }} · $matchGoals goles · $matchAssists asistencias").apply()
+                        coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                         savedMessage = "Partido guardado correctamente."
                         opponent = ""; matchGoals = ""; matchAssists = ""; matchMinutes = ""; matchKeyPasses = ""
                         matchTackles = ""; matchInterceptions = ""; matchRecoveries = ""; matchShotsOnTarget = ""; matchDuelsWon = ""; matchTotalShots = ""; matchFoulsSuffered = ""; matchRating = 7f
