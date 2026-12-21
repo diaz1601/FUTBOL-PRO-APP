@@ -1261,6 +1261,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         )
                         weeklyPlan = result.answer
                         prefs.edit().putString("weekly_ai_plan", result.answer).apply()
+                        runCatching { SupabaseRest.savePlayerProfile(prefs) }
                     } catch (e: Exception) {
                         weeklyError = e.message ?: "No se pudo generar el plan. Comprueba tu conexión."
                     }
