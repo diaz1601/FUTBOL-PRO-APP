@@ -502,6 +502,60 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         }
                     }
                 }
+                if (matchHistory.isNotEmpty()) {
+                    val recordedMatches = matchHistory.toList()
+                    val played = recordedMatches.size
+                    val wins = recordedMatches.count { it.optString("result") == "Victoria" }
+                    val draws = recordedMatches.count { it.optString("result") == "Empate" }
+                    val losses = recordedMatches.count { it.optString("result") == "Derrota" }
+                    val recordedGoals = recordedMatches.sumOf { it.optInt("goals").coerceAtLeast(0) }
+                    val recordedAssists = recordedMatches.sumOf { it.optInt("assists").coerceAtLeast(0) }
+                    val goalAverage = recordedGoals.toFloat() / played.coerceAtLeast(1)
+                    val assistAverage = recordedAssists.toFloat() / played.coerceAtLeast(1)
+                    val contributionAverage = (recordedGoals + recordedAssists).toFloat() / played.coerceAtLeast(1)
+                    val winRate = wins * 100 / played.coerceAtLeast(1)
+                    val recentThree = recordedMatches.take(3)
+                    val recentContributions = recentThree.sumOf { it.optInt("goals") + it.optInt("assists") }
+                    val recentAverage = recentContributions.toFloat() / recentThree.size.coerceAtLeast(1)
+                    val previousThree = recordedMatches.drop(3).take(3)
+                    val previousAverage = if (previousThree.isEmpty()) null else
+                        previousThree.sumOf { it.optInt("goals") + it.optInt("assists") }.toFloat() / previousThree.size
+                    val trendText = when {
+                        previousAverage == null -> "Registra al menos 4 partidos para comparar tu evolución reciente."
+                        recentAverage > previousAverage -> "En tus últimos 3 partidos generaste más goles y asistencias por encuentro que en los 3 anteriores."
+                        recentAverage < previousAverage -> "En tus últimos 3 partidos bajaron tus participaciones de gol; revisa tus desmarques, decisiones y ocasiones."
+                        else -> "Tus participaciones de gol se mantienen estables respecto a los 3 partidos anteriores."
+                    }
+                    val contributionText = when {
+                        contributionAverage >= 1f -> "Buen aporte ofensivo: estás generando al menos una participación de gol por partido registrado."
+                        recordedGoals + recordedAssists > 0 -> "Ya estás aportando en ataque. Busca mejorar la regularidad y crear ocasiones también para tus compañeros."
+                        else -> "Todavía no aparecen goles ni asistencias. Registra tus acciones y céntrate también en pases clave, desmarques y trabajo defensivo."
+                    }
+                    HubPanel {
+                        Text("ANÁLISIS DE TU RENDIMIENTO", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Resumen calculado con los partidos que has registrado.", color = HubMuted, fontSize = 9.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            HubStat("GOLES/PARTIDO", String.format(java.util.Locale.US, "%.2f", goalAverage), Modifier.weight(1f))
+                            HubStat("ASIST./PARTIDO", String.format(java.util.Locale.US, "%.2f", assistAverage), Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            HubStat("VICTORIAS", wins.toString(), Modifier.weight(1f))
+                            HubStat("EMPATES", draws.toString(), Modifier.weight(1f))
+                            HubStat("DERROTAS", losses.toString(), Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text("Victorias: $winRate% · Participaciones de gol por partido: " +
+                            String.format(java.util.Locale.US, "%.2f", contributionAverage),
+                            color = HubWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text("TU PUNTO FUERTE", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(contributionText, color = HubWhite, fontSize = 11.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("EVOLUCIÓN RECIENTE", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(trendText, color = HubWhite, fontSize = 11.sp)
+                    }
+                }
                 HubPanel {
                     Text("REGISTRAR PARTIDO", color = HubWhite, fontWeight = FontWeight.Bold)
                     OutlinedTextField(opponent, { opponent = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Rival (opcional)") }, singleLine = true, colors = hubFieldColors())
