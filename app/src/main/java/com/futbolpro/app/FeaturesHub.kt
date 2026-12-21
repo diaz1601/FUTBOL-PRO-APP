@@ -383,7 +383,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))
                         ) { Text("+ 1 vaso") }
                     }
-                    Text("El contador comienza de nuevo cada día y se guarda en este teléfono.", color = HubMuted, fontSize = 9.sp)
+                    Text("El contador comienza de nuevo cada día. Se guarda en este teléfono y, con tu sesión iniciada y conexión a internet, también se respalda en tu cuenta.", color = HubMuted, fontSize = 9.sp, lineHeight = 14.sp)
                 }
                 HubPanel {
                     Text("RECUERDA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
