@@ -1220,6 +1220,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                     onCheckedChange = { value ->
                         checked[index] = value
                         prefs.edit().putBoolean("training_block_${dayKey}_$index", value).apply()
+                        weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                     },
                     colors = CheckboxDefaults.colors(checkedColor = Lime, checkmarkColor = Bg, uncheckedColor = Muted)
                 )
