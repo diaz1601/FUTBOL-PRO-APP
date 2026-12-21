@@ -243,6 +243,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             IconButton(onClick = {
                                 favorite = !favorite
                                 prefs.edit().putBoolean("favorite_${drill.name}", favorite).apply()
+                                coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                                 favoritesRevision++
                             }) {
                                 Icon(if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
@@ -407,15 +408,18 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         TextButton(onClick = {
                             weeklySessionGoal = (weeklySessionGoal - 1).coerceAtLeast(1)
                             prefs.edit().putInt("goal_weekly_sessions", weeklySessionGoal).apply()
+                            coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                         }) { Text("−", color = HubLime, fontSize = 18.sp) }
                         TextButton(onClick = {
                             weeklySessionGoal = (weeklySessionGoal + 1).coerceAtMost(14)
                             prefs.edit().putInt("goal_weekly_sessions", weeklySessionGoal).apply()
+                            coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                         }) { Text("+", color = HubLime, fontSize = 18.sp) }
                     }
                     Button(onClick = {
                         weeklySessionsDone = (weeklySessionsDone + 1).coerceAtMost(weeklySessionGoal)
                         prefs.edit().putInt("goal_sessions_done_$goalWeekKey", weeklySessionsDone).apply()
+                        coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                         savedMessage = "Sesión registrada. ¡Buen trabajo!"
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
                         Icon(Icons.Filled.Add, null); Spacer(Modifier.width(5.dp)); Text("Registrar una sesión")
@@ -436,20 +440,24 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         TextButton(onClick = {
                             weeklyMinutesGoal = (weeklyMinutesGoal - 15).coerceAtLeast(30)
                             prefs.edit().putInt("goal_weekly_minutes", weeklyMinutesGoal).apply()
+                            coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                         }) { Text("−", color = HubLime, fontSize = 18.sp) }
                         TextButton(onClick = {
                             weeklyMinutesGoal = (weeklyMinutesGoal + 15).coerceAtMost(1200)
                             prefs.edit().putInt("goal_weekly_minutes", weeklyMinutesGoal).apply()
+                            coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                         }) { Text("+", color = HubLime, fontSize = 18.sp) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
                             weeklyMinutesDone = (weeklyMinutesDone - 15).coerceAtLeast(0)
                             prefs.edit().putInt("goal_minutes_done_$goalWeekKey", weeklyMinutesDone).apply()
+                            coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                         }, modifier = Modifier.weight(1f)) { Text("− 15 min") }
                         Button(onClick = {
                             weeklyMinutesDone = (weeklyMinutesDone + 15).coerceAtMost(weeklyMinutesGoal * 2)
                             prefs.edit().putInt("goal_minutes_done_$goalWeekKey", weeklyMinutesDone).apply()
+                            coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                             savedMessage = "15 minutos añadidos a tu progreso."
                         }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
                             Text("+ 15 min")
@@ -526,6 +534,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             Checkbox(checked = checked, onCheckedChange = { value ->
                                 checked = value
                                 prefs.edit().putBoolean("challenge_$index", value).apply()
+                                coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                                 challengeDone = challenges.indices.count { i -> prefs.getBoolean("challenge_$i", false) }
                                 prefs.edit().putInt("challenge_done", challengeDone).apply()
                             }, colors = CheckboxDefaults.colors(checkedColor = HubLime, checkmarkColor = Color(0xFF080B09), uncheckedColor = HubMuted))
@@ -894,6 +903,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                                 DropdownMenuItem(text = { Text(option) }, onClick = {
                                     opponentStyle = option
                                     prefs.edit().putString("opponent_style", option).apply()
+                                    coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                                     styleMenu = false
                                 })
                             }
@@ -911,6 +921,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                                 DropdownMenuItem(text = { Text(option) }, onClick = {
                                     priority = option
                                     prefs.edit().putString("match_priority", option).apply()
+                                    coroutineScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                                     priorityMenu = false
                                 })
                             }
