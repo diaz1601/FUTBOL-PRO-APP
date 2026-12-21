@@ -179,7 +179,8 @@ object SupabaseRest {
         val exactKeys = setOf(
             "match_count", "match_goals", "match_assists", "last_match", "match_history",
             "challenge_done", "completed_video_analyses", "last_training_day",
-            "sessions", "water", "goal_session_day", "workout_dates", "weekly_training_goal"
+            "sessions", "water", "goal_session_day", "workout_dates", "weekly_training_goal",
+            "opponent_style", "match_priority", "weekly_ai_plan"
         )
         prefs.all.forEach { (key, value) ->
             val shouldKeep = key in exactKeys ||
@@ -192,7 +193,8 @@ object SupabaseRest {
                 key.startsWith("recovery_marked_") ||
                 key.startsWith("habit_") ||
                 key.startsWith("training_block_") ||
-                key.startsWith("cv_")
+                key.startsWith("cv_") ||
+                key.startsWith("favorite_")
             if (shouldKeep && value != null) data.put(key, value)
         }
         return data
