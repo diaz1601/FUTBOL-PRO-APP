@@ -663,15 +663,21 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             .put("opponent", opponent.trim().ifBlank { "Rival no indicado" })
                             .put("goals", newGoals)
                             .put("assists", newAssists)
-                            .put("minutes", matchMinutes.toIntOrNull() ?: 0)
-                            .put("keyPasses", matchKeyPasses.toIntOrNull() ?: 0)
-                            .put("tackles", matchTackles.toIntOrNull() ?: 0)
-                            .put("interceptions", matchInterceptions.toIntOrNull() ?: 0)
-                            .put("recoveries", matchRecoveries.toIntOrNull() ?: 0)
-                            .put("shotsOnTarget", matchShotsOnTarget.toIntOrNull() ?: 0)
-                            .put("duelsWon", matchDuelsWon.toIntOrNull() ?: 0)
                             .put("rating", matchRating.toInt().coerceIn(1, 10))
                             .put("result", result)
+                        listOf(
+                            "minutes" to matchMinutes,
+                            "keyPasses" to matchKeyPasses,
+                            "tackles" to matchTackles,
+                            "interceptions" to matchInterceptions,
+                            "recoveries" to matchRecoveries,
+                            "shotsOnTarget" to matchShotsOnTarget,
+                            "duelsWon" to matchDuelsWon,
+                            "totalShots" to matchTotalShots,
+                            "foulsSuffered" to matchFoulsSuffered
+                        ).forEach { (key, value) ->
+                            value.toIntOrNull()?.let { match.put(key, it) }
+                        }
                         matchHistory.add(0, match)
                         while (matchHistory.size > 30) matchHistory.removeAt(matchHistory.lastIndex)
                         val historyJson = org.json.JSONArray()
@@ -681,8 +687,6 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             .putString("last_match", "$result · ${opponent.ifBlank { "Rival no indicado" }} · $matchGoals goles · $matchAssists asistencias").apply()
                         savedMessage = "Partido guardado correctamente."
                         opponent = ""; matchGoals = ""; matchAssists = ""; matchMinutes = ""; matchKeyPasses = ""
-                        if (matchTotalShots.isNotBlank()) match.put("totalShots", matchTotalShots.toInt())
-                        if (matchFoulsSuffered.isNotBlank()) match.put("foulsSuffered", matchFoulsSuffered.toInt())
                         matchTackles = ""; matchInterceptions = ""; matchRecoveries = ""; matchShotsOnTarget = ""; matchDuelsWon = ""; matchTotalShots = ""; matchFoulsSuffered = ""; matchRating = 7f
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
                         Icon(Icons.Filled.Save, null); Spacer(Modifier.width(5.dp)); Text("Guardar partido", fontWeight = FontWeight.Bold)
