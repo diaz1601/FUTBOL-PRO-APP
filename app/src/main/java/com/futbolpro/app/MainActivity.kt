@@ -2267,24 +2267,28 @@ private fun MorePage(
     Text("Todo tu entrenamiento en un solo lugar.", color = Muted, fontSize = 11.sp)
     Spacer(Modifier.height(16.dp))
     options.forEach { group ->
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-            group.forEach { entry ->
-                val item = entry.first
-                Card(
-                    modifier = Modifier.weight(1f).clickable { onNavigate(entry.second) },
-                    shape = RoundedCornerShape(17.dp),
-                    colors = CardDefaults.cardColors(containerColor = CardBg)
+        group.forEach { entry ->
+            val item = entry.first
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { onNavigate(entry.second) },
+                shape = RoundedCornerShape(15.dp),
+                colors = CardDefaults.cardColors(containerColor = CardBg)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(15.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                        Icon(item.third, null, tint = Lime, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.height(9.dp))
-                        Text(item.first, color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(item.second, color = Muted, fontSize = 9.sp, minLines = 2)
+                    Icon(item.third, null, tint = Lime, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.first, color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(item.second, color = Muted, fontSize = 10.sp)
                     }
+                    Icon(Icons.Filled.ChevronRight, null, tint = Muted)
                 }
             }
+            Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(9.dp))
     }
     Spacer(Modifier.height(8.dp))
     Card(
