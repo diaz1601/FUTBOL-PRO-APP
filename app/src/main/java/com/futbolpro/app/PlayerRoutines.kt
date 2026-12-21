@@ -109,6 +109,15 @@ internal object PlayerRoutineStore {
         val a=item.optJSONArray("completed") ?: JSONArray()
         return (0 until a.length()).map { a.optInt(it) }.toSet()
     }
+    fun attachCloudId(prefs: SharedPreferences, id: String, cloudId: String) {
+        if (cloudId.isBlank()) return
+        val out = JSONArray()
+        read(prefs).forEach { item ->
+            if (item.optString("id") == id) item.put("_cloud_id", cloudId)
+            out.put(item)
+        }
+        prefs.edit().putString(KEY, out.toString()).apply()
+    }
     fun update(prefs: SharedPreferences,id:String,done:Set<Int>) {
         val out=JSONArray()
         read(prefs).forEach { item -> if(item.optString("id")==id) item.put("completed",JSONArray(done.sorted())); out.put(item) }
