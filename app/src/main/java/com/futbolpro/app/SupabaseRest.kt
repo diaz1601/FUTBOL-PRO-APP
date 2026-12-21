@@ -186,7 +186,10 @@ object SupabaseRest {
                 key.startsWith("challenge_") ||
                 key.startsWith("goal_") ||
                 key.startsWith("nutrition_") ||
-                key.startsWith("drill_done_")
+                key.startsWith("drill_done_") ||
+                key.startsWith("session_note_") ||
+                key.startsWith("session_effort_") ||
+                key.startsWith("recovery_marked_")
             if (shouldKeep && value != null) data.put(key, value)
         }
         return data
