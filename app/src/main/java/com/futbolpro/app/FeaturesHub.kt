@@ -105,6 +105,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
     var matchTackles by remember { mutableStateOf("") }
     var matchInterceptions by remember { mutableStateOf("") }
     var matchRecoveries by remember { mutableStateOf("") }
+    var matchRating by remember { mutableFloatStateOf(7f) }
     var result by remember { mutableStateOf("Victoria") }
     var resultMenu by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf("") }
@@ -515,6 +516,8 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                     val losses = recordedMatches.count { it.optString("result") == "Derrota" }
                     val recordedGoals = recordedMatches.sumOf { it.optInt("goals").coerceAtLeast(0) }
                     val recordedAssists = recordedMatches.sumOf { it.optInt("assists").coerceAtLeast(0) }
+                    val ratedMatches = recordedMatches.filter { it.has("rating") && it.optInt("rating") in 1..10 }
+                    val averageRating = ratedMatches.map { it.optInt("rating").toFloat() }.average().toFloat()
                     val goalAverage = recordedGoals.toFloat() / played.coerceAtLeast(1)
                     val assistAverage = recordedAssists.toFloat() / played.coerceAtLeast(1)
                     val contributionAverage = (recordedGoals + recordedAssists).toFloat() / played.coerceAtLeast(1)
@@ -553,6 +556,10 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         Text("Victorias: $winRate% · Participaciones de gol por partido: " +
                             String.format(java.util.Locale.US, "%.2f", contributionAverage),
                             color = HubWhite, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        if (ratedMatches.isNotEmpty()) {
+                            Spacer(Modifier.height(7.dp))
+                            HubStat("VALORACIÓN MEDIA", String.format(java.util.Locale.US, "%.1f / 10", averageRating), Modifier.fillMaxWidth())
+                        }
                         Spacer(Modifier.height(8.dp))
                         Text("TU PUNTO FUERTE", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         Text(contributionText, color = HubWhite, fontSize = 11.sp)
@@ -602,6 +609,14 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                     OutlinedTextField(matchTackles, { matchTackles = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Entradas defensivas (opcional)") }, singleLine = true, colors = hubFieldColors())
                     OutlinedTextField(matchInterceptions, { matchInterceptions = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Intercepciones (opcional)") }, singleLine = true, colors = hubFieldColors())
                     OutlinedTextField(matchRecoveries, { matchRecoveries = it.filter(Char::isDigit).take(2) }, modifier = Modifier.fillMaxWidth(), label = { Text("Balones recuperados (opcional)") }, singleLine = true, colors = hubFieldColors())
+                    Spacer(Modifier.height(6.dp))
+                    Text("¿CÓMO VALORAS TU PARTIDO?", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("1", color = HubMuted, fontSize = 10.sp)
+                        Slider(value = matchRating, onValueChange = { matchRating = it }, valueRange = 1f..10f, steps = 8, modifier = Modifier.weight(1f))
+                        Text("10", color = HubMuted, fontSize = 10.sp)
+                        Text(String.format(java.util.Locale.US, "%.0f", matchRating), color = HubLime, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 8.dp))
+                    }
                     Box {
                         OutlinedButton(onClick = { resultMenu = true }) { Text(result, color = HubWhite); Icon(Icons.Filled.ExpandMore, null, tint = HubLime) }
                         DropdownMenu(resultMenu, { resultMenu = false }) {
@@ -625,6 +640,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             .put("tackles", matchTackles.toIntOrNull() ?: 0)
                             .put("interceptions", matchInterceptions.toIntOrNull() ?: 0)
                             .put("recoveries", matchRecoveries.toIntOrNull() ?: 0)
+                            .put("rating", matchRating.toInt().coerceIn(1, 10))
                             .put("result", result)
                         matchHistory.add(0, match)
                         while (matchHistory.size > 30) matchHistory.removeAt(matchHistory.lastIndex)
@@ -635,7 +651,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             .putString("last_match", "$result · ${opponent.ifBlank { "Rival no indicado" }} · $matchGoals goles · $matchAssists asistencias").apply()
                         savedMessage = "Partido guardado correctamente."
                         opponent = ""; matchGoals = ""; matchAssists = ""; matchMinutes = ""; matchKeyPasses = ""
-                        matchTackles = ""; matchInterceptions = ""; matchRecoveries = ""
+                        matchTackles = ""; matchInterceptions = ""; matchRecoveries = ""; matchRating = 7f
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
                         Icon(Icons.Filled.Save, null); Spacer(Modifier.width(5.dp)); Text("Guardar partido", fontWeight = FontWeight.Bold)
                     }
@@ -666,6 +682,9 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             }
                             if (item.has("tackles") || item.has("interceptions") || item.has("recoveries")) {
                                 Text("${item.optInt("tackles")} entradas · ${item.optInt("interceptions")} intercepciones · ${item.optInt("recoveries")} recuperaciones", color = HubMuted, fontSize = 9.sp)
+                            }
+                            if (item.has("rating")) {
+                                Text("Tu valoración: ${item.optInt("rating")}/10", color = HubLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
