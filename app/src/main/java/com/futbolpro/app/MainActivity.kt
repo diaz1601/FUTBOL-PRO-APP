@@ -2180,7 +2180,7 @@ private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Uni
                     Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape)
                         .background(if (count == items.size) Lime else if (count > 0) Blue else CardAlt))
                     Spacer(Modifier.height(4.dp))
-                    Text(listOf("L","M","X","J","V","S","D")[index], color = Muted, fontSize = 8.sp)
+                    Text(if (index == 6) "HOY" else "-${6 - index}", color = Muted, fontSize = 8.sp)
                 }
             }
         }
