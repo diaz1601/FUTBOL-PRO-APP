@@ -309,8 +309,9 @@ object SupabaseRest {
     }
 
     suspend fun deletePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject): Unit = withContext(Dispatchers.IO) {
-        val token = readToken(prefs) ?: return@withContext
-        val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() } ?: return@withContext
+        val token = readToken(prefs) ?: error("Inicia sesión para eliminar esta rutina de la nube.")
+        val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() }
+            ?: error("No se encontró el identificador de la rutina en la nube.")
         request("/rest/v1/training_sessions?id=eq.$cloudId","DELETE",token)
         Unit
     }
