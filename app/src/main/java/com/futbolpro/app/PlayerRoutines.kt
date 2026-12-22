@@ -136,6 +136,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
     var assistantOpen by remember { mutableStateOf(false) }
     val selected = routines.firstOrNull { it.optString("id") == selectedId }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     LaunchedEffect(Unit) {
         try {
             val cloud = SupabaseRest.getPlayerRoutines(prefs)
@@ -184,9 +185,26 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                 }
             } else {
                 PlayerRoutineSession(prefs, selected, onBack = { selectedId = null }, onDelete = {
-                    scope.launch { runCatching { SupabaseRest.deletePlayerRoutine(prefs, selected) } }
-                    PlayerRoutineStore.delete(prefs, selected.optString("id"))
-                    routines.clear(); routines.addAll(PlayerRoutineStore.read(prefs)); selectedId = null
+                    scope.launch {
+                        val cloudId = selected.optString("_cloud_id")
+                        val deleted = if (cloudId.isBlank()) {
+                            true
+                        } else {
+                            runCatching { SupabaseRest.deletePlayerRoutine(prefs, selected) }.isSuccess
+                        }
+                        if (deleted) {
+                            PlayerRoutineStore.delete(prefs, selected.optString("id"))
+                            routines.clear()
+                            routines.addAll(PlayerRoutineStore.read(prefs))
+                            selectedId = null
+                        } else {
+                            android.widget.Toast.makeText(
+                                context,
+                                "No se pudo eliminar de la nube. Comprueba tu conexión e inténtalo de nuevo.",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
                 })
             }
             Spacer(Modifier.height(85.dp))
