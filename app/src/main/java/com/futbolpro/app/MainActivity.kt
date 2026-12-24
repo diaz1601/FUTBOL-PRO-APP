@@ -375,7 +375,7 @@ private fun FutbolPro(
                                     onOpenRoutines = { page = 16 }
                                 )
                                 2 -> ProgressPage(sessions, water, prefs)
-                                3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { answer -> PlayerRoutineStore.save(prefs, answer).forEach { routine -> scope.launch { runCatching { val routineId = routine.optString("id"); val cloudId = SupabaseRest.savePlayerRoutine(prefs, routine); PlayerRoutineStore.attachCloudId(prefs, routineId, cloudId); PlayerRoutineStore.read(prefs).firstOrNull { it.optString("id") == routineId }?.let { SupabaseRest.updatePlayerRoutine(prefs, it) } } } } }, onOpenRoutines = { page = 16 })
+                                3 -> CoachPage(name, position, level, goal, prefs)
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
                                 17 -> PlayerCvPage(prefs, name, position, level) {
@@ -1737,7 +1737,7 @@ internal fun CoachRobotAvatar(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences, onSaveRoutine: (String) -> Unit, onOpenRoutines: () -> Unit) {
+private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences) {
     var question by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var aiBusy by remember { mutableStateOf(false) }
