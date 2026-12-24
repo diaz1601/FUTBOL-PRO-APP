@@ -257,6 +257,7 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
     val id = routine.optString("id")
     val exercises = PlayerRoutineStore.exercises(routine)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var completed by remember(id) { mutableStateOf(PlayerRoutineStore.completed(routine)) }
     var running by remember(id) { mutableStateOf(false) }
     var elapsed by remember(id) { mutableIntStateOf(0) }
