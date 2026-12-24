@@ -1890,28 +1890,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                 }
             }
             val latestAnswer = chat.lastOrNull()?.takeIf { it.first == "assistant" }?.second
-            if (latestAnswer != null && PlayerRoutineStore.looksLikeRoutine(latestAnswer)) {
-                Spacer(Modifier.height(10.dp))
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10382F)), shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(13.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.FitnessCenter, null, tint = Color(0xFF9DECCB))
-                            Spacer(Modifier.width(8.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("RUTINA LISTA PARA ENTRENAR", color = Color(0xFF9DECCB), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-                                Text("Guárdala y realiza cada ejercicio desde la app.", color = Color.White, fontSize = 10.sp)
-                            }
-                        }
-                        Spacer(Modifier.height(9.dp))
-                        Button(onClick = { onSaveRoutine(latestAnswer); onOpenRoutines() },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Color(0xFF07140D))) {
-                            Icon(Icons.Filled.PlayArrow, null); Spacer(Modifier.width(6.dp))
-                            Text("Guardar y comenzar rutina", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
+            // La creación y el guardado de rutinas se realizan únicamente en Entrenamiento.
             if (aiBusy) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     CoachRobotAvatar(Modifier.size(34.dp))
