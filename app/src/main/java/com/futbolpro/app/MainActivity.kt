@@ -738,6 +738,7 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
 
 @Composable
 private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,position:String,level:String,onBack:()->Unit) {
+ val context = androidx.compose.ui.platform.LocalContext.current
  var fullName by remember{mutableStateOf(prefs.getString("cv_full_name",name)?:name)}
  var age by remember{mutableStateOf(prefs.getString("cv_age","")?:"")}
  var height by remember{mutableStateOf(prefs.getString("cv_height","")?:"")}
