@@ -1091,6 +1091,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         }
     }
     Spacer(Modifier.height(10.dp))
+    if (trainingPlace.isNotBlank()) {
     Panel {
         Text("¿QUÉ QUIERES ENTRENAR HOY?", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         Text("Puedes escoger varias opciones.", color = Muted, fontSize = 10.sp)
@@ -1159,6 +1160,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         if (routineError.isNotBlank()) Text(routineError, color = Orange, fontSize = 10.sp)
         if (prefs.getString("sb_access_token_enc", null).isNullOrBlank()) Text("Inicia sesión para crear tu rutina personalizada con IA.", color = Orange, fontSize = 10.sp)
         Text("La rutina se genera según el lugar y los objetivos que selecciones.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+    }
     }
 
     Panel {
