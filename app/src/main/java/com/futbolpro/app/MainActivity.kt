@@ -1523,6 +1523,10 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
     val streak = remember(recordedDates) {
         var count = 0
         val calendar = Calendar.getInstance()
+        // Si hoy aún no se ha entrenado, conserva la racha iniciada ayer.
+        if (!recordedDates.contains(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time))) {
+            calendar.add(Calendar.DAY_OF_YEAR, -1)
+        }
         while (count < 365) {
             val key = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
             if (recordedDates.contains(key)) count++ else break
