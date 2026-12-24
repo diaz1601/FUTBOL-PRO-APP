@@ -86,7 +86,7 @@ private val drills = listOf(
 fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca") {
     var section by remember(initialSection) { mutableStateOf(initialSection) }
     val coroutineScope = rememberCoroutineScope()
-    val nutritionDay = remember { java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date()) }
+    var nutritionDay by remember { mutableStateOf(java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())) }
     var waterGlasses by remember { mutableIntStateOf(if (prefs.getString("nutrition_water_day", "") == nutritionDay) prefs.getInt("nutrition_water_glasses", 0) else 0) }
     var mealBreakfast by remember { mutableStateOf(prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_breakfast", false)) }
     var mealLunch by remember { mutableStateOf(prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_lunch", false)) }
@@ -113,7 +113,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
     var result by remember { mutableStateOf("Victoria") }
     var resultMenu by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf("") }
-    val goalWeekKey = remember { java.text.SimpleDateFormat("yyyy-'W'ww", java.util.Locale.US).format(java.util.Date()) }
+    var goalWeekKey by remember { mutableStateOf(java.text.SimpleDateFormat("yyyy-'W'ww", java.util.Locale.US).format(java.util.Date())) }
     var weeklySessionGoal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_sessions", 4).coerceIn(1, 14)) }
     var weeklySessionsDone by remember { mutableIntStateOf(prefs.getInt("goal_sessions_done_$goalWeekKey", 0)) }
     var sessionRegisteredToday by remember(nutritionDay) {
@@ -121,6 +121,28 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
     }
     var weeklyMinutesGoal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_minutes", 180).coerceIn(30, 1200)) }
     var weeklyMinutesDone by remember { mutableIntStateOf(prefs.getInt("goal_minutes_done_$goalWeekKey", 0)) }
+    // Actualiza los periodos mientras la pantalla permanece abierta, incluso al cruzar medianoche o semana.
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            nutritionDay = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+            goalWeekKey = java.text.SimpleDateFormat("yyyy-'W'ww", java.util.Locale.US).format(java.util.Date())
+        }
+    }
+    LaunchedEffect(nutritionDay) {
+        waterGlasses = if (prefs.getString("nutrition_water_day", "") == nutritionDay) {
+            prefs.getInt("nutrition_water_glasses", 0)
+        } else 0
+        mealBreakfast = prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_breakfast", false)
+        mealLunch = prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_lunch", false)
+        mealDinner = prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_dinner", false)
+        mealSnack = prefs.getString("nutrition_meals_day", "") == nutritionDay && prefs.getBoolean("nutrition_snack", false)
+        sessionRegisteredToday = prefs.getString("goal_session_day", "") == nutritionDay
+    }
+    LaunchedEffect(goalWeekKey) {
+        weeklySessionsDone = prefs.getInt("goal_sessions_done_$goalWeekKey", 0)
+        weeklyMinutesDone = prefs.getInt("goal_minutes_done_$goalWeekKey", 0)
+    }
     var challengeDone by remember { mutableIntStateOf(prefs.getInt("challenge_done", 0)) }
     var matchCount by remember { mutableIntStateOf(prefs.getInt("match_count", 0)) }
     var goals by remember { mutableIntStateOf(prefs.getInt("match_goals", 0)) }
