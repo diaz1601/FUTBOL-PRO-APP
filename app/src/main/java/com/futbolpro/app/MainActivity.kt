@@ -361,15 +361,21 @@ private fun FutbolPro(
                                     scope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                                 },
                                     onSaveRoutine = { answer ->
-                                        PlayerRoutineStore.save(prefs, answer).forEach { routine ->
-                                            scope.launch {
-                                                runCatching {
-                                                    val routineId = routine.optString("id")
-                                                    val cloudId = SupabaseRest.savePlayerRoutine(prefs, routine)
-                                                    PlayerRoutineStore.attachCloudId(prefs, routineId, cloudId)
-                                                    PlayerRoutineStore.read(prefs).firstOrNull { it.optString("id") == routineId }?.let { SupabaseRest.updatePlayerRoutine(prefs, it) }
+                                        val created = PlayerRoutineStore.save(prefs, answer)
+                                        if (created.isEmpty()) {
+                                            false
+                                        } else {
+                                            created.forEach { routine ->
+                                                scope.launch {
+                                                    runCatching {
+                                                        val routineId = routine.optString("id")
+                                                        val cloudId = SupabaseRest.savePlayerRoutine(prefs, routine)
+                                                        PlayerRoutineStore.attachCloudId(prefs, routineId, cloudId)
+                                                        PlayerRoutineStore.read(prefs).firstOrNull { it.optString("id") == routineId }?.let { SupabaseRest.updatePlayerRoutine(prefs, it) }
+                                                    }
                                                 }
                                             }
+                                            true
                                         }
                                     },
                                     onOpenRoutines = { page = 16 }
@@ -1005,7 +1011,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
 }
 
 @Composable
-private fun TrainingPage(position: String, level: String, done: Boolean, prefs: android.content.SharedPreferences, complete: () -> Unit, onSaveRoutine: (String) -> Unit, onOpenRoutines: () -> Unit) {
+private fun TrainingPage(position: String, level: String, done: Boolean, prefs: android.content.SharedPreferences, complete: () -> Unit, onSaveRoutine: (String) -> Boolean, onOpenRoutines: () -> Unit) {
     val goal = prefs.getString("primary_goal", prefs.getString("goal", "Mejorar mi fútbol") ?: "Mejorar mi fútbol") ?: "Mejorar mi fútbol"
     Image(
         painter = painterResource(id = R.drawable.art_training),
@@ -1141,7 +1147,9 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         Devuelve un título y una lista clara de ejercicios, cada ejercicio en una línea iniciada por "- ".
                     """.trimIndent()
                     val result = SupabaseRest.askCoach(prefs, prompt)
-                    onSaveRoutine(result.answer)
+                    if (!onSaveRoutine(result.answer)) {
+                        throw IllegalStateException("La IA respondió, pero no pude identificar ejercicios para guardar. Inténtalo otra vez.")
+                    }
                     onOpenRoutines()
                 } catch (e: Exception) {
                     routineError = e.message ?: "No se pudo crear la rutina. Comprueba tu conexión."
