@@ -130,6 +130,7 @@ private fun FutbolPro(
     save: (String, String, String, String, Int, Int) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     SideEffect { activePalette.value = if (prefs.getBoolean("dark_mode", true)) darkPalette else lightPalette }
     var page by remember { mutableIntStateOf(0) }
     var name by remember { mutableStateOf(initialName) }
@@ -367,11 +368,21 @@ private fun FutbolPro(
                                         } else {
                                             created.forEach { routine ->
                                                 scope.launch {
-                                                    runCatching {
+                                                    val syncResult = runCatching {
                                                         val routineId = routine.optString("id")
                                                         val cloudId = SupabaseRest.savePlayerRoutine(prefs, routine)
+                                                        if (cloudId.isBlank()) error("No se recibió confirmación de la nube.")
                                                         PlayerRoutineStore.attachCloudId(prefs, routineId, cloudId)
-                                                        PlayerRoutineStore.read(prefs).firstOrNull { it.optString("id") == routineId }?.let { SupabaseRest.updatePlayerRoutine(prefs, it) }
+                                                        PlayerRoutineStore.read(prefs).firstOrNull { it.optString("id") == routineId }?.let {
+                                                            SupabaseRest.updatePlayerRoutine(prefs, it)
+                                                        }
+                                                    }
+                                                    if (syncResult.isFailure) {
+                                                        android.widget.Toast.makeText(
+                                                            context,
+                                                            "La rutina quedó guardada en este teléfono, pero no se pudo sincronizar. Revisa tu conexión.",
+                                                            android.widget.Toast.LENGTH_LONG
+                                                        ).show()
                                                     }
                                                 }
                                             }
