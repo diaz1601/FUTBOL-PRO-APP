@@ -1517,10 +1517,17 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
 @Composable
 private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.SharedPreferences) {
     val weeklyScope = rememberCoroutineScope()
+    var todayDateKey by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            todayDateKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        }
+    }
     val recordedDates = remember(prefs.getString("workout_dates", "")) {
         prefs.getString("workout_dates", "")?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
     }
-    val week = remember(recordedDates) {
+    val week = remember(recordedDates, todayDateKey) {
         (6 downTo 0).map { offset ->
             val calendar = Calendar.getInstance()
             calendar.add(Calendar.DAY_OF_YEAR, -offset)
@@ -1532,7 +1539,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
     val weekCount = week.sumOf { it.third }
     var goal by remember { mutableIntStateOf(prefs.getInt("weekly_training_goal", 3).coerceIn(1, 7)) }
     val completion = (weekCount.toFloat() / goal).coerceIn(0f, 1f)
-    val streak = remember(recordedDates) {
+    val streak = remember(recordedDates, todayDateKey) {
         var count = 0
         val calendar = Calendar.getInstance()
         // Si hoy aún no se ha entrenado, conserva la racha iniciada ayer.
