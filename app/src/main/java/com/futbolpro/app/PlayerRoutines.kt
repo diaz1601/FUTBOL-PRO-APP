@@ -121,7 +121,21 @@ internal object PlayerRoutineStore {
     }
     fun update(prefs: SharedPreferences,id:String,done:Set<Int>) {
         val out=JSONArray()
-        read(prefs).forEach { item -> if(item.optString("id")==id) item.put("completed",JSONArray(done.sorted())); out.put(item) }
+        read(prefs).forEach { item ->
+            if(item.optString("id")==id) {
+                item.put("completed",JSONArray(done.sorted()))
+                if (item.optString("_cloud_id").isNotBlank()) item.put("_progress_pending",true)
+            }
+            out.put(item)
+        }
+        prefs.edit().putString(KEY,out.toString()).apply()
+    }
+    fun clearProgressPending(prefs: SharedPreferences,id:String) {
+        val out=JSONArray()
+        read(prefs).forEach { item ->
+            if(item.optString("id")==id) item.remove("_progress_pending")
+            out.put(item)
+        }
         prefs.edit().putString(KEY,out.toString()).apply()
     }
     fun delete(prefs: SharedPreferences,id:String) {
@@ -142,10 +156,25 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
         try {
             val cloud = SupabaseRest.getPlayerRoutines(prefs)
             if (cloud.isNotEmpty()) {
-                val merged = (cloud + PlayerRoutineStore.read(prefs)).distinctBy { it.optString("id") }
-                val array = JSONArray(); merged.take(60).forEach { array.put(it) }
+                val local = PlayerRoutineStore.read(prefs)
+                val localById = local.associateBy { it.optString("id") }
+                val mergedCloud = cloud.map { cloudRoutine ->
+                    val localRoutine = localById[cloudRoutine.optString("id")]
+                    if (localRoutine?.optBoolean("_progress_pending", false) == true) {
+                        cloudRoutine.put("completed", localRoutine.optJSONArray("completed") ?: JSONArray())
+                        cloudRoutine.put("_progress_pending", true)
+                    }
+                    cloudRoutine
+                }
+                val merged = (mergedCloud + local.filter { item -> cloud.none { it.optString("id") == item.optString("id") } }).take(60)
+                val array = JSONArray(); merged.forEach { array.put(it) }
                 prefs.edit().putString("player_ai_routines_v1", array.toString()).apply()
                 routines.clear(); routines.addAll(merged)
+                merged.filter { it.optBoolean("_progress_pending", false) }.forEach { pending ->
+                    val synced = runCatching { SupabaseRest.updatePlayerRoutine(prefs, pending) }.isSuccess
+                    if (synced) PlayerRoutineStore.clearProgressPending(prefs, pending.optString("id"))
+                }
+                routines.clear(); routines.addAll(PlayerRoutineStore.read(prefs))
             }
         } catch (_: Exception) { }
     }
@@ -290,8 +319,19 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
                         }
                         routine.put("completed", JSONArray(nextCompleted.sorted()))
                         PlayerRoutineStore.update(prefs, id, nextCompleted)
-                        scope.launch {
-                            runCatching { SupabaseRest.updatePlayerRoutine(prefs, routine) }
+                        if (routine.optString("_cloud_id").isNotBlank()) {
+                            scope.launch {
+                                val synced = runCatching { SupabaseRest.updatePlayerRoutine(prefs, routine) }.isSuccess
+                                if (synced) {
+                                    PlayerRoutineStore.clearProgressPending(prefs, id)
+                                } else {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "Progreso guardado en el teléfono; se volverá a sincronizar cuando haya conexión.",
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
                         }
                     })
                     Column(Modifier.weight(1f)) {
