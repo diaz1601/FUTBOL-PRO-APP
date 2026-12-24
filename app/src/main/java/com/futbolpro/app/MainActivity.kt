@@ -753,7 +753,14 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
  LaunchedEffect(cvChanged,fullName,age,height,foot,club,experience,achievements,contact,email) {
   if(cvChanged) {
    delay(900)
-   runCatching { SupabaseRest.savePlayerProfile(prefs) }
+   val syncResult = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+   if (syncResult.isFailure) {
+    android.widget.Toast.makeText(
+     context,
+     "El CV quedó guardado en este teléfono, pero no se pudo sincronizar. Revisa tu conexión.",
+     android.widget.Toast.LENGTH_LONG
+    ).show()
+   }
   }
  }
  fun cvText()=buildString{
