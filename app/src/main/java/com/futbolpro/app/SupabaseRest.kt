@@ -300,8 +300,9 @@ object SupabaseRest {
     }
 
     suspend fun updatePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject): Unit = withContext(Dispatchers.IO) {
-        val token = readToken(prefs) ?: return@withContext
-        val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() } ?: return@withContext
+        val token = readToken(prefs) ?: error("Inicia sesión para sincronizar el progreso de la rutina.")
+        val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() }
+            ?: error("No se encontró el identificador de la rutina en la nube.")
         val details = JSONObject().put("kind","player_ai_routine").put("routine",routine)
         request("/rest/v1/training_sessions?id=eq.$cloudId","PATCH",token,
             JSONObject().put("details",details).toString(),"application/json",mapOf("Prefer" to "return=minimal"))
