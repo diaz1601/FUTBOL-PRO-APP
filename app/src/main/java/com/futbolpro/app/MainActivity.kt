@@ -2166,6 +2166,7 @@ private fun NutritionPage(back: () -> Unit) {
 @Composable
 private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val day = todayKey()
     val items = listOf(
         "Preparar el agua" to "Ten una botella disponible y bebe regularmente.",
@@ -2248,7 +2249,16 @@ private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Uni
                 Checkbox(checked = checked[i], onCheckedChange = { yes ->
                     checked[i] = yes
                     prefs.edit().putBoolean("habit_${day}_$i", yes).apply()
-                    scope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
+                    scope.launch {
+                        val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                        if (sync.isFailure) {
+                            android.widget.Toast.makeText(
+                                context,
+                                "El hábito quedó guardado en este teléfono, pero no se pudo sincronizar. Revisa tu conexión.",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
                 }, colors = CheckboxDefaults.colors(checkedColor = Lime, checkmarkColor = Bg, uncheckedColor = Muted))
                 Spacer(Modifier.width(5.dp))
                 Column(Modifier.weight(1f)) {
