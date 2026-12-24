@@ -359,7 +359,21 @@ private fun FutbolPro(
                                     }
                                     doneToday = true
                                     scope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
-                                })
+                                },
+                                    onSaveRoutine = { answer ->
+                                        PlayerRoutineStore.save(prefs, answer).forEach { routine ->
+                                            scope.launch {
+                                                runCatching {
+                                                    val routineId = routine.optString("id")
+                                                    val cloudId = SupabaseRest.savePlayerRoutine(prefs, routine)
+                                                    PlayerRoutineStore.attachCloudId(prefs, routineId, cloudId)
+                                                    PlayerRoutineStore.read(prefs).firstOrNull { it.optString("id") == routineId }?.let { SupabaseRest.updatePlayerRoutine(prefs, it) }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onOpenRoutines = { page = 16 }
+                                )
                                 2 -> ProgressPage(sessions, water, prefs)
                                 3 -> CoachPage(name, position, level, goal, prefs, onSaveRoutine = { answer -> PlayerRoutineStore.save(prefs, answer).forEach { routine -> scope.launch { runCatching { val routineId = routine.optString("id"); val cloudId = SupabaseRest.savePlayerRoutine(prefs, routine); PlayerRoutineStore.attachCloudId(prefs, routineId, cloudId); PlayerRoutineStore.read(prefs).firstOrNull { it.optString("id") == routineId }?.let { SupabaseRest.updatePlayerRoutine(prefs, it) } } } } }, onOpenRoutines = { page = 16 })
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
@@ -991,7 +1005,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
 }
 
 @Composable
-private fun TrainingPage(position: String, level: String, done: Boolean, prefs: android.content.SharedPreferences, complete: () -> Unit) {
+private fun TrainingPage(position: String, level: String, done: Boolean, prefs: android.content.SharedPreferences, complete: () -> Unit, onSaveRoutine: (String) -> Unit, onOpenRoutines: () -> Unit) {
     val goal = prefs.getString("primary_goal", prefs.getString("goal", "Mejorar mi fútbol") ?: "Mejorar mi fútbol") ?: "Mejorar mi fútbol"
     Image(
         painter = painterResource(id = R.drawable.art_training),
@@ -1035,92 +1049,118 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             }
         }
     }
-    val blocks = remember(position, level, goal) {
-        val beginner = level.equals("Principiante", ignoreCase = true)
-        val advanced = level.equals("Avanzado", ignoreCase = true)
-        val warm = if (beginner) "8 min" else if (advanced) "10 min" else "9 min"
-        val ball = if (beginner) "8 min" else if (advanced) "14 min" else "11 min"
-        val specific = if (beginner) "10 min" else if (advanced) "16 min" else "13 min"
-        val speed = if (beginner) "5 min" else if (advanced) "10 min" else "7 min"
-        val technicalGoal = when {
-            goal.contains("velocidad", true) -> "Aceleraciones cortas y cambios de ritmo con recuperación completa."
-            goal.contains("resistencia", true) -> "Circuito continuo suave con balón, alternando conducción y desplazamientos."
-            goal.contains("técnica", true) -> "Repeticiones de control, pase y conducción priorizando precisión."
-            else -> drill(position)
-        }
-        listOf(
-            Triple("Activación y movilidad", warm, "Movilidad dinámica y trote progresivo; aumenta el ritmo poco a poco."),
-            Triple("Dominio del balón", ball, if (beginner) "Conducción suave con ambos pies y cambios de dirección amplios." else "Conducción con ambos pies, cambios de dirección y control orientado."),
-            Triple("Trabajo específico · $position", specific, technicalGoal),
-            Triple("Objetivo · ${goal.uppercase()}", speed, if (goal.contains("velocidad", true)) "Salidas de 5–10 metros con técnica limpia y pausas amplias." else if (goal.contains("resistencia", true)) "Intervalos moderados: alterna carrera cómoda y caminata, sin llegar al agotamiento." else "Coordinación y desplazamientos cortos; adapta el ritmo para mantener buena técnica."),
-            Triple("Vuelta a la calma", "5 min", "Camina, respira y realiza movilidad suave. Detente si aparece dolor.")
-        )
-    }
-    val dayKey = todayKey()
-    val checked = remember(dayKey) {
-        mutableStateListOf<Boolean>().apply {
-            addAll(blocks.indices.map { prefs.getBoolean("training_block_${dayKey}_$it", false) })
-        }
-    }
-    val finished = checked.count { it }
-    val trainingWeek = (0..6).map { offset ->
-        val calendar = Calendar.getInstance()
-        calendar.add(Calendar.DAY_OF_YEAR, -offset)
-        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
-        blocks.indices.count { index -> prefs.getBoolean("training_block_${date}_${index}", false) }
-    }
-    val trainingWeekTotal = trainingWeek.sum()
-    val trainingWeekCompleted = trainingWeek.count { it == blocks.size }
-    Eyebrow("CENTRO DE ENTRENAMIENTO")
-    Text("Tu sesión de hoy", color = White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-    Text("Un entrenamiento adaptado a tu posición: $position · $level", color = Muted, fontSize = 12.sp)
-    Spacer(Modifier.height(13.dp))
+    var trainingPlace by remember { mutableStateOf(prefs.getString("training_builder_place", "") ?: "") }
+    var otherPlace by remember { mutableStateOf(prefs.getString("training_builder_other_place", "") ?: "") }
+    var selectedFocus by remember { mutableStateOf(prefs.getString("training_builder_focus", "")?.split("|")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()) }
+    var routineDuration by remember { mutableStateOf(prefs.getString("training_builder_duration", "45 minutos") ?: "45 minutos") }
+    var routineBusy by remember { mutableStateOf(false) }
+    var routineError by remember { mutableStateOf("") }
+    val trainingPlaces = listOf("En el campo", "En el gimnasio", "En casa", "Otro lugar")
+    val trainingFocus = listOf("Resistencia", "Potencia", "Velocidad", "Técnica y control de balón", "Definición y remates", "Pases y visión de juego", "Regate", "Defensa", "Agilidad y coordinación", "Fuerza y musculación", "Recuperación y movilidad")
+    val actualPlace = if (trainingPlace == "Otro lugar") otherPlace.trim() else trainingPlace
+    Eyebrow("CREA TU ENTRENAMIENTO")
+    Text("¿Dónde entrenaremos hoy?", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+    Text("Elige el lugar y después selecciona todos los objetivos que quieras trabajar.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+    Spacer(Modifier.height(10.dp))
     Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("MISIÓN DEL DÍA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                Text(focus(position), color = White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                Text("45–55 minutos · Ritmo adaptado a tu nivel", color = Muted, fontSize = 10.sp)
-            }
-            Surface(color = Lime.copy(alpha = .14f), shape = RoundedCornerShape(16.dp)) {
-                Icon(Icons.Filled.SportsSoccer, null, tint = Lime, modifier = Modifier.padding(13.dp).size(30.dp))
-            }
-        }
-        Spacer(Modifier.height(13.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("$finished de ${blocks.size} bloques", color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${finished * 20}%", color = Lime, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-        }
-        Spacer(Modifier.height(6.dp))
-        LinearProgressIndicator(progress = { finished / blocks.size.toFloat() }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), color = Lime, trackColor = CardAlt)
-    }
-    Panel {
-        Text("ACTIVIDAD DE LOS ÚLTIMOS 7 DÍAS", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Spacer(Modifier.height(7.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("$trainingWeekCompleted / 7", color = White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                Text("sesiones completas", color = Muted, fontSize = 10.sp)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("$trainingWeekTotal / ${blocks.size * 7}", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("bloques realizados", color = Muted, fontSize = 10.sp)
-            }
-        }
-        Spacer(Modifier.height(9.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            trainingWeek.reversed().forEachIndexed { index, count ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.BottomCenter) {
-                        Box(Modifier.fillMaxWidth().height((count * 6 + 3).dp).clip(RoundedCornerShape(5.dp))
-                            .background(if (count == blocks.size) Lime else if (count > 0) Blue else CardAlt))
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(if (index == 6) "HOY" else "-${6 - index}", color = Muted, fontSize = 8.sp)
+        trainingPlaces.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                row.forEach { place ->
+                    FilterChip(
+                        selected = trainingPlace == place,
+                        onClick = { trainingPlace = place; prefs.edit().putString("training_builder_place", place).apply() },
+                        label = { Text(place, fontSize = 10.sp) },
+                        modifier = Modifier.weight(1f),
+                        leadingIcon = {
+                            Icon(when (place) {
+                                "En el campo" -> Icons.Filled.SportsSoccer
+                                "En el gimnasio" -> Icons.Filled.FitnessCenter
+                                "En casa" -> Icons.Filled.Home
+                                else -> Icons.Filled.AddLocationAlt
+                            }, null, modifier = Modifier.size(16.dp))
+                        },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Lime, selectedLabelColor = Bg, selectedLeadingIconColor = Bg)
+                    )
                 }
             }
         }
+        if (trainingPlace == "Otro lugar") {
+            OutlinedTextField(otherPlace, { otherPlace = it; prefs.edit().putString("training_builder_other_place", it).apply() },
+                modifier = Modifier.fillMaxWidth(), label = { Text("¿Dónde entrenarás?") },
+                placeholder = { Text("Ej.: parque, pista, playa...") }, singleLine = true)
+        }
     }
+    Spacer(Modifier.height(10.dp))
+    Panel {
+        Text("¿QUÉ QUIERES ENTRENAR HOY?", color = Lime, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("Puedes escoger varias opciones.", color = Muted, fontSize = 10.sp)
+        Spacer(Modifier.height(8.dp))
+        trainingFocus.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { focus ->
+                    FilterChip(
+                        selected = focus in selectedFocus,
+                        onClick = {
+                            selectedFocus = if (focus in selectedFocus) selectedFocus - focus else selectedFocus + focus
+                            prefs.edit().putString("training_builder_focus", selectedFocus.joinToString("|")).apply()
+                        },
+                        label = { Text(focus, fontSize = 9.sp) }, modifier = Modifier.weight(1f),
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Lime, selectedLabelColor = Bg)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("¿Cuánto tiempo tienes?", color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("30 minutos", "45 minutos", "60 minutos").forEach { duration ->
+                FilterChip(selected = routineDuration == duration,
+                    onClick = { routineDuration = duration; prefs.edit().putString("training_builder_duration", duration).apply() },
+                    label = { Text(duration, fontSize = 9.sp) }, modifier = Modifier.weight(1f),
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Lime, selectedLabelColor = Bg))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = {
+            weeklyScope.launch {
+                routineBusy = true
+                routineError = ""
+                try {
+                    val equipment = prefs.getString("equipment", prefs.getString("training_equipment", "material disponible no especificado")) ?: "material disponible no especificado"
+                    val prompt = """
+                        Crea UNA rutina de fútbol personalizada para hoy; no uses rutinas aleatorias ni genéricas.
+                        Lugar elegido: $actualPlace.
+                        Objetivos elegidos: ${selectedFocus.joinToString(", ")}.
+                        Duración: $routineDuration.
+                        Posición: $position. Nivel: $level. Objetivo principal: $goal.
+                        Material disponible: $equipment.
+                        Adapta los ejercicios al lugar y al material; en casa o sin material, usa ejercicios seguros sin equipamiento.
+                        Incluye calentamiento, ejercicios concretos con series/repeticiones o tiempo, descansos y vuelta a la calma.
+                        Ajusta la carga al nivel, evita sobreentrenamiento e incluye alternativa si falta espacio.
+                        Devuelve un título y una lista clara de ejercicios, cada ejercicio en una línea iniciada por "- ".
+                    """.trimIndent()
+                    val result = SupabaseRest.askCoach(prefs, prompt)
+                    onSaveRoutine(result.answer)
+                    onOpenRoutines()
+                } catch (e: Exception) {
+                    routineError = e.message ?: "No se pudo crear la rutina. Comprueba tu conexión."
+                } finally { routineBusy = false }
+            }
+        }, enabled = !routineBusy && trainingPlace.isNotBlank() &&
+            (trainingPlace != "Otro lugar" || otherPlace.isNotBlank()) && selectedFocus.isNotEmpty() &&
+            !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)) {
+            if (routineBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Bg, strokeWidth = 2.dp)
+            else Icon(Icons.Filled.AutoAwesome, null)
+            Spacer(Modifier.width(7.dp))
+            Text(if (routineBusy) "Creando tu rutina..." else "Crear mi rutina personalizada", fontWeight = FontWeight.Bold)
+        }
+        if (routineError.isNotBlank()) Text(routineError, color = Orange, fontSize = 10.sp)
+        if (prefs.getString("sb_access_token_enc", null).isNullOrBlank()) Text("Inicia sesión para crear tu rutina personalizada con IA.", color = Orange, fontSize = 10.sp)
+        Text("La rutina se genera según el lugar y los objetivos que selecciones.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+    }
+
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1203,55 +1243,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         Text("Elige 30, 60, 90 o 120 segundos. Ajusta el descanso según el ejercicio y cómo te sientas.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
         if (restSecondsLeft == 0) Text("¡Descanso terminado! Continúa cuando estés listo.", color = Lime, fontWeight = FontWeight.Bold, fontSize = 11.sp)
     }
-    Section("TU ENTRENAMIENTO", "Marca cada bloque cuando lo hayas terminado")
-    blocks.forEachIndexed { index, block ->
-        Panel {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(id = R.drawable.art_training),
-                    contentDescription = "Ejercicio de entrenamiento",
-                    modifier = Modifier.size(width = 86.dp, height = 72.dp).clip(RoundedCornerShape(10.dp)),
-                    contentScale = ContentScale.Crop
-                )
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(block.first, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Spacer(Modifier.height(3.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(color = Lime.copy(alpha = .12f), shape = RoundedCornerShape(6.dp)) {
-                            Text(block.second, color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp))
-                        }
-                        if (checked[index]) Text("COMPLETADO", color = Lime, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                }
-                Checkbox(
-                    checked = checked[index],
-                    onCheckedChange = { value ->
-                        checked[index] = value
-                        prefs.edit().putBoolean("training_block_${dayKey}_$index", value).apply()
-                        weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
-                    },
-                    colors = CheckboxDefaults.colors(checkedColor = Lime, checkmarkColor = Bg, uncheckedColor = Muted)
-                )
-            }
-            Text(block.third, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
-            Spacer(Modifier.height(7.dp))
-            ExerciseVideoButton(block.first, "Entrenamiento")
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = {
-            blocks.indices.forEach { i -> checked[i] = false; prefs.edit().putBoolean("training_block_${dayKey}_$i", false).apply() }
-        }, modifier = Modifier.weight(1f)) {
-            Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(5.dp)); Text("Reiniciar")
-        }
-        Button(onClick = complete, enabled = !done, modifier = Modifier.weight(1f),
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg, disabledContainerColor = CardAlt, disabledContentColor = Lime)) {
-            Icon(if (done) Icons.Filled.CheckCircle else Icons.Filled.Flag, null)
-            Spacer(Modifier.width(5.dp)); Text(if (done) "Registrada" else "Finalizar", fontWeight = FontWeight.Bold)
-        }
-    }
+    // Las rutinas se crean desde el selector de lugar y objetivos de esta pantalla.
     Spacer(Modifier.height(12.dp))
     Panel {
         Text("PLAN SEMANAL PERSONALIZADO", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
