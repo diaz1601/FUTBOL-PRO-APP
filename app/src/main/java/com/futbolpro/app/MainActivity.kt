@@ -1853,8 +1853,8 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                 Text("TUS PREGUNTAS DE HOY", color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text("Se renuevan cada día", color = Muted, fontSize = 10.sp)
             }
-            Text(if (aiRemaining >= 0) "$aiRemaining / 10" else "10 / 10",
-                color = Lime, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(if (aiRemaining >= 0) "$aiRemaining / 10" else "— / 10",
+                color = if (aiRemaining >= 0) Lime else Muted, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 
