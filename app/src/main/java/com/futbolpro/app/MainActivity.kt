@@ -155,7 +155,16 @@ private fun FutbolPro(
 
     LaunchedEffect(signedIn, name, position, level, goal, water, sessions) {
         save(name, position, level, goal, water, sessions)
-        if (signedIn) runCatching { SupabaseRest.savePlayerProfile(prefs) }
+        if (signedIn) {
+            val syncResult = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+            if (syncResult.isFailure) {
+                android.widget.Toast.makeText(
+                    context,
+                    "Los datos del jugador quedaron guardados en este teléfono, pero no se pudieron sincronizar. Revisa tu conexión.",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     MaterialTheme(colorScheme = if (activePalette.value.dark) darkColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White, onBackground = White, onPrimary = Color(0xFF08120E), onSecondary = White) else lightColorScheme(primary = Lime, background = Bg, surface = CardBg, onSurface = White, onBackground = White, onPrimary = Color.White, onSecondary = White)) {
@@ -359,7 +368,6 @@ private fun FutbolPro(
                                         prefs.edit().putString("last_training_day", today).putString("workout_dates", dates.takeLast(180).joinToString(",")).apply()
                                     }
                                     doneToday = true
-                                    scope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
                                 },
                                     onSaveRoutine = { answer ->
                                         val created = PlayerRoutineStore.save(prefs, answer)
