@@ -148,7 +148,6 @@ internal object PlayerRoutineStore {
 fun PlayerRoutinesPage(prefs: SharedPreferences) {
     val routines = remember { mutableStateListOf<JSONObject>().apply { addAll(PlayerRoutineStore.read(prefs)) } }
     var selectedId by remember { mutableStateOf<String?>(null) }
-    var assistantOpen by remember { mutableStateOf(false) }
     val selected = routines.firstOrNull { it.optString("id") == selectedId }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -184,7 +183,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                 Column(Modifier.weight(1f)) {
                     Text("ENTRENAMIENTO PERSONAL", color = Color(0xFF13A879), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text(if (selected == null) "Mis rutinas" else selected.optString("title"), color = FutbolThemeInk, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Sesiones creadas con IA, listas para entrenar.", color = FutbolThemeMuted, fontSize = 11.sp)
+                    Text("Tus sesiones personalizadas, listas para entrenar.", color = FutbolThemeMuted, fontSize = 11.sp)
                 }
                 Icon(Icons.Filled.FitnessCenter, null, tint = Color(0xFF13A879), modifier = Modifier.size(30.dp))
             }
@@ -239,16 +238,6 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
             }
             Spacer(Modifier.height(85.dp))
         }
-        SmallFloatingActionButton(onClick = { assistantOpen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(18.dp),
-            containerColor = Color(0xFF13A879), contentColor = Color(0xFF06130F), shape = CircleShape) {
-            CoachRobotAvatar(Modifier.size(34.dp))
-        }
-    }
-    if (assistantOpen) {
-        val routineContext = selected?.let {
-            "Rutina actual: " + it.optString("title") + ". Ejercicios: " + PlayerRoutineStore.exercises(it).joinToString("; ")
-        } ?: "Estoy en el apartado de mis rutinas."
-        RoutineAssistantDialog(prefs, routineContext) { assistantOpen = false }
     }
 }
 
@@ -350,35 +339,4 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
     }
 }
 
-@Composable
-private fun RoutineAssistantDialog(prefs: SharedPreferences, routineContext: String, onDismiss: () -> Unit) {
-    var question by remember { mutableStateOf("") }
-    var answer by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.AutoAwesome, null, tint = Color(0xFF13A879)); Spacer(Modifier.width(7.dp)); Text("IA DEL JUGADOR") } },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Resuelve tus dudas sin salir de la rutina.", color = FutbolThemeMuted, fontSize = 11.sp)
-                OutlinedTextField(question, { question = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Escribe tu duda") }, minLines = 2, enabled = !busy)
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (answer.isNotBlank()) Text(answer, color = FutbolThemeInk, fontSize = 12.sp, lineHeight = 18.sp)
-                if (error.isNotBlank()) Text(error, color = Color(0xFFE28A34), fontSize = 11.sp)
-            }
-        },
-        confirmButton = {
-            Button(enabled = question.isNotBlank() && !busy, onClick = {
-                val prompt = question.trim()
-                scope.launch {
-                    busy = true; error = ""; answer = ""
-                    try { answer = SupabaseRest.askCoach(prefs, prompt + "\n\nContexto de mi rutina actual: " + routineContext, emptyList()).answer }
-                    catch (e: Exception) { error = e.message ?: "No se pudo consultar la IA." }
-                    busy = false
-                }
-            }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF13A879))) { Text(if (busy) "Consultando…" else "Preguntar") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } }
-    )
-}
+
