@@ -1517,6 +1517,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
 @Composable
 private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.SharedPreferences) {
     val weeklyScope = rememberCoroutineScope()
+    val context = LocalContext.current
     var todayDateKey by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -1608,14 +1609,28 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
                 val next = (goal - 1).coerceAtLeast(1)
                 goal = next
                 prefs.edit().putInt("weekly_training_goal", next).apply()
-                weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
+                weeklyScope.launch {
+                    val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                    if (sync.isFailure) android.widget.Toast.makeText(
+                        context,
+                        "La meta semanal quedó guardada en este teléfono, pero no se pudo sincronizar. Revisa tu conexión.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
             }, enabled = goal > 1) { Icon(Icons.Filled.RemoveCircleOutline, null, tint = Muted) }
             Text("$goal", color = Lime, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             IconButton(onClick = {
                 val next = (goal + 1).coerceAtMost(7)
                 goal = next
                 prefs.edit().putInt("weekly_training_goal", next).apply()
-                weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
+                weeklyScope.launch {
+                    val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                    if (sync.isFailure) android.widget.Toast.makeText(
+                        context,
+                        "La meta semanal quedó guardada en este teléfono, pero no se pudo sincronizar. Revisa tu conexión.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
             }, enabled = goal < 7) { Icon(Icons.Filled.AddCircle, null, tint = Lime) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
