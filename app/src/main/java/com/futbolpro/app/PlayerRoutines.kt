@@ -195,7 +195,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                         Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Filled.AutoAwesome, null, tint = Color(0xFF13A879), modifier = Modifier.size(36.dp))
                             Text("Todavía no tienes rutinas guardadas", color = FutbolThemeInk, fontWeight = FontWeight.Bold)
-                            Text("Pídele una rutina a IA DEL JUGADOR y toca «Guardar y comenzar rutina».", color = FutbolThemeMuted, fontSize = 11.sp)
+                            Text("Ve a Entrenamiento, elige dónde vas a entrenar y selecciona tus objetivos para crear tu primera rutina personalizada.", color = FutbolThemeMuted, fontSize = 11.sp)
                         }
                     }
                 }
