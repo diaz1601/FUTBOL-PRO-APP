@@ -34,6 +34,7 @@ object SupabaseRest {
 
     private const val TOKEN_ALIAS = "futbolpro_supabase_token_key"
     private val sessionLock = Any()
+    private val routineUploadLock = Any()
     private val devicePreferenceKeys = setOf(
         "dark_mode",
         "training_reminder_enabled",
@@ -458,10 +459,31 @@ object SupabaseRest {
         val id = prefs.getString("sb_user_id", null) ?: return@withContext ""
         val routineId = routine.optString("id")
         val title = "FUTBOLPRO_ROUTINE:" + routineId + ":" + routine.optString("title","Rutina")
-        val details = JSONObject().put("kind","player_ai_routine").put("routine",routine)
-        val row = JSONObject().put("user_id",id).put("title",title).put("details",details)
-        val response = request("/rest/v1/training_sessions","POST",token,row.toString(),"application/json",mapOf("Prefer" to "return=representation"))
-        runCatching { JSONArray(response).optJSONObject(0)?.optString("id").orEmpty() }.getOrDefault("")
+        val uploadRoutine = JSONObject(routine.toString()).apply { remove("_sync_pending") }
+        val details = JSONObject().put("kind","player_ai_routine").put("routine",uploadRoutine)
+        synchronized(routineUploadLock) {
+            val existing = JSONArray(request(
+                "/rest/v1/training_sessions?select=id&user_id=eq.$id&title=eq.${Uri.encode(title)}&limit=1",
+                "GET",
+                token
+            )).optJSONObject(0)
+            val existingId = existing?.optString("id").orEmpty()
+            if (existingId.isNotBlank()) {
+                request(
+                    "/rest/v1/training_sessions?id=eq.$existingId&user_id=eq.$id",
+                    "PATCH",
+                    token,
+                    JSONObject().put("details", details).toString(),
+                    "application/json",
+                    mapOf("Prefer" to "return=minimal")
+                )
+                existingId
+            } else {
+                val row = JSONObject().put("user_id",id).put("title",title).put("details",details)
+                val response = request("/rest/v1/training_sessions","POST",token,row.toString(),"application/json",mapOf("Prefer" to "return=representation"))
+                JSONArray(response).optJSONObject(0)?.optString("id").orEmpty()
+            }
+        }
     }
 
     suspend fun getPlayerRoutines(prefs: android.content.SharedPreferences): List<JSONObject> = withContext(Dispatchers.IO) {

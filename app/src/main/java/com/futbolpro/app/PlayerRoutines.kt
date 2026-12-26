@@ -154,23 +154,48 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
     LaunchedEffect(Unit) {
         try {
             val cloud = SupabaseRest.getPlayerRoutines(prefs)
-            if (cloud.isNotEmpty()) {
-                val local = PlayerRoutineStore.read(prefs)
-                val localById = local.associateBy { it.optString("id") }
-                val mergedCloud = cloud.map { cloudRoutine ->
-                    val localRoutine = localById[cloudRoutine.optString("id")]
-                    if (localRoutine?.optBoolean("_progress_pending", false) == true) {
-                        cloudRoutine.put("completed", localRoutine.optJSONArray("completed") ?: JSONArray())
-                        cloudRoutine.put("_progress_pending", true)
-                    }
-                    cloudRoutine
+            val local = PlayerRoutineStore.read(prefs)
+            val localById = local.associateBy { it.optString("id") }
+            val mergedCloud = cloud.map { cloudRoutine ->
+                val localRoutine = localById[cloudRoutine.optString("id")]
+                if (localRoutine?.optBoolean("_progress_pending", false) == true) {
+                    cloudRoutine.put("completed", localRoutine.optJSONArray("completed") ?: JSONArray())
+                    cloudRoutine.put("_progress_pending", true)
                 }
-                val merged = (mergedCloud + local.filter { item -> cloud.none { it.optString("id") == item.optString("id") } }).take(60)
-                val array = JSONArray(); merged.forEach { array.put(it) }
-                prefs.edit().putString("player_ai_routines_v1", array.toString()).apply()
-                routines.clear(); routines.addAll(merged)
-                var progressSyncFailed = false
-                merged.filter { it.optBoolean("_progress_pending", false) }.forEach { pending ->
+                cloudRoutine
+            }
+            val merged = (local.filter { item ->
+                cloud.none { it.optString("id") == item.optString("id") }
+            } + mergedCloud).take(60)
+            val array = JSONArray(); merged.forEach { array.put(it) }
+            prefs.edit().putString("player_ai_routines_v1", array.toString()).apply()
+            routines.clear(); routines.addAll(merged)
+
+            var routineSyncFailed = false
+            val pendingUploads = PlayerRoutineSyncPolicy.pendingUploads(
+                merged.map { item ->
+                    PlayerRoutineSyncState(
+                        localId = item.optString("id"),
+                        cloudId = item.optString("_cloud_id").takeIf { it.isNotBlank() }
+                    )
+                }
+            )
+            pendingUploads.forEach { candidate ->
+                val pending = PlayerRoutineStore.read(prefs).firstOrNull {
+                    it.optString("id") == candidate.localId
+                } ?: return@forEach
+                val syncResult = runCatching {
+                    val cloudId = SupabaseRest.savePlayerRoutine(prefs, pending)
+                    if (cloudId.isBlank()) error("No se recibió confirmación de la nube.")
+                    PlayerRoutineStore.attachCloudId(prefs, candidate.localId, cloudId)
+                }
+                if (syncResult.isFailure) routineSyncFailed = true
+            }
+
+            var progressSyncFailed = false
+            PlayerRoutineStore.read(prefs)
+                .filter { it.optBoolean("_progress_pending", false) }
+                .forEach { pending ->
                     val synced = runCatching { SupabaseRest.updatePlayerRoutine(prefs, pending) }.isSuccess
                     if (synced) {
                         PlayerRoutineStore.clearProgressPending(prefs, pending.optString("id"))
@@ -178,13 +203,12 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                         progressSyncFailed = true
                     }
                 }
-                routines.clear(); routines.addAll(PlayerRoutineStore.read(prefs))
-                if (progressSyncFailed) android.widget.Toast.makeText(
-                    context,
-                    "Algunas rutinas siguen pendientes de sincronización. Se conservaron en este teléfono.",
-                    android.widget.Toast.LENGTH_LONG
-                ).show()
-            }
+            routines.clear(); routines.addAll(PlayerRoutineStore.read(prefs))
+            if (routineSyncFailed || progressSyncFailed) android.widget.Toast.makeText(
+                context,
+                "Algunas rutinas siguen pendientes de sincronización. Se conservaron en este teléfono.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
         } catch (_: Exception) {
             android.widget.Toast.makeText(
                 context,
