@@ -298,7 +298,7 @@ private val PB get() = FutbolThemeBg
  ProCard {
   Text("BIBLIOTECA AUDIOVISUAL",color=PX,fontWeight=FontWeight.Bold)
   Text("Guarda tus vídeos de entrenamiento en tu biblioteca. El análisis automático todavía no está disponible.",color=PM,fontSize=11.sp)
-  Button(onClick={pick.launch(arrayOf("video/*"))},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Añadir vídeos o audios")}
+  Button(onClick={pick.launch(arrayOf("video/*"))},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Añadir vídeos")}
   Text("\${files.size} archivos guardados",color=PW)
   files.toList().forEachIndexed{i,s->
    val uri=Uri.parse(s)
