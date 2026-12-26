@@ -415,7 +415,17 @@ private fun FutbolPro(
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { page = 10; extra = "" }, { extra = "habits" })
                                 17 -> PlayerCvPage(prefs, name, position, level) {
-                                    // PlayerCvPage ya sincroniza los cambios guardados mediante su efecto de debounce.
+                                    // Fuerza el respaldo al salir para no perder el último cambio si el debounce se cancela.
+                                    scope.launch {
+                                        val syncResult = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                                        if (syncResult.isFailure) {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                "El CV quedó guardado en este teléfono, pero no se pudo sincronizar. Revisa tu conexión.",
+                                                android.widget.Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    }
                                     page = 0
                                 }
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
