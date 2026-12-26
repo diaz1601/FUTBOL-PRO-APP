@@ -33,6 +33,7 @@ object SupabaseRest {
 
 
     private const val TOKEN_ALIAS = "futbolpro_supabase_token_key"
+    private val sessionLock = Any()
     private val devicePreferenceKeys = setOf(
         "dark_mode",
         "training_reminder_enabled",
@@ -117,19 +118,38 @@ object SupabaseRest {
     }
 
     private fun readToken(prefs: android.content.SharedPreferences): String? {
-        return try {
-            val packed = Base64.decode(prefs.getString("sb_access_token_enc", null) ?: return null, Base64.NO_WRAP)
-            val iv = packed.copyOfRange(0, 12)
-            val encrypted = packed.copyOfRange(12, packed.size)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, tokenKey(), javax.crypto.spec.GCMParameterSpec(128, iv))
-            val access = String(cipher.doFinal(encrypted), Charsets.UTF_8)
-            if (!accessTokenNeedsRefresh(access)) return access
-
+        return synchronized(sessionLock) {
+            val access = try {
+                val packed = Base64.decode(prefs.getString("sb_access_token_enc", null) ?: return@synchronized null, Base64.NO_WRAP)
+                if (packed.size <= 12) {
+                    clearAuthentication(prefs)
+                    return@synchronized null
+                }
+                val iv = packed.copyOfRange(0, 12)
+                val encrypted = packed.copyOfRange(12, packed.size)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, tokenKey(), javax.crypto.spec.GCMParameterSpec(128, iv))
+                String(cipher.doFinal(encrypted), Charsets.UTF_8)
+            } catch (_: Exception) {
+                clearAuthentication(prefs)
+                return@synchronized null
+            }
             val refresh = readRefreshToken(prefs)
-            if (refresh.isNullOrBlank()) return null
-            refreshSession(prefs, refresh) ?: access
-        } catch (_: Exception) { null }
+            when (val decision = SessionRefreshPolicy.resolve(
+                accessToken = access,
+                requiresRefresh = accessTokenNeedsRefresh(access),
+                hasRefreshToken = !refresh.isNullOrBlank()
+            ) {
+                refreshSession(prefs, refresh.orEmpty())
+            }) {
+                is SessionAccessDecision.Available -> decision.accessToken
+                SessionAccessDecision.AuthenticationRequired -> {
+                    clearAuthentication(prefs)
+                    null
+                }
+                SessionAccessDecision.TemporarilyUnavailable -> null
+            }
+        }
     }
 
     private fun saveRefreshToken(prefs: android.content.SharedPreferences, value: String) {
@@ -154,17 +174,19 @@ object SupabaseRest {
 
     private fun accessTokenNeedsRefresh(token: String): Boolean {
         val parts = token.split(".")
-        if (parts.size != 3) return false
-        return try {
+        val expiresAt = if (parts.size == 3) try {
             val payload = JSONObject(String(Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP), Charsets.UTF_8))
-            val expiresAt = payload.optLong("exp", 0L)
-            expiresAt > 0L && expiresAt <= (System.currentTimeMillis() / 1000L) + 60L
+            payload.optLong("exp").takeIf { it > 0L }
         } catch (_: Exception) {
-            false
-        }
+            null
+        } else null
+        return SessionRefreshPolicy.requiresRefresh(expiresAt, System.currentTimeMillis() / 1000L)
     }
 
-    private fun refreshSession(prefs: android.content.SharedPreferences, refreshToken: String): String? {
+    private fun refreshSession(
+        prefs: android.content.SharedPreferences,
+        refreshToken: String
+    ): SessionRefreshAttempt {
         return try {
             val result = JSONObject(request(
                 "/auth/v1/token?grant_type=refresh_token",
@@ -173,14 +195,23 @@ object SupabaseRest {
             ))
             val access = result.optString("access_token")
             val refresh = result.optString("refresh_token")
-            if (access.isBlank()) return null
+            if (access.isBlank()) return SessionRefreshAttempt.TemporarilyUnavailable
             saveToken(prefs, access)
             if (refresh.isNotBlank()) saveRefreshToken(prefs, refresh)
-            access
+            SessionRefreshAttempt.Refreshed(access)
+        } catch (e: SupabaseHttpException) {
+            if (e.statusCode in 400..403) {
+                SessionRefreshAttempt.InvalidRefreshToken
+            } else {
+                SessionRefreshAttempt.TemporarilyUnavailable
+            }
         } catch (_: Exception) {
-            null
+            SessionRefreshAttempt.TemporarilyUnavailable
         }
     }
+
+    private class SupabaseHttpException(val statusCode: Int) :
+        IllegalStateException("Supabase request failed (HTTP $statusCode).")
 
     private fun request(path: String, method: String, token: String? = null, body: String? = null, contentType: String = "application/json", extraHeaders: Map<String,String> = emptyMap(), rawBody: ByteArray? = null): String {
         val conn = (URL(BASE_URL + path).openConnection() as HttpURLConnection)
@@ -198,10 +229,24 @@ object SupabaseRest {
             }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            if (code !in 200..299) {
+                stream?.close()
+                throw SupabaseHttpException(code)
+            }
             val response = stream?.bufferedReader()?.use { it.readText() } ?: ""
-            if (code !in 200..299) throw IllegalStateException("Supabase ($code): " + response.take(400))
             return response
         } finally { conn.disconnect() }
+    }
+
+    private fun clearAuthentication(prefs: android.content.SharedPreferences) {
+        prefs.edit()
+            .remove("sb_access_token_enc")
+            .remove("sb_refresh_token_enc")
+            .remove("sb_access_token")
+            .remove("sb_refresh_token")
+            .remove("sb_user_id")
+            .remove("sb_email")
+            .apply()
     }
 
     suspend fun authenticate(email: String, password: String, signUp: Boolean, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
@@ -255,14 +300,7 @@ object SupabaseRest {
     suspend fun signOut(prefs: android.content.SharedPreferences) = withContext(Dispatchers.IO) {
         val token=readToken(prefs)
         if(token!=null) try { request("/auth/v1/logout","POST",token) } catch (_:Exception) {}
-        prefs.edit()
-            .remove("sb_access_token_enc")
-            .remove("sb_refresh_token_enc")
-            .remove("sb_access_token")
-            .remove("sb_refresh_token")
-            .remove("sb_user_id")
-            .remove("sb_email")
-            .apply()
+        clearAuthentication(prefs)
     }
 
     suspend fun saveOnboarding(prefs: android.content.SharedPreferences, data: JSONObject): String = withContext(Dispatchers.IO) {

@@ -160,6 +160,15 @@ private fun FutbolPro(
     var extra by remember { mutableStateOf("") }
     var signedIn by remember { mutableStateOf(!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) }
     var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("onboarding_complete", false)) }
+    DisposableEffect(prefs) {
+        val authListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "sb_access_token_enc") {
+                signedIn = !prefs.getString("sb_access_token_enc", null).isNullOrBlank()
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(authListener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(authListener) }
+    }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var notificationsOpen by remember { mutableStateOf(false) }
     var notificationsRead by remember { mutableStateOf(prefs.getBoolean("notifications_read", false)) }
