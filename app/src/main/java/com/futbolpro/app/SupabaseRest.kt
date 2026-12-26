@@ -463,9 +463,30 @@ object SupabaseRest {
         val id = prefs.getString("sb_user_id", null) ?: error("No se encontró el usuario.")
         val name = "video_" + System.currentTimeMillis() + ".mp4"
         val path = "$id/$name"
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: error("No se pudo leer el vídeo.")
-        require(bytes.size <= 100 * 1024 * 1024) { "El vídeo supera el límite de 100 MB." }
+        val maxVideoBytes = 100L * 1024 * 1024
+        val declaredSize = runCatching {
+            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
+        }.getOrNull() ?: -1L
+        require(declaredSize < 0L || declaredSize <= maxVideoBytes) {
+            "El vídeo supera el límite de 100 MB."
+        }
+        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+            // Limita la lectura mientras se descarga del proveedor: no cargues un archivo
+            // enorme completo en memoria antes de comprobar el límite.
+            val output = java.io.ByteArrayOutputStream(
+                if (declaredSize in 1..(8L * 1024 * 1024)) declaredSize.toInt() else 1024 * 1024
+            )
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= maxVideoBytes) { "El vídeo supera el límite de 100 MB." }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        } ?: error("No se pudo leer el vídeo.")
         val mime = context.contentResolver.getType(uri) ?: "video/mp4"
         request("/storage/v1/object/football-videos/$path", "POST", token,
             contentType = mime, extraHeaders = mapOf("x-upsert" to "false"), rawBody = bytes)
