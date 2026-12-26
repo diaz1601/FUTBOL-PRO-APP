@@ -731,7 +731,7 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
   val delayMs=(next.timeInMillis-now.timeInMillis).coerceAtLeast(0L)
   val request=androidx.work.PeriodicWorkRequestBuilder<TrainingReminderWorker>(24,java.util.concurrent.TimeUnit.HOURS)
    .setInitialDelay(delayMs,java.util.concurrent.TimeUnit.MILLISECONDS).build()
-  androidx.work.WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("futbolpro_daily_reminder",androidx.work.ExistingPeriodicWorkPolicy.UPDATE,request)
+  androidx.work.WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("futbolpro_daily_reminder",androidx.work.ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,request)
  }
  fun enableReminder() {
   scheduleReminderAtSelectedTime()
