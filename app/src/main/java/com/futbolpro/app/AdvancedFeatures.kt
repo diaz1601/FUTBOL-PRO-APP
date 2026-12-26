@@ -194,6 +194,7 @@ private val PB get() = FutbolThemeBg
  val stepSensor=remember { sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) }
  var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED) }
  var stepAllowed by remember { mutableStateOf(Build.VERSION.SDK_INT<29 || ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED) }
+ var stepPermissionRequested by remember { mutableStateOf(false) }
  var active by remember { mutableStateOf(false) }
  var last by remember { mutableStateOf<Location?>(null) }
  var meters by remember { mutableFloatStateOf(0f) }
@@ -204,7 +205,17 @@ private val PB get() = FutbolThemeBg
  var msg by remember { mutableStateOf("Pulsa iniciar para activar el seguimiento.") }
  val history=remember { mutableStateListOf<String>().apply { addAll((prefs.getString("gps_activity_history","") ?: "").lines().filter { it.isNotBlank() }.take(20)) } }
  val askLocation=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){m->allowed=m.values.any{it};if(allowed)msg="Permiso concedido. Pulsa iniciar."}
- val askSteps=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->stepAllowed=granted;if(granted)msg="Permiso de pasos concedido. Pulsa iniciar."}
+ fun startTracking(canCountSteps:Boolean=stepAllowed) {
+  meters=0f;last=null;stepBaseline=null;stepsThisSession=0;active=true
+  msg=if(stepSensor==null)"GPS activo. Este teléfono no dispone de sensor de pasos."
+   else if(canCountSteps)"GPS y contador de pasos activos."
+   else "GPS activo sin contador de pasos."
+ }
+ val askSteps=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+  stepPermissionRequested=true
+  stepAllowed=granted
+  startTracking(granted)
+ }
  DisposableEffect(active,allowed) {
   if(active&&allowed) {
    val listener=object:LocationListener {
@@ -251,8 +262,8 @@ private val PB get() = FutbolThemeBg
   Text(msg,color=PM,fontSize=10.sp)
   Button(onClick={
    if(!allowed)askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
-   else if(!stepAllowed&&Build.VERSION.SDK_INT>=29)askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION)
-   else if(!active){meters=0f;last=null;stepBaseline=null;stepsThisSession=0;active=true;msg=if(stepSensor==null)"GPS activo. Este teléfono no dispone de sensor de pasos." else "GPS y contador de pasos activos."}
+   else if(GpsPermissionPolicy.shouldRequestStepPermission(stepSensor!=null,stepAllowed,stepPermissionRequested,Build.VERSION.SDK_INT))askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+   else if(!active)startTracking()
    else{saveActivitySession();active=false;msg="Sesión guardada en este teléfono."}
   },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text(if(active)"Detener y guardar sesión" else "Iniciar seguimiento")}
   if(!active&&(lastSessionMeters>0f||lastSessionSteps>0))Text("Última sesión: "+String.format("%.2f",lastSessionMeters/1000f)+" km · "+lastSessionSteps+" pasos",color=PM,fontSize=11.sp)
