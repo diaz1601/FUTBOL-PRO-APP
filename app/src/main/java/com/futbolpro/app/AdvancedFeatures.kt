@@ -265,7 +265,7 @@ private val PB get() = FutbolThemeBg
    val fields=record.split("|");val timestamp=fields.getOrNull(0)?.toLongOrNull()?:0L;val count=fields.getOrNull(1)?.toIntOrNull()?:0;val distance=fields.getOrNull(2)?.toIntOrNull()?:0
    val date=if(timestamp>0)java.text.SimpleDateFormat("dd/MM/yyyy · HH:mm",java.util.Locale.getDefault()).format(java.util.Date(timestamp)) else "Sesión guardada"
    Column(Modifier.fillMaxWidth().padding(vertical=7.dp)){Text(date,color=PW,fontSize=11.sp,fontWeight=FontWeight.Bold);Text(count.toString()+" pasos · "+String.format("%.2f",distance/1000f)+" km",color=PM,fontSize=11.sp)}
-   if(index<history.lastIndex)Divider(color=PM.copy(alpha=.2f))
+   if(index<history.lastIndex)HorizontalDivider(color=PM.copy(alpha=.2f))
   }
   if(history.isNotEmpty())TextButton(onClick={history.clear();lastSessionMeters=0f;lastSessionSteps=0;prefs.edit().remove("gps_activity_history").remove("gps_last_session_meters").remove("gps_last_session_steps").remove("gps_last_session_at").apply()}){Text("Borrar historial")}
  }
@@ -339,7 +339,7 @@ private val PB get() = FutbolThemeBg
     Text("ANÁLISIS ${index + 1} · ${item.status.uppercase()}",color=PW,fontSize=10.sp,fontWeight=FontWeight.Bold)
     if (item.report.isNotBlank()) Text(item.report,color=PM,fontSize=11.sp,lineHeight=16.sp)
     else Text("Este vídeo todavía no tiene un informe disponible.",color=PM,fontSize=10.sp)
-    if (index < analyses.take(5).lastIndex) Divider(color=PM.copy(alpha=.2f))
+    if (index < analyses.take(5).lastIndex) HorizontalDivider(color=PM.copy(alpha=.2f))
    }
   }
  }

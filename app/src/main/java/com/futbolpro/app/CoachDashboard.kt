@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -69,7 +71,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                 IconButton(onClick = { darkMode = !darkMode; setFutbolTheme(prefs, darkMode) }) {
                     Icon(if (darkMode) Icons.Filled.LightMode else Icons.Filled.DarkMode, "Cambiar tema", tint = CoachGreen)
                 }
-                IconButton(onClick = onLogout) { Icon(Icons.Filled.Logout, "Cerrar sesión", tint = CoachMuted) }
+                IconButton(onClick = onLogout) { Icon(Icons.AutoMirrored.Filled.Logout, "Cerrar sesión", tint = CoachMuted) }
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -176,7 +178,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                                 busy = false
                             }
                         }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
-                            Icon(Icons.Filled.Send, null); Spacer(Modifier.width(7.dp)); Text(if (busy) "Enviando..." else "Asignar rutina a jugadores")
+                            Icon(Icons.AutoMirrored.Filled.Send, null); Spacer(Modifier.width(7.dp)); Text(if (busy) "Enviando..." else "Asignar rutina a jugadores")
                         }
                     }
                     if (routineMessage.isNotBlank()) Text(routineMessage, color = CoachGreen, fontSize = 10.sp)

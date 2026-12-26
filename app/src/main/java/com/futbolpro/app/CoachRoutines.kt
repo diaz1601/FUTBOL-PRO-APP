@@ -6,7 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -49,7 +49,7 @@ fun AssignedRoutinesPage(prefs: android.content.SharedPreferences) {
                 Text("Organiza tus sesiones y sigue las indicaciones de tu entrenador.", color = FutbolThemeMuted, fontSize = 11.sp, lineHeight = 16.sp)
             }
             Surface(color = FutbolThemeCard, shape = RoundedCornerShape(16.dp)) {
-                Icon(Icons.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.padding(13.dp).size(25.dp))
+                Icon(Icons.AutoMirrored.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.padding(13.dp).size(25.dp))
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -81,7 +81,7 @@ fun AssignedRoutinesPage(prefs: android.content.SharedPreferences) {
             Card(colors = CardDefaults.cardColors(containerColor = FutbolThemeCard), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(color = Color(0xFF13A879).copy(alpha = .12f), shape = RoundedCornerShape(18.dp)) {
-                        Icon(Icons.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.padding(16.dp).size(34.dp))
+                        Icon(Icons.AutoMirrored.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.padding(16.dp).size(34.dp))
                     }
                     Spacer(Modifier.height(12.dp))
                     Text("Tu plan está esperando", color = FutbolThemeInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -103,7 +103,7 @@ fun AssignedRoutinesPage(prefs: android.content.SharedPreferences) {
                 Column(Modifier.padding(15.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(color = Color(0xFF13A879).copy(alpha = .12f), shape = RoundedCornerShape(11.dp)) {
-                            Icon(Icons.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.padding(10.dp).size(20.dp))
+                            Icon(Icons.AutoMirrored.Filled.Assignment, null, tint = Color(0xFF13A879), modifier = Modifier.padding(10.dp).size(20.dp))
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {

@@ -18,6 +18,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -221,7 +227,7 @@ private fun FutbolPro(
                         listOf(
                             Triple("Inicio", Icons.Filled.Home, 0),
                             Triple("Entrenamiento", Icons.Filled.FitnessCenter, 1),
-                            Triple("Progreso y estadísticas", Icons.Filled.TrendingUp, 2),
+                            Triple("Progreso y estadísticas", Icons.AutoMirrored.Filled.TrendingUp, 2),
                             Triple("IA del Jugador", Icons.Filled.AutoAwesome, 3),
                             Triple("Mi perfil", Icons.Filled.Person, 4),
                             Triple("Biblioteca", Icons.Filled.Explore, 5),
@@ -233,7 +239,7 @@ private fun FutbolPro(
                             Triple("GPS y actividad", Icons.Filled.MyLocation, 13),
                             Triple("Mis videos", Icons.Filled.VideoLibrary, 14),
                             Triple("Conexiones", Icons.Filled.CloudSync, 15),
-                            Triple("Mis rutinas", Icons.Filled.Assignment, 16),
+                            Triple("Mis rutinas", Icons.AutoMirrored.Filled.Assignment, 16),
                             Triple("CV futbolístico", Icons.Filled.Badge, 17)
                         ).forEach { item ->
                             NavigationDrawerItem(
@@ -247,7 +253,7 @@ private fun FutbolPro(
                                     unselectedIconColor = Muted, unselectedTextColor = White)
                             )
                         }
-                        Divider(color = CardAlt, modifier = Modifier.padding(vertical = 8.dp))
+                        HorizontalDivider(color = CardAlt, modifier = Modifier.padding(vertical = 8.dp))
                         NavigationDrawerItem(
                             label = { Text("Configuración") }, selected = extra == "settings",
                             icon = { Icon(Icons.Filled.Settings, null) },
@@ -256,7 +262,7 @@ private fun FutbolPro(
                         )
                         NavigationDrawerItem(
                             label = { Text("Cerrar sesión", color = Orange) }, selected = false,
-                            icon = { Icon(Icons.Filled.Logout, null, tint = Orange) },
+                            icon = { Icon(Icons.AutoMirrored.Filled.Logout, null, tint = Orange) },
                             onClick = { extra = "logout"; scope.launch { drawerState.close() } },
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                         )
@@ -292,7 +298,7 @@ private fun FutbolPro(
             }, bottomBar = {
                 NavigationBar(containerColor = CardBg, contentColor = Lime) {
                     listOf(Triple("Inicio", Icons.Filled.Home, 0), Triple("Entreno", Icons.Filled.FitnessCenter, 1),
-                        Triple("Progreso", Icons.Filled.TrendingUp, 2), Triple("Perfil", Icons.Filled.Person, 4)).forEach { item ->
+                        Triple("Progreso", Icons.AutoMirrored.Filled.TrendingUp, 2), Triple("Perfil", Icons.Filled.Person, 4)).forEach { item ->
                         NavigationBarItem(selected = page == item.third && extra.isEmpty(),
                             onClick = { page = item.third; extra = "" }, icon = { Icon(item.second, null) },
                             label = { Text(item.first, fontSize = 10.sp) }, colors = NavigationBarItemDefaults.colors(
@@ -807,10 +813,10 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
   Text("TEMPORIZADOR DE DESCANSO",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
   Text("Elige cómo quieres que te avise cuando termine el descanso.",color=Muted,fontSize=11.sp)
   Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Aviso con sonido",color=White,fontWeight=FontWeight.SemiBold);Text("Reproduce un pitido al terminar.",color=Muted,fontSize=10.sp)};Switch(checked=restSoundEnabled,onCheckedChange={restSoundEnabled=it;prefs.edit().putBoolean("rest_sound_enabled",it).apply()})}
-  Divider(color=CardAlt)
+  HorizontalDivider(color=CardAlt)
   Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Aviso con vibración",color=White,fontWeight=FontWeight.SemiBold);Text("Usa la respuesta háptica del teléfono.",color=Muted,fontSize=10.sp)};Switch(checked=restVibrationEnabled,onCheckedChange={restVibrationEnabled=it;prefs.edit().putBoolean("rest_vibration_enabled",it).apply()})}
  }
- Button(onClick=signOut,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFE9D6),contentColor=Orange)){Icon(Icons.Filled.Logout,null);Spacer(Modifier.width(8.dp));Text("Cerrar sesión")}
+ Button(onClick=signOut,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFE9D6),contentColor=Orange)){Icon(Icons.AutoMirrored.Filled.Logout,null);Spacer(Modifier.width(8.dp));Text("Cerrar sesión")}
 }
 
 @Composable
@@ -1054,7 +1060,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
                 Spacer(Modifier.width(8.dp))
                 Text(if (done) "Revisar entrenamiento" else "Comenzar entrenamiento", fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Icon(Icons.Filled.ArrowForward, null)
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
             }
         }
     }
@@ -1067,7 +1073,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
     Spacer(Modifier.height(15.dp))
     Section("ACCESO RÁPIDO", "Todo lo que necesitas para mejorar")
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Quick("Mi progreso", "Gráficas y estadísticas", Icons.Filled.TrendingUp, Blue, progress, Modifier.weight(1f))
+        Quick("Mi progreso", "Gráficas y estadísticas", Icons.AutoMirrored.Filled.TrendingUp, Blue, progress, Modifier.weight(1f))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Quick("Biblioteca", "Ejercicios y recursos", Icons.Filled.Explore, Orange, library, Modifier.weight(1f))
@@ -2155,7 +2161,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                 colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Color(0xFF07140D))
             ) {
                 if (aiBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color(0xFF07140D), strokeWidth = 2.dp)
-                else Icon(Icons.Filled.Send, null)
+                else Icon(Icons.AutoMirrored.Filled.Send, null)
                 Spacer(Modifier.width(8.dp))
                 Text(if (aiBusy) "Esperando respuesta…" else "Enviar pregunta", fontWeight = FontWeight.Bold)
             }
@@ -2193,7 +2199,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                     Text(item.first, color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text(item.second, color = Muted, fontSize = 10.sp)
                 }
-                Icon(Icons.Filled.ArrowForward, null, tint = Lime, modifier = Modifier.size(17.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Lime, modifier = Modifier.size(17.dp))
             }
         }
     }
@@ -2281,7 +2287,7 @@ private fun ProfilePage(
                     modifier = Modifier.weight(1f))
                 Text(value, color = White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
-            Divider(color = CardAlt.copy(alpha = .7f))
+            HorizontalDivider(color = CardAlt.copy(alpha = .7f))
         }
         Spacer(Modifier.height(5.dp))
         Text("MATERIAL DISPONIBLE", color = Lime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -2429,7 +2435,7 @@ private fun MorePage(
 ) {
     val options = listOf(
         listOf(Triple("Entrenamiento", "Rutinas y sesiones personales", Icons.Filled.FitnessCenter) to 1,
-            Triple("Progreso y estadísticas", "Revisa tu evolución", Icons.Filled.TrendingUp) to 2),
+            Triple("Progreso y estadísticas", "Revisa tu evolución", Icons.AutoMirrored.Filled.TrendingUp) to 2),
         listOf(Triple("Mi perfil", "Datos y objetivos personales", Icons.Filled.Person) to 4,
             Triple("CV futbolístico", "Crea y comparte tu perfil deportivo", Icons.Filled.Badge) to 17),
         listOf(Triple("Biblioteca", "Ejercicios para mejorar", Icons.Filled.Explore) to 5,
@@ -2441,7 +2447,7 @@ private fun MorePage(
         listOf(Triple("GPS y actividad", "Actividad y recorridos", Icons.Filled.MyLocation) to 13,
             Triple("Mis videos", "Tus videos personales", Icons.Filled.VideoLibrary) to 14),
         listOf(Triple("Conexiones", "Servicios conectados", Icons.Filled.CloudSync) to 15,
-            Triple("Mis rutinas", "Rutinas guardadas", Icons.Filled.Assignment) to 16)
+            Triple("Mis rutinas", "Rutinas guardadas", Icons.AutoMirrored.Filled.Assignment) to 16)
     )
     Eyebrow("CENTRO DE OPCIONES")
     Text("Más herramientas", color = White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
@@ -2492,7 +2498,7 @@ private fun MorePage(
         colors = CardDefaults.cardColors(containerColor = CardBg)
     ) {
         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Logout, null, tint = Orange)
+            Icon(Icons.AutoMirrored.Filled.Logout, null, tint = Orange)
             Spacer(Modifier.width(10.dp))
             Text("Cerrar sesión", color = Orange, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
@@ -2604,7 +2610,7 @@ private fun FieldLabel(text: String) {
 @Composable
 private fun BackHeader(title: String, back: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, null, tint = Lime) }
+        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Lime) }
         Text(title, color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
     }
 }

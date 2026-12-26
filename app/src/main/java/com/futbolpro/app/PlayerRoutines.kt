@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -301,7 +302,7 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
         if (remaining == 0) timerRunning = false
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, null); Text("Volver a mis rutinas") }
+        TextButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null); Text("Volver a mis rutinas") }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10382F)), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(15.dp)) {
                 Text("SESIÓN DE ENTRENAMIENTO", color = Color(0xFF9DECCB), fontSize = 9.sp, fontWeight = FontWeight.Bold)
