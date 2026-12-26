@@ -338,7 +338,7 @@ private fun FutbolPro(
                         14 -> "Media"
                         else -> "Conexiones"
                     }
-                    Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs, initialTab = tool) }
+                    Box(Modifier.fillMaxSize().padding(padding)) { AdvancedHub(prefs, initialTab = tool, onSignOut = { scope.launch { SupabaseRest.signOut(prefs); signedIn = false } }) }
                 } else if (extra.isEmpty() && page == 16) {
                     Box(Modifier.fillMaxSize().padding(padding)) { PlayerRoutinesPage(prefs) }
                 } else {
