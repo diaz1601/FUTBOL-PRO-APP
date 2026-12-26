@@ -2231,7 +2231,13 @@ private fun NutritionPage(back: () -> Unit) {
 private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val day = todayKey()
+    var day by remember { mutableStateOf(todayKey()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            day = todayKey()
+        }
+    }
     val items = listOf(
         "Preparar el agua" to "Ten una botella disponible y bebe regularmente.",
         "Hacer calentamiento" to "Prepara el cuerpo antes de la parte intensa.",
