@@ -404,7 +404,7 @@ private fun FutbolPro(
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
                                     goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
                                 17 -> PlayerCvPage(prefs, name, position, level) {
-                                    scope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
+                                    // PlayerCvPage ya sincroniza los cambios guardados mediante su efecto de debounce.
                                     page = 0
                                 }
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
