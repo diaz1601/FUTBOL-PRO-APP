@@ -864,14 +864,14 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                     (base + specific).coerceIn(3f,10f)
                 }
                 val performanceAverage = skillScores.average().toFloat()
-                Text("EVALUACIÓN AUTOMÁTICA DEL JUGADOR", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Tus estadísticas empiezan en un nivel base y evolucionan con tus entrenamientos registrados y los análisis de vídeo completados. No puedes modificarlas manualmente.",
+                Text("ESTIMACIÓN DE PROGRESO", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Este índice es orientativo: refleja la constancia de entrenamiento y los análisis de vídeo completados; no mide directamente tu técnica ni sustituye una evaluación deportiva.",
                     color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
                 HubPanel {
-                    Text("ÍNDICE GENERAL", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("ÍNDICE ORIENTATIVO", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text(String.format("%.1f / 10",performanceAverage), color = HubWhite, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                     LinearProgressIndicator(progress = { performanceAverage/10f }, modifier = Modifier.fillMaxWidth(), color = HubLime, trackColor = Color(0xFF263128))
-                    Text("Basado en $totalSessions entrenamientos, $drillCompletions ejercicios registrados y $completedVideos análisis de vídeo completados.",
+                    Text("Estimación basada en $totalSessions entrenamientos, $drillCompletions ejercicios registrados y $completedVideos análisis de vídeo completados.",
                         color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
                 }
                 performanceSkills.forEachIndexed { index, skill ->
@@ -885,9 +885,9 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                 }
                 val weakestIndex = skillScores.indices.minByOrNull { skillScores[it] } ?: 0
                 HubPanel {
-                    Text("PRIORIDAD DE MEJORA",color=HubLime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+                    Text("ÁREA PARA TRABAJAR",color=HubLime,fontSize=10.sp,fontWeight=FontWeight.Bold)
                     Text(performanceSkills[weakestIndex],color=HubWhite,fontSize=18.sp,fontWeight=FontWeight.ExtraBold)
-                    Text("Completa entrenamientos relacionados y registra tus ejercicios. Si dejas de entrenar durante varias semanas, el índice disminuirá gradualmente.",
+                    Text("Usa esta referencia para elegir qué entrenar. Los valores por habilidad son aproximaciones derivadas de tu actividad registrada, no mediciones técnicas independientes.",
                         color=HubMuted,fontSize=10.sp,lineHeight=15.sp)
                 }
                 if (completedVideos == 0) {
