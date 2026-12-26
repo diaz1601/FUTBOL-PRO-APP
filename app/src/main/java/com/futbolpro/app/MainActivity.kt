@@ -146,6 +146,17 @@ private fun FutbolPro(
         } else 0
     }
     var doneToday by remember { mutableStateOf(prefs.getString("last_training_day", "") == todayKey()) }
+    var currentTrainingDay by remember { mutableStateOf(todayKey()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            val refreshedDay = todayKey()
+            if (refreshedDay != currentTrainingDay) {
+                currentTrainingDay = refreshedDay
+                doneToday = prefs.getString("last_training_day", "") == refreshedDay
+            }
+        }
+    }
     var extra by remember { mutableStateOf("") }
     var signedIn by remember { mutableStateOf(!prefs.getString("sb_access_token_enc", null).isNullOrBlank()) }
     var onboardingComplete by remember { mutableStateOf(prefs.getBoolean("onboarding_complete", false)) }
@@ -1655,7 +1666,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("TU OBJETIVO DE ESTA SEMANA", color = Color(0xFF9DECCB), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text("$weekCount de $goal sesiones", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("$weekCount de $goal días", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                     Text(if (weekCount >= goal) "¡Meta semanal conseguida!" else "Sigue avanzando a tu propio ritmo.", color = Color(0xFFD0E8DF), fontSize = 10.sp)
                 }
                 Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
@@ -1685,11 +1696,11 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
     }
     Spacer(Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Metric("SESIONES TOTALES", sessions.toString(), "registradas en este teléfono", Icons.Filled.EmojiEvents, Modifier.weight(1f))
+        Metric("DÍAS ENTRENADOS", sessions.toString(), "registrados en este teléfono", Icons.Filled.EmojiEvents, Modifier.weight(1f))
         Metric("VASOS HOY", water.toString(), "registro actual", Icons.Filled.WaterDrop, Modifier.weight(1f))
     }
     Spacer(Modifier.height(18.dp))
-    Section("TU ACTIVIDAD SEMANAL", "$weekCount de $goal sesiones objetivo")
+    Section("TU ACTIVIDAD SEMANAL", "$weekCount de $goal días objetivo")
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1760,7 +1771,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
             Surface(color=Lime,shape=CircleShape,modifier=Modifier.size(7.dp)) {}
             Spacer(Modifier.width(5.dp))
-            Text("Sesión completada",color=Muted,fontSize=9.sp)
+            Text("Día entrenado",color=Muted,fontSize=9.sp)
             Spacer(Modifier.width(14.dp))
             Surface(color=CardAlt,shape=CircleShape,modifier=Modifier.size(7.dp)) {}
             Spacer(Modifier.width(5.dp))
@@ -1800,10 +1811,10 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
     }
     Section("TUS INSIGNIAS", "Reconoce cada paso que das")
     val achievements = listOf(
-        Triple("Primer entrenamiento", "Completa tu primera sesión.", sessions >= 1),
+        Triple("Primer entrenamiento", "Completa tu primer día de entrenamiento.", sessions >= 1),
         Triple("Constancia", "Entrena 3 días seguidos.", streak >= 3),
         Triple("Semana PRO", "Alcanza tu objetivo semanal.", weekCount >= goal),
-        Triple("Jugador disciplinado", "Registra 5 sesiones en una semana.", weekCount >= 5)
+        Triple("Jugador disciplinado", "Entrena 5 días en una semana.", weekCount >= 5)
     )
     achievements.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
