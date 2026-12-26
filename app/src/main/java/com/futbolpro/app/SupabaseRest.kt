@@ -157,20 +157,40 @@ object SupabaseRest {
     }
 
     suspend fun syncProfile(prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
-        val token=readToken(prefs) ?: error("Primero inicia sesión.")
-        val id=prefs.getString("sb_user_id",null) ?: error("No se encontró el usuario.")
-        val goals=JSONArray().put(prefs.getString("goal","Mejorar rendimiento") ?: "Mejorar rendimiento")
-        val row=JSONObject().put("id",id)
-            .put("display_name",prefs.getString("name","Jugador"))
-            .put("playing_position",prefs.getString("position","Delantero"))
-            .put("skill_level",prefs.getString("level","Intermedio"))
-            .put("preferred_foot",prefs.getString("preferred_foot","Derecho"))
-            .put("goals",goals)
-        request("/rest/v1/profiles?on_conflict=id","POST",token,row.toString(),"application/json",mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"))
-        val sessions=prefs.getInt("sessions",0)
-        request("/rest/v1/progress_entries","POST",token,
-            JSONObject().put("user_id",id).put("metric","sesiones_completadas").put("value",sessions).put("unit","sesiones").toString(),
-            "application/json",mapOf("Prefer" to "return=minimal"))
+        val token = readToken(prefs) ?: error("Primero inicia sesión.")
+        val id = prefs.getString("sb_user_id", null) ?: error("No se encontró el usuario.")
+
+        // Reutiliza la sincronización completa del perfil para no omitir actividad,
+        // hábitos, CV ni métricas que ya se guardan en activity_data.
+        savePlayerProfile(prefs)
+
+        val sessions = prefs.getInt("sessions", 0)
+        val progressRow = JSONObject()
+            .put("user_id", id)
+            .put("metric", "sesiones_completadas")
+            .put("value", sessions)
+            .put("unit", "sesiones")
+
+        // PATCH actualiza cualquier fila existente para esta métrica. Solo inserta
+        // si no existe ninguna, evitando crear duplicados cada vez que se sincroniza.
+        val updated = request(
+            "/rest/v1/progress_entries?user_id=eq.$id&metric=eq.sesiones_completadas",
+            "PATCH",
+            token,
+            JSONObject().put("value", sessions).put("unit", "sesiones").toString(),
+            "application/json",
+            mapOf("Prefer" to "return=representation")
+        )
+        if (runCatching { JSONArray(updated).length() }.getOrDefault(0) == 0) {
+            request(
+                "/rest/v1/progress_entries",
+                "POST",
+                token,
+                progressRow.toString(),
+                "application/json",
+                mapOf("Prefer" to "return=minimal")
+            )
+        }
         "Perfil y progreso sincronizados."
     }
 
