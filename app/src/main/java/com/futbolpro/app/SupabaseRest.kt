@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -214,7 +215,18 @@ object SupabaseRest {
     private class SupabaseHttpException(val statusCode: Int) :
         IllegalStateException("Supabase request failed (HTTP $statusCode).")
 
-    private fun request(path: String, method: String, token: String? = null, body: String? = null, contentType: String = "application/json", extraHeaders: Map<String,String> = emptyMap(), rawBody: ByteArray? = null): String {
+    private fun request(
+        path: String,
+        method: String,
+        token: String? = null,
+        body: String? = null,
+        contentType: String = "application/json",
+        extraHeaders: Map<String, String> = emptyMap(),
+        rawBody: ByteArray? = null,
+        rawBodyStream: InputStream? = null,
+        contentLength: Long = -1L,
+        maxStreamBytes: Long = Long.MAX_VALUE
+    ): String {
         val conn = (URL(BASE_URL + path).openConnection() as HttpURLConnection)
         try {
             conn.requestMethod = method
@@ -224,9 +236,17 @@ object SupabaseRest {
             if (token != null) conn.setRequestProperty("Authorization", "Bearer " + token)
             conn.setRequestProperty("Content-Type", contentType)
             extraHeaders.forEach { (k,v) -> conn.setRequestProperty(k,v) }
-            if (body != null || rawBody != null) {
+            if (body != null || rawBody != null || rawBodyStream != null) {
                 conn.doOutput = true
-                conn.outputStream.use { it.write(rawBody ?: body!!.toByteArray(Charsets.UTF_8)) }
+                if (rawBodyStream != null) {
+                    if (contentLength >= 0L) conn.setFixedLengthStreamingMode(contentLength)
+                    else conn.setChunkedStreamingMode(64 * 1024)
+                    conn.outputStream.use { output ->
+                        BoundedStreamTransfer.copy(rawBodyStream, output, maxStreamBytes)
+                    }
+                } else {
+                    conn.outputStream.use { it.write(rawBody ?: body!!.toByteArray(Charsets.UTF_8)) }
+                }
             }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
@@ -667,26 +687,20 @@ object SupabaseRest {
         require(declaredSize < 0L || declaredSize <= maxVideoBytes) {
             "El vídeo supera el límite de 100 MB."
         }
-        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-            // Limita la lectura mientras se descarga del proveedor: no cargues un archivo
-            // enorme completo en memoria antes de comprobar el límite.
-            val output = java.io.ByteArrayOutputStream(
-                if (declaredSize in 1..(8L * 1024 * 1024)) declaredSize.toInt() else 1024 * 1024
-            )
-            val buffer = ByteArray(64 * 1024)
-            var total = 0L
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                require(total <= maxVideoBytes) { "El vídeo supera el límite de 100 MB." }
-                output.write(buffer, 0, count)
-            }
-            output.toByteArray()
-        } ?: error("No se pudo leer el vídeo.")
+        val input = context.contentResolver.openInputStream(uri) ?: error("No se pudo leer el vídeo.")
         val mime = context.contentResolver.getType(uri) ?: "video/mp4"
-        request("/storage/v1/object/football-videos/$path", "POST", token,
-            contentType = mime, extraHeaders = mapOf("x-upsert" to "false"), rawBody = bytes)
+        input.use { stream ->
+            request(
+                "/storage/v1/object/football-videos/$path",
+                "POST",
+                token,
+                contentType = mime,
+                extraHeaders = mapOf("x-upsert" to "false"),
+                rawBodyStream = stream,
+                contentLength = declaredSize,
+                maxStreamBytes = maxVideoBytes
+            )
+        }
         request("/rest/v1/video_analyses", "POST", token,
             JSONObject().put("user_id", id).put("storage_path", path).put("status", "uploaded").toString(),
             "application/json", mapOf("Prefer" to "return=minimal"))
