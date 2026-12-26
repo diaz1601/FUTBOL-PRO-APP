@@ -313,8 +313,10 @@ object SupabaseRest {
                 .putString("preferred_foot", savedOnboarding.optString("preferred_foot", "Derecho"))
                 .apply()
         }
-        val profileLoaded = runCatching { loadPlayerProfile(prefs) }.getOrDefault(false)
-        if (!profileLoaded) runCatching { savePlayerProfile(prefs) }
+        val profileLoaded = loadPlayerProfile(prefs)
+        if (ProfileBootstrapPolicy.shouldCreateProfile(signUp, profileLoaded)) {
+            savePlayerProfile(prefs)
+        }
         if (signUp) "Cuenta creada y sesión iniciada." else "Sesión iniciada correctamente."
     }
 
