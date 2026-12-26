@@ -1302,7 +1302,12 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         )
                         weeklyPlan = result.answer
                         prefs.edit().putString("weekly_ai_plan", result.answer).apply()
-                        runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                        val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                        if (sync.isFailure) android.widget.Toast.makeText(
+                            shareContext,
+                            "El plan semanal quedó guardado en este teléfono, pero no se pudo sincronizar.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
                     } catch (e: Exception) {
                         weeklyError = e.message ?: "No se pudo generar el plan. Comprueba tu conexión."
                     }
@@ -1352,7 +1357,14 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             noteSaved = true
             editingDiaryDate = null
             historyRefresh++
-            weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
+            weeklyScope.launch {
+                val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                if (sync.isFailure) android.widget.Toast.makeText(
+                    shareContext,
+                    "El diario quedó guardado en este teléfono, pero no se pudo sincronizar.",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
         }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)) {
             Icon(Icons.Filled.Save, null); Spacer(Modifier.width(6.dp)); Text(if (editingDiaryDate != null) "Guardar cambios" else "Guardar mi diario")
         }
@@ -1456,7 +1468,14 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         onClick = {
                             recoveryMarked = !recoveryMarked
                             prefs.edit().putBoolean("recovery_marked_${todayKey()}", recoveryMarked).apply()
-                            weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
+                            weeklyScope.launch {
+                                val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                                if (sync.isFailure) android.widget.Toast.makeText(
+                                    shareContext,
+                                    "El día de recuperación quedó guardado en este teléfono, pero no se pudo sincronizar.",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1507,7 +1526,14 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                     val date = deleteDiaryDate
                     if (date != null) {
                         prefs.edit().remove("session_note_$date").remove("session_effort_$date").apply()
-                        weeklyScope.launch { runCatching { SupabaseRest.savePlayerProfile(prefs) } }
+                        weeklyScope.launch {
+                            val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                            if (sync.isFailure) android.widget.Toast.makeText(
+                                shareContext,
+                                "El cambio quedó guardado en este teléfono, pero no se pudo sincronizar.",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
                         if (date == todayKey()) {
                             sessionNote = ""
                             sessionEffort = 5f
