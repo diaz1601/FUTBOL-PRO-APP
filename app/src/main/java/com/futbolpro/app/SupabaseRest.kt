@@ -123,8 +123,63 @@ object SupabaseRest {
             val encrypted = packed.copyOfRange(12, packed.size)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, tokenKey(), javax.crypto.spec.GCMParameterSpec(128, iv))
+            val access = String(cipher.doFinal(encrypted), Charsets.UTF_8)
+            if (!accessTokenNeedsRefresh(access)) return access
+
+            val refresh = readRefreshToken(prefs)
+            if (refresh.isNullOrBlank()) return null
+            refreshSession(prefs, refresh) ?: access
+        } catch (_: Exception) { null }
+    }
+
+    private fun saveRefreshToken(prefs: android.content.SharedPreferences, value: String) {
+        if (value.isBlank()) return
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, tokenKey())
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        val packed = cipher.iv + encrypted
+        prefs.edit().putString("sb_refresh_token_enc", Base64.encodeToString(packed, Base64.NO_WRAP)).apply()
+    }
+
+    private fun readRefreshToken(prefs: android.content.SharedPreferences): String? {
+        return try {
+            val packed = Base64.decode(prefs.getString("sb_refresh_token_enc", null) ?: return null, Base64.NO_WRAP)
+            val iv = packed.copyOfRange(0, 12)
+            val encrypted = packed.copyOfRange(12, packed.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, tokenKey(), javax.crypto.spec.GCMParameterSpec(128, iv))
             String(cipher.doFinal(encrypted), Charsets.UTF_8)
         } catch (_: Exception) { null }
+    }
+
+    private fun accessTokenNeedsRefresh(token: String): Boolean {
+        val parts = token.split(".")
+        if (parts.size != 3) return false
+        return try {
+            val payload = JSONObject(String(Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP), Charsets.UTF_8))
+            val expiresAt = payload.optLong("exp", 0L)
+            expiresAt > 0L && expiresAt <= (System.currentTimeMillis() / 1000L) + 60L
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun refreshSession(prefs: android.content.SharedPreferences, refreshToken: String): String? {
+        return try {
+            val result = JSONObject(request(
+                "/auth/v1/token?grant_type=refresh_token",
+                "POST",
+                body = JSONObject().put("refresh_token", refreshToken).toString()
+            ))
+            val access = result.optString("access_token")
+            val refresh = result.optString("refresh_token")
+            if (access.isBlank()) return null
+            saveToken(prefs, access)
+            if (refresh.isNotBlank()) saveRefreshToken(prefs, refresh)
+            access
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun request(path: String, method: String, token: String? = null, body: String? = null, contentType: String = "application/json", extraHeaders: Map<String,String> = emptyMap(), rawBody: ByteArray? = null): String {
@@ -156,6 +211,7 @@ object SupabaseRest {
         if (signUp) authBody.put("data", JSONObject().put("display_name", prefs.getString("pending_registration_name", "Jugador")))
         val result = JSONObject(request(endpoint, "POST", body=authBody.toString()))
         val access = result.optString("access_token")
+        val refresh = result.optString("refresh_token")
         val user = result.optJSONObject("user") ?: result
         val userId = user.optString("id")
         if (access.isBlank() || userId.isBlank()) {
@@ -169,6 +225,7 @@ object SupabaseRest {
             switchLocalAccount(prefs, previousProfileId, userId, displayName)
         }
         saveToken(prefs,access)
+        saveRefreshToken(prefs, refresh)
         prefs.edit().putString("sb_user_id",userId).putString("sb_email",email.trim())
             .putString("onboarding_user_id", userId).apply()
         val savedOnboarding = user.optJSONObject("user_metadata")?.optJSONObject("futbolpro_onboarding")
@@ -198,7 +255,14 @@ object SupabaseRest {
     suspend fun signOut(prefs: android.content.SharedPreferences) = withContext(Dispatchers.IO) {
         val token=readToken(prefs)
         if(token!=null) try { request("/auth/v1/logout","POST",token) } catch (_:Exception) {}
-        prefs.edit().remove("sb_access_token_enc").remove("sb_access_token").remove("sb_user_id").remove("sb_email").apply()
+        prefs.edit()
+            .remove("sb_access_token_enc")
+            .remove("sb_refresh_token_enc")
+            .remove("sb_access_token")
+            .remove("sb_refresh_token")
+            .remove("sb_user_id")
+            .remove("sb_email")
+            .apply()
     }
 
     suspend fun saveOnboarding(prefs: android.content.SharedPreferences, data: JSONObject): String = withContext(Dispatchers.IO) {
