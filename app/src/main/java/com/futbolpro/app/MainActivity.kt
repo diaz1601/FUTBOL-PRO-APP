@@ -357,7 +357,7 @@ private fun FutbolPro(
                             })
                             else -> when (page) {
                                 0 -> HomePage(name, position, level, water, sessions, doneToday,
-                                    { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
+                                    { page = 1 }, { water++ }, { page = 10; extra = "" }, { extra = "habits" },
                                     { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
                                 1 -> TrainingPage(position, level, doneToday, prefs, {
                                     if (!doneToday) {
@@ -402,13 +402,13 @@ private fun FutbolPro(
                                 2 -> ProgressPage(sessions, water, prefs)
                                 3 -> CoachPage(name, position, level, goal, prefs)
                                 4 -> ProfilePage(prefs, name, { name = it }, position, { position = it }, level, { level = it },
-                                    goal, { goal = it }, water, { water = it }, { extra = "nutrition" }, { extra = "habits" })
+                                    goal, { goal = it }, water, { water = it }, { page = 10; extra = "" }, { extra = "habits" })
                                 17 -> PlayerCvPage(prefs, name, position, level) {
                                     // PlayerCvPage ya sincroniza los cambios guardados mediante su efecto de debounce.
                                     page = 0
                                 }
                                 else -> HomePage(name, position, level, water, sessions, doneToday,
-                                    { page = 1 }, { water++ }, { extra = "nutrition" }, { extra = "habits" },
+                                    { page = 1 }, { water++ }, { page = 10; extra = "" }, { extra = "habits" },
                                     { page = 2 }, { page = 3 }, { page = 4 }, { page = 5 }, { page = 6 })
                             }
                         }
