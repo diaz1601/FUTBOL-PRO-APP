@@ -20,6 +20,7 @@ Aplicación Android para futbolistas, con interfaz oscura y herramientas para or
 - El GPS y el contador de pasos dependen de los permisos, sensores y condiciones del dispositivo. El seguimiento GPS se detiene al salir de su pantalla.
 - La carga o el registro de vídeos no significa que exista análisis automático de vídeo con IA. Esa función requiere un motor de visión por computadora y no debe considerarse disponible hasta que se implemente y pruebe.
 - Los registros locales pueden seguir disponibles sin conexión, pero la sincronización con la cuenta necesita internet.
+- En un dispositivo compartido, los datos locales se mantienen separados por cuenta al cambiar de usuario.
 - La información de nutrición es general y no sustituye una valoración profesional.
 - Los APK de depuración generados por GitHub Actions son para pruebas. No equivalen a una versión firmada y preparada para publicación en Google Play.
 

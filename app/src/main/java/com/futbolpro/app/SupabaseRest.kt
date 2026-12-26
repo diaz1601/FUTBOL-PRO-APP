@@ -33,6 +33,68 @@ object SupabaseRest {
 
 
     private const val TOKEN_ALIAS = "futbolpro_supabase_token_key"
+    private val devicePreferenceKeys = setOf(
+        "dark_mode",
+        "training_reminder_enabled",
+        "training_reminder_hour",
+        "training_reminder_minute",
+        "rest_sound_enabled",
+        "rest_vibration_enabled"
+    )
+
+    private fun putPreference(
+        editor: android.content.SharedPreferences.Editor,
+        key: String,
+        value: Any
+    ) {
+        when (value) {
+            is String -> editor.putString(key, value)
+            is Boolean -> editor.putBoolean(key, value)
+            is Int -> editor.putInt(key, value)
+            is Long -> editor.putLong(key, value)
+            is Float -> editor.putFloat(key, value)
+            is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+            else -> error("Tipo de preferencia local no compatible.")
+        }
+    }
+
+    private fun switchLocalAccount(
+        prefs: android.content.SharedPreferences,
+        previousUserId: String,
+        userId: String,
+        displayName: String
+    ) {
+        val currentPreferences = prefs.all
+        val cachePrefix = "account_cache_$previousUserId::"
+        val accountCache = currentPreferences.filterKeys { it.startsWith("account_cache_") }.toMutableMap()
+        val cachedAccount = currentPreferences.filterKeys { it.startsWith("account_cache_$userId::") }
+        val archivedPreviousAccount = currentPreferences.filterKeys {
+            it !in devicePreferenceKeys &&
+                it != "onboarding_user_id" &&
+                !it.startsWith("sb_") &&
+                !it.startsWith("account_cache_")
+        }
+        accountCache.keys.filter { it.startsWith(cachePrefix) }.forEach(accountCache::remove)
+        archivedPreviousAccount.forEach { (key, value) ->
+            if (value != null) accountCache["$cachePrefix$key"] = value
+        }
+
+        val editor = prefs.edit().clear()
+        devicePreferenceKeys.forEach { key ->
+            currentPreferences[key]?.let { putPreference(editor, key, it) }
+        }
+        accountCache.forEach { (key, value) ->
+            if (value != null) putPreference(editor, key, value)
+        }
+        cachedAccount.forEach { (key, value) ->
+            if (value != null) putPreference(editor, key.removePrefix("account_cache_$userId::"), value)
+        }
+        if (!cachedAccount.containsKey("account_cache_$userId::name")) {
+            editor.putString("name", displayName)
+        }
+        editor.putString("onboarding_user_id", userId)
+        check(editor.commit()) { "No se pudieron separar los datos locales de la cuenta." }
+    }
 
     private fun tokenKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -100,22 +162,13 @@ object SupabaseRest {
             if (signUp) return@withContext "Cuenta creada. Revisa tu correo y confirma tu dirección. Al tocar el enlace volverás a FUTBOL PRO; después inicia sesión."
             throw IllegalStateException("No se recibió una sesión válida.")
         }
-        saveToken(prefs,access)
         val previousProfileId = prefs.getString("onboarding_user_id", null)
         if (previousProfileId != null && previousProfileId != userId) {
-            prefs.edit()
-                .putBoolean("onboarding_complete", false)
-                .remove("onboarding_data")
-                .remove("user_role")
-                .remove("team_name")
-                .remove("coaching_category")
-                .putString("name", user.optJSONObject("user_metadata")?.optString("display_name", "Jugador") ?: "Jugador")
-                .putString("position", "Delantero")
-                .putString("preferred_foot", "Derecho")
-                .putString("level", "Principiante")
-                .putString("goal", "Mejorar rendimiento")
-                .apply()
+            val displayName = user.optJSONObject("user_metadata")
+                ?.optString("display_name", "Jugador") ?: "Jugador"
+            switchLocalAccount(prefs, previousProfileId, userId, displayName)
         }
+        saveToken(prefs,access)
         prefs.edit().putString("sb_user_id",userId).putString("sb_email",email.trim())
             .putString("onboarding_user_id", userId).apply()
         val savedOnboarding = user.optJSONObject("user_metadata")?.optJSONObject("futbolpro_onboarding")
