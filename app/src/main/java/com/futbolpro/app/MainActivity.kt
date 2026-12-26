@@ -1050,10 +1050,17 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var weeklyPlan by remember { mutableStateOf(prefs.getString("weekly_ai_plan", "") ?: "") }
     var weeklyBusy by remember { mutableStateOf(false) }
     var weeklyError by remember { mutableStateOf("") }
-    var sessionNote by remember { mutableStateOf(prefs.getString("session_note_${todayKey()}", "") ?: "") }
-    var sessionEffort by remember { mutableFloatStateOf(prefs.getFloat("session_effort_${todayKey()}", 5f)) }
-    var noteSaved by remember { mutableStateOf(false) }
-    var recoveryMarked by remember(todayKey()) { mutableStateOf(prefs.getBoolean("recovery_marked_${todayKey()}", false)) }
+    var sessionDay by remember { mutableStateOf(todayKey()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            sessionDay = todayKey()
+        }
+    }
+    var sessionNote by remember(sessionDay) { mutableStateOf(prefs.getString("session_note_$sessionDay", "") ?: "") }
+    var sessionEffort by remember(sessionDay) { mutableFloatStateOf(prefs.getFloat("session_effort_$sessionDay", 5f)) }
+    var noteSaved by remember(sessionDay) { mutableStateOf(false) }
+    var recoveryMarked by remember(sessionDay) { mutableStateOf(prefs.getBoolean("recovery_marked_$sessionDay", false)) }
     var deleteDiaryDate by remember { mutableStateOf<String?>(null) }
     var editingDiaryDate by remember { mutableStateOf<String?>(null) }
     var historyRefresh by remember { mutableIntStateOf(0) }
@@ -1349,7 +1356,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             colors = SliderDefaults.colors(thumbColor = Lime, activeTrackColor = Lime))
         Text("1 = muy suave · 10 = esfuerzo máximo. Si notas dolor o mareo, detente; no intentes alcanzar una puntuación alta.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
         Button(onClick = {
-            val targetDate = editingDiaryDate ?: todayKey()
+            val targetDate = editingDiaryDate ?: sessionDay
             prefs.edit()
                 .putString("session_note_$targetDate", sessionNote.trim())
                 .putFloat("session_effort_$targetDate", sessionEffort)
@@ -1371,8 +1378,8 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         if (editingDiaryDate != null) {
             TextButton(onClick = {
                 editingDiaryDate = null
-                sessionNote = prefs.getString("session_note_${todayKey()}", "").orEmpty()
-                sessionEffort = prefs.getFloat("session_effort_${todayKey()}", 5f)
+                sessionNote = prefs.getString("session_note_${sessionDay}", "").orEmpty()
+                sessionEffort = prefs.getFloat("session_effort_${sessionDay}", 5f)
                 noteSaved = false
             }) { Text("Cancelar edición", color = Muted) }
         }
@@ -1467,7 +1474,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                     OutlinedButton(
                         onClick = {
                             recoveryMarked = !recoveryMarked
-                            prefs.edit().putBoolean("recovery_marked_${todayKey()}", recoveryMarked).apply()
+                            prefs.edit().putBoolean("recovery_marked_${sessionDay}", recoveryMarked).apply()
                             weeklyScope.launch {
                                 val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
                                 if (sync.isFailure) android.widget.Toast.makeText(
