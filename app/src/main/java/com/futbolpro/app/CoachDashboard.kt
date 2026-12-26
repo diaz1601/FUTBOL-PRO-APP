@@ -34,8 +34,8 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
     var generatedCode by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var players by remember { mutableStateOf(listOf<String>()) }
     var playerRecords by remember { mutableStateOf(listOf<CoachPlayerRecord>()) }
+    var playerLoadMessage by remember { mutableStateOf("") }
     var selectedPlayerIds by remember { mutableStateOf(setOf<String>()) }
     var routineMessage by remember { mutableStateOf("") }
     var routineTitle by remember { mutableStateOf("Sesión técnica individual") }
@@ -50,9 +50,13 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
     LaunchedEffect(Unit) {
         if (prefs.getBoolean("coach_link_sql_ready", true)) {
             try {
-                players = SupabaseRest.getCoachPlayers(prefs)
                 playerRecords = SupabaseRest.getCoachPlayerRecords(prefs)
-            } catch (_: Exception) {}
+                playerLoadMessage = ""
+            } catch (_: Exception) {
+                playerLoadMessage = "No se pudo cargar la plantilla. Comprueba tu conexión e inténtalo de nuevo."
+            }
+        } else {
+            playerLoadMessage = "La conexión de entrenador no está configurada."
         }
     }
     Column(Modifier.fillMaxSize().background(CoachBg).verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -87,7 +91,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                     Text("CENTRO DE MANDO", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     Text("Organiza tu equipo desde un solo lugar.", color = CoachInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CoachStat("Jugadores vinculados", players.size.toString(), Modifier.weight(1f))
+                        CoachStat("Jugadores vinculados", playerRecords.size.toString(), Modifier.weight(1f))
                         CoachStat("Categoría", prefs.getString("coaching_category", "Fútbol base") ?: "Fútbol base", Modifier.weight(1f))
                     }
                     Text("Herramientas disponibles para preparar sesiones, revisar el progreso y coordinar a tu plantilla.", color = CoachMuted, fontSize = 11.sp)
@@ -95,6 +99,9 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                 CoachCard {
                     Text("VINCULAR JUGADORES", color = CoachGreen, fontWeight = FontWeight.Bold)
                     Text("Genera una invitación. Comparte el código con tu jugador; él debe introducirlo y aceptar desde su propia cuenta.", color = CoachMuted, fontSize = 11.sp)
+                    if (playerLoadMessage.isNotBlank()) {
+                        Text(playerLoadMessage, color = Color(0xFFE28A34), fontSize = 10.sp)
+                    }
                     Button(enabled = !busy, onClick = {
                         scope.launch {
                             busy = true
@@ -118,14 +125,30 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
             "Plantilla" -> {
                 CoachCard {
                     Text("MI PLANTILLA", color = CoachGreen, fontWeight = FontWeight.Bold)
-                    Text("${players.size} cuentas vinculadas", color = CoachInk, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                    if (players.isEmpty()) Text("Todavía no hay jugadores vinculados. Genera un código en el Panel y compártelo.", color = CoachMuted, fontSize = 11.sp)
-                    players.forEachIndexed { index, player ->
-                        ListItem(headlineContent = { Text(player, color = CoachInk) }, supportingContent = { Text("Jugador vinculado", color = CoachMuted) }, leadingContent = { Icon(Icons.Filled.Person, null, tint = CoachGreen) })
-                        if (index < players.lastIndex) HorizontalDivider()
+                    Text("${playerRecords.size} cuentas vinculadas", color = CoachInk, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                    if (playerRecords.isEmpty()) {
+                        Text(
+                            playerLoadMessage.ifBlank { "Todavía no hay jugadores vinculados. Genera un código en el Panel y compártelo." },
+                            color = if (playerLoadMessage.isBlank()) CoachMuted else Color(0xFFE28A34),
+                            fontSize = 11.sp
+                        )
+                    }
+                    playerRecords.forEachIndexed { index, player ->
+                        ListItem(headlineContent = { Text(player.displayName, color = CoachInk) }, supportingContent = { Text("Jugador vinculado", color = CoachMuted) }, leadingContent = { Icon(Icons.Filled.Person, null, tint = CoachGreen) })
+                        if (index < playerRecords.lastIndex) HorizontalDivider()
                     }
                     OutlinedButton(enabled = !busy, onClick = {
-                        scope.launch { busy = true; message = try { players = SupabaseRest.getCoachPlayers(prefs); playerRecords = SupabaseRest.getCoachPlayerRecords(prefs); "Plantilla actualizada." } catch(e:Exception) { e.message ?: "No se pudo actualizar." }; busy = false }
+                        scope.launch {
+                            busy = true
+                            try {
+                                playerRecords = SupabaseRest.getCoachPlayerRecords(prefs)
+                                playerLoadMessage = ""
+                            } catch (_: Exception) {
+                                playerLoadMessage = "No se pudo cargar la plantilla. Comprueba tu conexión e inténtalo de nuevo."
+                            } finally {
+                                busy = false
+                            }
+                        }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Actualizar plantilla") }
                 }
             }
