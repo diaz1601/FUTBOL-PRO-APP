@@ -279,6 +279,7 @@ private val PB get() = FutbolThemeBg
  val ctx=LocalContext.current
  val scope=rememberCoroutineScope()
  var uploadMessage by remember { mutableStateOf("") }
+ var mediaMessage by remember { mutableStateOf("") }
  var analysisLoadMessage by remember { mutableStateOf("") }
  val analyses = remember { mutableStateListOf<VideoAnalysisRecord>() }
  LaunchedEffect(Unit) {
@@ -292,19 +293,36 @@ private val PB get() = FutbolThemeBg
  }
  val files=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("pro_media_uris",emptySet())?:emptySet())}}
  val pick=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
-  uris.forEach{u->try{ctx.contentResolver.takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){};if(!files.contains(u.toString()))files.add(u.toString())}
+  if(uris.isEmpty())return@rememberLauncherForActivityResult
+  val persistedUris=ctx.contentResolver.persistedUriPermissions.mapTo(mutableSetOf()){it.uri.toString()}
+  val selection=MediaPermissionPolicy.select(
+   selectedUris=uris.map{it.toString()},
+   savedUris=files.toSet(),
+   persistedUris=persistedUris
+  ){value->
+   try{ctx.contentResolver.takePersistableUriPermission(Uri.parse(value),Intent.FLAG_GRANT_READ_URI_PERMISSION);true}
+   catch(_:SecurityException){false}
+   catch(_:IllegalArgumentException){false}
+  }
+  files.addAll(selection.acceptedUris)
   prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply()
+  mediaMessage = if (selection.failedCount == 0) {
+   "Vídeos guardados en tu biblioteca."
+  } else {
+   "No se pudieron guardar ${selection.failedCount} archivo(s): el proveedor no permitió conservar el acceso. Puedes volver a seleccionarlos."
+  }
  }
  ProCard {
   Text("BIBLIOTECA AUDIOVISUAL",color=PX,fontWeight=FontWeight.Bold)
   Text("Guarda tus vídeos de entrenamiento en tu biblioteca. El análisis automático todavía no está disponible.",color=PM,fontSize=11.sp)
   Button(onClick={pick.launch(arrayOf("video/*"))},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Añadir vídeos")}
   Text("\${files.size} archivos guardados",color=PW)
+  if(mediaMessage.isNotBlank()) Text(mediaMessage,color=PM,fontSize=10.sp)
   files.toList().forEachIndexed{i,s->
    val uri=Uri.parse(s)
    Row(verticalAlignment=Alignment.CenterVertically){
     Text("Archivo \${i+1}",color=PW,modifier=Modifier.weight(1f),fontSize=12.sp)
-    TextButton(onClick={try{ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,ctx.contentResolver.getType(uri)?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(_:Exception){}}){Text("Abrir")}
+    TextButton(onClick={try{ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,ctx.contentResolver.getType(uri)?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(_:Exception){mediaMessage="No se pudo abrir este archivo. Vuelve a seleccionarlo desde el almacenamiento del dispositivo."}}){Text("Abrir")}
     TextButton(onClick={scope.launch { uploadMessage="Subiendo vídeo...";uploadMessage=try{SupabaseRest.uploadVideo(ctx,uri,prefs).also { analyses.clear(); analyses.addAll(SupabaseRest.getVideoAnalyses(prefs)) }}catch(e:Exception){"Error: "+(e.message?:"No se pudo subir")}}}){Text("Subir vídeo")}
     IconButton(onClick={files.remove(s);prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply()}){Icon(Icons.Filled.DeleteOutline,null,tint=PM)}
    }

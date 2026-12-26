@@ -370,7 +370,6 @@ private fun FutbolPro(
                                 onSettings = { extra = "settings" },
                                 onLogout = { extra = "logout" }
                             )
-                            "nutrition" -> NutritionPage { extra = "" }
                             "habits" -> HabitsPage(prefs) { extra = "" }
                             "settings" -> SettingsPage(prefs, { extra = "" }, {
                                 scope.launch { SupabaseRest.signOut(prefs); signedIn = false }
@@ -2278,38 +2277,6 @@ private fun ProfilePage(
             OutlinedButton(onClick = { setWater((water - 1).coerceAtLeast(0)) }) { Icon(Icons.Filled.Remove, null) }
             Spacer(Modifier.width(5.dp)); OutlinedButton(onClick = { setWater(water + 1) }) { Icon(Icons.Filled.Add, null) }
         }
-    }
-}
-
-@Composable
-private fun NutritionPage(back: () -> Unit) {
-    BackHeader("NUTRICIÓN DEPORTIVA", back)
-    Image(
-        painter = painterResource(id = R.drawable.art_nutrition),
-        contentDescription = "Nutrición deportiva para futbolistas",
-        modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(20.dp)),
-        contentScale = ContentScale.Crop
-    )
-    Spacer(Modifier.height(12.dp))
-    Text("Alimenta tu juego.", color = White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-    Text("Ideas sencillas para tener energía y recuperarte.", color = Muted, fontSize = 12.sp)
-    Spacer(Modifier.height(15.dp))
-    val meals = listOf(
-        "DESAYUNO" to "Avena con leche o yogur, fruta y frutos secos.",
-        "COMIDA" to "Arroz, patata o pasta con pollo, huevo o legumbres y verduras.",
-        "ANTES DE ENTRENAR" to "Plátano, tostada o yogur, según lo que toleres.",
-        "DESPUÉS DE ENTRENAR" to "Una comida habitual con carbohidratos y proteína, más agua.",
-        "MERIENDA" to "Fruta, yogur, frutos secos o un sándwich."
-    )
-    meals.forEach { pair ->
-        Panel {
-            Text(pair.first, color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.sp)
-            Spacer(Modifier.height(5.dp)); Text(pair.second, color = White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-        }
-    }
-    Panel {
-        Text("IMPORTANTE", color = Orange, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Text("Son ideas generales, no una dieta clínica ni un plan para perder peso. Las necesidades dependen de la edad, crecimiento, salud y entrenamiento. Si eres menor, no hagas restricciones alimentarias; consulta necesidades especiales con un adulto responsable y un profesional.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
