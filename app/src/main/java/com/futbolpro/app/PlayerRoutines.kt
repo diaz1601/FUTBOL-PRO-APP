@@ -169,13 +169,29 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                 val array = JSONArray(); merged.forEach { array.put(it) }
                 prefs.edit().putString("player_ai_routines_v1", array.toString()).apply()
                 routines.clear(); routines.addAll(merged)
+                var progressSyncFailed = false
                 merged.filter { it.optBoolean("_progress_pending", false) }.forEach { pending ->
                     val synced = runCatching { SupabaseRest.updatePlayerRoutine(prefs, pending) }.isSuccess
-                    if (synced) PlayerRoutineStore.clearProgressPending(prefs, pending.optString("id"))
+                    if (synced) {
+                        PlayerRoutineStore.clearProgressPending(prefs, pending.optString("id"))
+                    } else {
+                        progressSyncFailed = true
+                    }
                 }
                 routines.clear(); routines.addAll(PlayerRoutineStore.read(prefs))
+                if (progressSyncFailed) android.widget.Toast.makeText(
+                    context,
+                    "Algunas rutinas siguen pendientes de sincronización. Se conservaron en este teléfono.",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
             }
-        } catch (_: Exception) { }
+        } catch (_: Exception) {
+            android.widget.Toast.makeText(
+                context,
+                "No se pudieron actualizar tus rutinas desde la nube. Se muestran las guardadas en este teléfono.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
