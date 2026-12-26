@@ -50,7 +50,7 @@ private val PW get() = FutbolThemeInk
 private val PC get() = FutbolThemeCard
 private val PB get() = FutbolThemeBg
 
-@Composable fun AdvancedHub(prefs:android.content.SharedPreferences, initialTab: String = "Equipo") {
+@Composable fun AdvancedHub(prefs:android.content.SharedPreferences, initialTab: String = "Equipo", onSignOut: () -> Unit = {}) {
  var tab by remember(initialTab) { mutableStateOf(initialTab) }
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
   Text("FUTBOL PRO · LAB",color=PX,fontWeight=FontWeight.Bold,fontSize=10.sp)
@@ -66,7 +66,7 @@ private val PB get() = FutbolThemeBg
    "Pizarra" -> TacticalBoard(prefs)
    "GPS" -> GpsPanel()
    "Media" -> MediaPanel(prefs)
-   else -> ConnectionPanel(prefs)
+   else -> ConnectionPanel(prefs, onSignOut)
   }
  }
 }
