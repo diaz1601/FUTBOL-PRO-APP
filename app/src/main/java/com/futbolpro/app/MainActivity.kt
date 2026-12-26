@@ -1425,8 +1425,14 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                 .putString("session_note_$targetDate", sessionNote.trim())
                 .putFloat("session_effort_$targetDate", sessionEffort)
                 .apply()
-            noteSaved = true
             editingDiaryDate = null
+            if (targetDate == sessionDay) {
+                noteSaved = true
+            } else {
+                sessionNote = prefs.getString("session_note_$sessionDay", "").orEmpty()
+                sessionEffort = prefs.getFloat("session_effort_$sessionDay", 5f)
+                noteSaved = false
+            }
             historyRefresh++
             weeklyScope.launch {
                 val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
