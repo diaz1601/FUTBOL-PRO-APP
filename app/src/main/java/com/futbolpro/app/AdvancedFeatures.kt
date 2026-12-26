@@ -64,7 +64,7 @@ private val PB get() = FutbolThemeBg
   when(tab) {
    "Equipo" -> TeamManager(prefs)
    "Pizarra" -> TacticalBoard(prefs)
-   "GPS" -> GpsPanel()
+   "GPS" -> GpsPanel(prefs)
    "Media" -> MediaPanel(prefs)
    else -> ConnectionPanel(prefs, onSignOut)
   }
@@ -187,13 +187,13 @@ private val PB get() = FutbolThemeBg
   OutlinedButton(onClick={players.clear();players.addAll(defaults);savePositions()},modifier=Modifier.fillMaxWidth()){Text("Restablecer formación")}
  }
 }
-@Composable private fun GpsPanel() {
+@Composable private fun GpsPanel(prefs:android.content.SharedPreferences) {
  val ctx=LocalContext.current
  val lm=remember { ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
  val sm=remember { ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
  val steps=remember { sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) }
  var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED) }
- var active by remember { mutableStateOf(false) };var last by remember { mutableStateOf<Location?>(null) };var meters by remember { mutableFloatStateOf(0f) };var msg by remember { mutableStateOf("Pulsa iniciar para activar el GPS.") }
+ var active by remember { mutableStateOf(false) };var last by remember { mutableStateOf<Location?>(null) };var meters by remember { mutableFloatStateOf(0f) };var lastSessionMeters by remember { mutableFloatStateOf(prefs.getFloat("gps_last_session_meters",0f)) };var msg by remember { mutableStateOf("Pulsa iniciar para activar el GPS.") }
  val ask=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){m->allowed=m.values.any{it};if(allowed)msg="Permiso concedido. Pulsa iniciar."}
  DisposableEffect(active,allowed) {
   if(active&&allowed) {
@@ -221,7 +221,8 @@ private val PB get() = FutbolThemeBg
   Text("Distancia aproximada durante la sesión",color=PM,fontSize=11.sp)
   Text(String.format("%.2f km",meters/1000f),color=PW,fontWeight=FontWeight.ExtraBold,fontSize=28.sp)
   Text(msg,color=PM,fontSize=10.sp)
-  Button(onClick={if(!allowed)ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)) else {if(!active){meters=0f;last=null};active=!active}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text(if(active)"Detener seguimiento" else "Iniciar seguimiento")}
+  Button(onClick={if(!allowed)ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)) else if(!active){meters=0f;last=null;active=true;msg="GPS activo. Registrando distancia aproximada."}else{lastSessionMeters=meters;prefs.edit().putFloat("gps_last_session_meters",meters).putLong("gps_last_session_at",System.currentTimeMillis()).apply();active=false;msg="Sesión guardada en este teléfono."}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text(if(active)"Detener y guardar sesión" else "Iniciar seguimiento")}
+  if(!active&&lastSessionMeters>0f)Text("Última sesión guardada: "+String.format("%.2f km",lastSessionMeters/1000f),color=PM,fontSize=11.sp)
   if(!active&&meters>0)TextButton(onClick={meters=0f;last=null}){Text("Borrar registro")}
  }
  ProCard {
