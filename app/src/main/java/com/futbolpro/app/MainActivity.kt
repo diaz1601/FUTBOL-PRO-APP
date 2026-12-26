@@ -1992,6 +1992,8 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                     Text("IA DEL JUGADOR", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
                     Text("Tu compañero para mejorar dentro y fuera del campo.", color = Color(0xFFD1E5E1),
                         fontSize = 11.sp, lineHeight = 16.sp)
+                    Text("Respuestas generadas por el endpoint seguro de FUTBOL PRO; requiere configuración y cuota del servidor.", color = Color(0xFFB8D2CA),
+                        fontSize = 9.sp, lineHeight = 13.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Wifi, null, tint = Color(0xFF8EF0C7), modifier = Modifier.size(13.dp))
                         Spacer(Modifier.width(5.dp))

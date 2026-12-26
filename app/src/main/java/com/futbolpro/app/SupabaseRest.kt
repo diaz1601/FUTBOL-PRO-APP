@@ -313,11 +313,24 @@ object SupabaseRest {
                 .putString("preferred_foot", savedOnboarding.optString("preferred_foot", "Derecho"))
                 .apply()
         }
-        val profileLoaded = loadPlayerProfile(prefs)
-        if (ProfileBootstrapPolicy.shouldCreateProfile(signUp, profileLoaded)) {
-            savePlayerProfile(prefs)
+        var profileSyncWarning: String? = null
+        val profileExists = try {
+            loadPlayerProfile(prefs)
+        } catch (_: Exception) {
+            profileSyncWarning = "La sesión está iniciada, pero no se pudo sincronizar el perfil. Tus datos locales se conservaron."
+            null
         }
-        if (signUp) "Cuenta creada y sesión iniciada." else "Sesión iniciada correctamente."
+        if (ProfileBootstrapPolicy.shouldCreateProfile(signUp, profileExists)) {
+            try {
+                savePlayerProfile(prefs)
+            } catch (_: Exception) {
+                profileSyncWarning = "La cuenta está creada, pero el perfil no se pudo sincronizar. Tus datos locales se conservaron."
+            }
+        } else if (!signUp && profileExists == false) {
+            profileSyncWarning = "No se encontró un perfil en la nube; no se sustituyeron tus datos locales."
+        }
+        val successMessage = if (signUp) "Cuenta creada y sesión iniciada." else "Sesión iniciada correctamente."
+        if (profileSyncWarning == null) successMessage else "$successMessage $profileSyncWarning"
     }
 
     suspend fun signOut(prefs: android.content.SharedPreferences) = withContext(Dispatchers.IO) {

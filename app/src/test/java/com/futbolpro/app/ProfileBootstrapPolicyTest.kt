@@ -18,4 +18,11 @@ class ProfileBootstrapPolicyTest {
     fun signInNeverBootstrapsFromPotentiallyStaleLocalData() {
         assertEquals(false, ProfileBootstrapPolicy.shouldCreateProfile(signUp = false, profileExists = false))
     }
+
+    @Test
+    fun unavailableProfileLookupNeverOverwritesCloudProfileWithLocalData() {
+        assertEquals(true, ProfileBootstrapPolicy.shouldCreateProfile(signUp = true, profileExists = false))
+        assertEquals(false, ProfileBootstrapPolicy.shouldCreateProfile(signUp = true, profileExists = null))
+        assertEquals(false, ProfileBootstrapPolicy.shouldCreateProfile(signUp = false, profileExists = null))
+    }
 }

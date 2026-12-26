@@ -3,6 +3,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -37,6 +38,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -49,6 +53,12 @@ private val PM get() = FutbolThemeMuted
 private val PW get() = FutbolThemeInk
 private val PC get() = FutbolThemeCard
 private val PB get() = FutbolThemeBg
+
+private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) {
+ is LifecycleOwner -> this
+ is ContextWrapper -> baseContext.findLifecycleOwner()
+ else -> null
+}
 
 @Composable fun AdvancedHub(prefs:android.content.SharedPreferences, initialTab: String = "Equipo", onSignOut: () -> Unit = {}) {
  var tab by remember(initialTab) { mutableStateOf(initialTab) }
@@ -189,12 +199,13 @@ private val PB get() = FutbolThemeBg
 }
 @Composable private fun GpsPanel(prefs:android.content.SharedPreferences) {
  val ctx=LocalContext.current
+ val lifecycleOwner=remember(ctx){ctx.findLifecycleOwner()}
  val lm=remember { ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
  val sm=remember { ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
  val stepSensor=remember { sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) }
  var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED) }
  var stepAllowed by remember { mutableStateOf(Build.VERSION.SDK_INT<29 || ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED) }
- var stepPermissionRequested by remember { mutableStateOf(false) }
+ var stepPermissionRequested by remember { mutableStateOf(prefs.getBoolean("gps_step_permission_requested",false)) }
  var active by remember { mutableStateOf(false) }
  var last by remember { mutableStateOf<Location?>(null) }
  var meters by remember { mutableFloatStateOf(0f) }
@@ -203,18 +214,45 @@ private val PB get() = FutbolThemeBg
  var stepBaseline by remember { mutableStateOf<Float?>(null) }
  var stepsThisSession by remember { mutableIntStateOf(0) }
  var msg by remember { mutableStateOf("Pulsa iniciar para activar el seguimiento.") }
+ var sessionSaved by remember { mutableStateOf(false) }
  val history=remember { mutableStateListOf<String>().apply { addAll((prefs.getString("gps_activity_history","") ?: "").lines().filter { it.isNotBlank() }.take(20)) } }
  val askLocation=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){m->allowed=m.values.any{it};if(allowed)msg="Permiso concedido. Pulsa iniciar."}
+ fun saveActivitySession(){
+  if(sessionSaved)return
+  val now=System.currentTimeMillis()
+  lastSessionMeters=meters;lastSessionSteps=stepsThisSession
+  history.add(0,now.toString()+"|"+stepsThisSession+"|"+meters.toInt())
+  while(history.size>20)history.removeAt(history.lastIndex)
+  prefs.edit().putFloat("gps_last_session_meters",meters).putInt("gps_last_session_steps",stepsThisSession).putLong("gps_last_session_at",now).putString("gps_activity_history",history.joinToString("\n")).apply()
+  sessionSaved=true
+ }
  fun startTracking(canCountSteps:Boolean=stepAllowed) {
-  meters=0f;last=null;stepBaseline=null;stepsThisSession=0;active=true
+  meters=0f;last=null;stepBaseline=null;stepsThisSession=0;sessionSaved=false;active=true
   msg=if(stepSensor==null)"GPS activo. Este teléfono no dispone de sensor de pasos."
    else if(canCountSteps)"GPS y contador de pasos activos."
    else "GPS activo sin contador de pasos."
  }
  val askSteps=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
   stepPermissionRequested=true
+  prefs.edit().putBoolean("gps_step_permission_requested",true).apply()
   stepAllowed=granted
   startTracking(granted)
+ }
+ DisposableEffect(lifecycleOwner,active) {
+  if(lifecycleOwner!=null&&active) {
+   val observer=LifecycleEventObserver { _, event ->
+    if(event==Lifecycle.Event.ON_STOP&&GpsSessionExitPolicy.shouldPersist(active,sessionSaved)) {
+     saveActivitySession()
+     active=false
+     msg="Seguimiento detenido y sesión guardada al salir de la aplicación."
+    }
+   }
+   lifecycleOwner.lifecycle.addObserver(observer)
+   onDispose {
+    lifecycleOwner.lifecycle.removeObserver(observer)
+    if(GpsSessionExitPolicy.shouldPersist(active,sessionSaved))saveActivitySession()
+   }
+  } else onDispose{}
  }
  DisposableEffect(active,allowed) {
   if(active&&allowed) {
@@ -225,14 +263,17 @@ private val PB get() = FutbolThemeBg
     override fun onProviderDisabled(p:String){msg="Activa el GPS del teléfono."}
    }
    val provider=listOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER).firstOrNull { candidate -> runCatching { lm.isProviderEnabled(candidate) }.getOrDefault(false) }
-   if(provider==null){msg="No hay un proveedor de ubicación disponible. Activa el GPS e inténtalo de nuevo.";active=false}
+   if(provider==null){msg="No hay un proveedor de ubicación disponible. Activa el GPS e inténtalo de nuevo.";sessionSaved=true;active=false}
    else {
     try{lm.requestLocationUpdates(provider,2000L,2f,listener)}
-    catch(_:SecurityException){msg="Permiso de ubicación no disponible.";active=false}
-    catch(_:IllegalArgumentException){msg="El proveedor GPS no está disponible en este dispositivo.";active=false}
-    catch(_:Exception){msg="No se pudo iniciar el GPS. Comprueba la ubicación del teléfono.";active=false}
+    catch(_:SecurityException){msg="Permiso de ubicación no disponible.";sessionSaved=true;active=false}
+    catch(_:IllegalArgumentException){msg="El proveedor GPS no está disponible en este dispositivo.";sessionSaved=true;active=false}
+    catch(_:Exception){msg="No se pudo iniciar el GPS. Comprueba la ubicación del teléfono.";sessionSaved=true;active=false}
    }
-   onDispose{runCatching{lm.removeUpdates(listener)}}
+   onDispose{
+    runCatching{lm.removeUpdates(listener)}
+    if(GpsSessionExitPolicy.shouldPersist(active,sessionSaved))saveActivitySession()
+   }
   } else onDispose{}
  }
  DisposableEffect(active,stepAllowed,stepSensor) {
@@ -244,13 +285,6 @@ private val PB get() = FutbolThemeBg
    sm.registerListener(stepListener,stepSensor,SensorManager.SENSOR_DELAY_UI)
    onDispose{sm.unregisterListener(stepListener)}
   } else onDispose{}
- }
- fun saveActivitySession(){
-  val now=System.currentTimeMillis()
-  lastSessionMeters=meters;lastSessionSteps=stepsThisSession
-  history.add(0,now.toString()+"|"+stepsThisSession+"|"+meters.toInt())
-  while(history.size>20)history.removeAt(history.lastIndex)
-  prefs.edit().putFloat("gps_last_session_meters",meters).putInt("gps_last_session_steps",stepsThisSession).putLong("gps_last_session_at",now).putString("gps_activity_history",history.joinToString("\n")).apply()
  }
  ProCard {
   Text("SEGUIMIENTO DE ACTIVIDAD",color=PX,fontWeight=FontWeight.Bold)

@@ -7,7 +7,7 @@ Aplicación Android para futbolistas, con interfaz oscura y herramientas para or
 - **Entrenamiento:** creación de rutinas personalizadas por lugar, objetivos y duración; guardado local y sincronización con la cuenta cuando hay conexión.
 - **Mis rutinas:** consulta y seguimiento del progreso de las rutinas guardadas.
 - **Progreso:** calendario de actividad, días entrenados, rachas, metas semanales y estimaciones orientativas.
-- **IA del Jugador:** chat de asistencia y orientación de entrenamiento sujeto a disponibilidad de conexión y cuota.
+- **IA del Jugador:** chat generativo que llama al endpoint seguro `futbol-coach` de Supabase; necesita una sesión y que el endpoint y su proveedor de IA estén configurados en el servidor.
 - **Perfil y CV:** datos deportivos editables, guardado local y sincronización; exportación y opción de compartir el CV en PDF o texto.
 - **Nutrición y hábitos:** registro de comidas, hidratación y hábitos.
 - **Centro PRO:** herramientas adicionales, incluido GPS con distancia, contador de pasos cuando el dispositivo lo permite e historial local de sesiones.
@@ -17,8 +17,10 @@ Aplicación Android para futbolistas, con interfaz oscura y herramientas para or
 ## Límites que deben tenerse en cuenta
 
 - Las métricas de progreso son estimaciones basadas en los registros de la app; no son mediciones profesionales del rendimiento.
-- El GPS y el contador de pasos dependen de los permisos, sensores y condiciones del dispositivo. El seguimiento GPS se detiene al salir de su pantalla.
+- El GPS y el contador de pasos dependen de los permisos, sensores y condiciones del dispositivo. El seguimiento no es un servicio en segundo plano: al salir de la app o de su pantalla se detiene y guarda la sesión parcial en el historial local.
 - La carga o el registro de vídeos no significa que exista análisis automático de vídeo con IA. Esa función requiere un motor de visión por computadora y no debe considerarse disponible hasta que se implemente y pruebe.
+- El código cliente invoca `futbol-coach`, pero el repositorio no incluye el código de esa función ni configura su proveedor. Para desplegar IA generativa hace falta el código del endpoint, una clave de proveedor guardada como secreto en Supabase y confirmar que el plan/cuota disponible no genere cargos.
+- La biblioteca sube los vídeos a Supabase Storage y registra el estado `uploaded`; no existe un worker de análisis. El análisis real requiere un servicio de visión, un proceso asíncrono seguro para vídeos grandes, política de retención/consentimiento y presupuesto/cuota aprobados. No se muestran informes hasta que el servicio escriba uno real.
 - Los registros locales pueden seguir disponibles sin conexión, pero la sincronización con la cuenta necesita internet.
 - En un dispositivo compartido, los datos locales se mantienen separados por cuenta al cambiar de usuario.
 - La información de nutrición es general y no sustituye una valoración profesional.

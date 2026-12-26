@@ -273,7 +273,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                 CoachCard {
                     Text("RESPUESTA DEL ENTRENADOR", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     Text(aiAnswer, color = CoachInk, fontSize = 13.sp, lineHeight = 20.sp)
-                    Text("Conectado a Gemini IA. Usa el nivel gratuito de Google AI Studio, sujeto a límites. Requiere configurar GEMINI_API_KEY en Supabase.", color = CoachMuted, fontSize = 10.sp)
+                    Text("La respuesta requiere que el endpoint seguro de FUTBOL PRO y su proveedor estén configurados en Supabase. No se guarda ninguna clave en la app; el coste y los límites dependen del proveedor.", color = CoachMuted, fontSize = 10.sp)
                 }
                 CoachCard {
                     Text("RECUERDA", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
