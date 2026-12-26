@@ -360,7 +360,14 @@ private val PB get() = FutbolThemeBg
   Text("CUENTA FUTBOL PRO · SUPABASE",color=PX,fontWeight=FontWeight.Bold)
   Text(if(signedIn) "Conectado: "+(prefs.getString("sb_email","") ?: "usuario") else "Crea tu cuenta o inicia sesión para guardar tus datos en la nube.",color=PM,fontSize=11.sp)
   OutlinedTextField(email,{email=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Correo electrónico")})
-  OutlinedTextField(password,{password=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Contraseña (mínimo 8 caracteres)")})
+  OutlinedTextField(
+   value=password,
+   onValueChange={password=it},
+   modifier=Modifier.fillMaxWidth(),
+   singleLine=true,
+   label={Text("Contraseña (mínimo 8 caracteres)")},
+   visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation()
+  )
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
    Button(enabled=!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.authenticate(email,password,true,prefs)}catch(e:Exception){e.message ?: "No se pudo crear la cuenta"};busy=false }},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Crear cuenta")}
    OutlinedButton(enabled=!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.authenticate(email,password,false,prefs)}catch(e:Exception){e.message ?: "No se pudo iniciar sesión"};busy=false }},modifier=Modifier.weight(1f)){Text("Entrar")}
