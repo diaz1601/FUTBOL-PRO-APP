@@ -859,15 +859,19 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                     Text("Sesiones registradas en este dispositivo.", color = HubMuted, fontSize = 10.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HubPanel(modifier = Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f)) {
+                    HubPanel {
                         Text("EJERCICIOS", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         Text("$drillCompletions", color = HubWhite, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Completados", color = HubMuted, fontSize = 10.sp)
                     }
-                    HubPanel(modifier = Modifier.weight(1f)) {
+                    }
+                    Column(Modifier.weight(1f)) {
+                    HubPanel {
                         Text("ANÁLISIS", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         Text("$completedVideos", color = HubWhite, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Vídeos con análisis completado", color = HubMuted, fontSize = 10.sp)
+                    }
                     }
                 }
                 HubPanel {
