@@ -267,7 +267,7 @@ private val PB get() = FutbolThemeBg
    Column(Modifier.fillMaxWidth().padding(vertical=7.dp)){Text(date,color=PW,fontSize=11.sp,fontWeight=FontWeight.Bold);Text(count.toString()+" pasos · "+String.format("%.2f",distance/1000f)+" km",color=PM,fontSize=11.sp)}
    if(index<history.lastIndex)Divider(color=PM.copy(alpha=.2f))
   }
-  if(history.isNotEmpty())TextButton(onClick={history.clear();prefs.edit().remove("gps_activity_history").apply()}){Text("Borrar historial")}
+  if(history.isNotEmpty())TextButton(onClick={history.clear();lastSessionMeters=0f;lastSessionSteps=0;prefs.edit().remove("gps_activity_history").remove("gps_last_session_meters").remove("gps_last_session_steps").remove("gps_last_session_at").apply()}){Text("Borrar historial")}
  }
  ProCard {
   Text("SENSORES",color=PX,fontWeight=FontWeight.Bold)
