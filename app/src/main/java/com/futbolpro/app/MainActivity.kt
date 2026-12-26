@@ -696,9 +696,24 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
  var restSoundEnabled by remember { mutableStateOf(prefs.getBoolean("rest_sound_enabled",true)) }
  var restVibrationEnabled by remember { mutableStateOf(prefs.getBoolean("rest_vibration_enabled",true)) }
  var reminderEnabled by remember { mutableStateOf(prefs.getBoolean("training_reminder_enabled",false)) }
- fun enableReminder() {
-  val request=androidx.work.PeriodicWorkRequestBuilder<TrainingReminderWorker>(24,java.util.concurrent.TimeUnit.HOURS).build()
+ var reminderHour by remember { mutableStateOf(prefs.getInt("training_reminder_hour",18)) }
+ var reminderMinute by remember { mutableStateOf(prefs.getInt("training_reminder_minute",0)) }
+ fun scheduleReminderAtSelectedTime() {
+  val now=java.util.Calendar.getInstance()
+  val next=java.util.Calendar.getInstance().apply {
+   set(java.util.Calendar.HOUR_OF_DAY,reminderHour)
+   set(java.util.Calendar.MINUTE,reminderMinute)
+   set(java.util.Calendar.SECOND,0)
+   set(java.util.Calendar.MILLISECOND,0)
+   if(timeInMillis<=now.timeInMillis) add(java.util.Calendar.DAY_OF_YEAR,1)
+  }
+  val delayMs=(next.timeInMillis-now.timeInMillis).coerceAtLeast(0L)
+  val request=androidx.work.PeriodicWorkRequestBuilder<TrainingReminderWorker>(24,java.util.concurrent.TimeUnit.HOURS)
+   .setInitialDelay(delayMs,java.util.concurrent.TimeUnit.MILLISECONDS).build()
   androidx.work.WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("futbolpro_daily_reminder",androidx.work.ExistingPeriodicWorkPolicy.UPDATE,request)
+ }
+ fun enableReminder() {
+  scheduleReminderAtSelectedTime()
   reminderEnabled=true;prefs.edit().putBoolean("training_reminder_enabled",true).apply()
  }
  val permissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)enableReminder() else {reminderEnabled=false;prefs.edit().putBoolean("training_reminder_enabled",false).apply()}}
@@ -732,7 +747,17 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
     else enableReminder()
    })
   }
-  Text("Android puede retrasar las notificaciones para ahorrar batería. También puedes revisar los permisos desde los ajustes del teléfono.",color=Muted,fontSize=10.sp)
+  Row(verticalAlignment=Alignment.CenterVertically) {
+   Column(Modifier.weight(1f)){Text("Hora aproximada",color=White,fontWeight=FontWeight.SemiBold);Text(String.format(java.util.Locale.getDefault(),"%02d:%02d",reminderHour,reminderMinute),color=Muted,fontSize=11.sp)}
+   TextButton(onClick={
+    android.app.TimePickerDialog(ctx,{_,hour,minute->
+     reminderHour=hour;reminderMinute=minute
+     prefs.edit().putInt("training_reminder_hour",hour).putInt("training_reminder_minute",minute).apply()
+     if(reminderEnabled)scheduleReminderAtSelectedTime()
+    },reminderHour,reminderMinute,true).show()
+   }) { Text("Cambiar hora",color=Lime) }
+  }
+  Text("La hora es orientativa: Android puede retrasar el aviso para ahorrar batería. También puedes revisar los permisos desde los ajustes del teléfono.",color=Muted,fontSize=10.sp)
  }
  Panel {
   Text("TEMPORIZADOR DE DESCANSO",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
