@@ -890,7 +890,18 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
   Spacer(Modifier.height(7.dp))
   OutlinedButton(onClick={save();sharePdfAfterSave=true;pdfLauncher.launch("CV_Futbolistico_${fullName.trim().ifBlank{"Jugador"}.replace(Regex("[^A-Za-z0-9_-]"),"_").take(40)}.pdf")},modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.Share,null);Spacer(Modifier.width(8.dp));Text("Compartir CV en PDF",color=Lime)}
   Spacer(Modifier.height(7.dp))
-  OutlinedButton(onClick={save();val share=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_SUBJECT,"CV futbolístico · $fullName");putExtra(Intent.EXTRA_TEXT,cvText())};runCatching{ctx.startActivity(Intent.createChooser(share,"Compartir CV futbolístico"))}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.Share,null);Spacer(Modifier.width(8.dp));Text("Compartir CV en texto",color=Lime)}
+  OutlinedButton(onClick={
+   save()
+   val share=Intent(Intent.ACTION_SEND).apply{
+    type="text/plain"
+    putExtra(Intent.EXTRA_SUBJECT,"CV futbolístico · $fullName")
+    putExtra(Intent.EXTRA_TEXT,cvText())
+   }
+   runCatching{ctx.startActivity(Intent.createChooser(share,"Compartir CV futbolístico"))}
+    .onFailure {
+     android.widget.Toast.makeText(ctx,"No se pudo abrir la opción para compartir el CV.",android.widget.Toast.LENGTH_LONG).show()
+    }
+  },modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.Share,null);Spacer(Modifier.width(8.dp));Text("Compartir CV en texto",color=Lime)}
  }
  Panel {Text("VISTA PREVIA",color=Lime,fontWeight=FontWeight.Bold,fontSize=10.sp);Text(cvText(),color=White,fontSize=11.sp,lineHeight=17.sp)}
 }
