@@ -843,57 +843,39 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         prefs.edit().putInt("completed_video_analyses",completedVideos).apply()
                     }
                 }
-                val totalSessions = prefs.getInt("sessions",0)
+                val totalSessions = prefs.getInt("sessions",0).coerceAtLeast(0)
                 val drillCompletions = prefs.all.entries.count { it.key.startsWith("drill_done_") && it.value == true }
-                val lastTraining = prefs.getString("last_training_day","") ?: ""
-                val daysInactive = if (lastTraining.isBlank()) 0 else runCatching {
-                    val parsed = java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US).parse(lastTraining)
-                    if (parsed == null) 0 else ((System.currentTimeMillis()-parsed.time)/86400000L).toInt().coerceAtLeast(0)
+                val recordedMatches = prefs.getInt("match_count",0).coerceAtLeast(0)
+                val recordedGoals = prefs.getInt("match_goals",0).coerceAtLeast(0)
+                val recordedAssists = prefs.getInt("match_assists",0).coerceAtLeast(0)
+                val matchHistoryCount = runCatching {
+                    org.json.JSONArray(prefs.getString("match_history","[]") ?: "[]").length()
                 }.getOrDefault(0)
-                val inactivityPenalty = (daysInactive / 14).coerceAtMost(3) * 0.25f
-                val base = (5f + (totalSessions * 0.08f).coerceAtMost(2f) +
-                    (drillCompletions * 0.025f).coerceAtMost(1.5f) +
-                    (completedVideos * 0.2f).coerceAtMost(1.5f) - inactivityPenalty).coerceIn(3f,10f)
-                val performanceSkills = listOf("Técnica","Velocidad","Resistencia","Control del balón","Pase","Finalización")
-                val skillScores = performanceSkills.mapIndexed { index, skill ->
-                    val specific = when(index) {
-                        0,3,4,5 -> (drillCompletions * 0.025f).coerceAtMost(1.2f)
-                        1,2 -> (totalSessions * 0.06f).coerceAtMost(1.2f)
-                        else -> 0f
-                    }
-                    (base + specific).coerceIn(3f,10f)
-                }
-                val performanceAverage = skillScores.average().toFloat()
-                Text("ESTIMACIÓN DE PROGRESO", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Este índice es orientativo: refleja la constancia de entrenamiento y los análisis de vídeo completados; no mide directamente tu técnica ni sustituye una evaluación deportiva.",
-                    color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("TU ACTIVIDAD REGISTRADA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Aquí ves datos guardados en la aplicación. No son una medición automática de tu nivel técnico o físico.", color = HubMuted, fontSize = 11.sp, lineHeight = 16.sp)
                 HubPanel {
-                    Text("ÍNDICE ORIENTATIVO", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text(String.format("%.1f / 10",performanceAverage), color = HubWhite, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
-                    LinearProgressIndicator(progress = { performanceAverage/10f }, modifier = Modifier.fillMaxWidth(), color = HubLime, trackColor = Color(0xFF263128))
-                    Text("Estimación basada en $totalSessions entrenamientos, $drillCompletions ejercicios registrados y $completedVideos análisis de vídeo completados.",
-                        color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
+                    Text("ENTRENAMIENTOS", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("$totalSessions", color = HubWhite, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Sesiones registradas en este dispositivo.", color = HubMuted, fontSize = 10.sp)
                 }
-                performanceSkills.forEachIndexed { index, skill ->
-                    HubPanel {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(skill,color=HubWhite,fontSize=13.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
-                            Text(String.format("%.1f / 10",skillScores[index]),color=HubLime,fontSize=15.sp,fontWeight=FontWeight.ExtraBold)
-                        }
-                        LinearProgressIndicator(progress={skillScores[index]/10f},modifier=Modifier.fillMaxWidth(),color=HubLime,trackColor=Color(0xFF263128))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HubPanel(modifier = Modifier.weight(1f)) {
+                        Text("EJERCICIOS", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("$drillCompletions", color = HubWhite, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Completados", color = HubMuted, fontSize = 10.sp)
+                    }
+                    HubPanel(modifier = Modifier.weight(1f)) {
+                        Text("ANÁLISIS", color = HubMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("$completedVideos", color = HubWhite, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Vídeos con análisis completado", color = HubMuted, fontSize = 10.sp)
                     }
                 }
-                val weakestIndex = skillScores.indices.minByOrNull { skillScores[it] } ?: 0
                 HubPanel {
-                    Text("ÁREA PARA TRABAJAR",color=HubLime,fontSize=10.sp,fontWeight=FontWeight.Bold)
-                    Text(performanceSkills[weakestIndex],color=HubWhite,fontSize=18.sp,fontWeight=FontWeight.ExtraBold)
-                    Text("Usa esta referencia para elegir qué entrenar. Los valores por habilidad son aproximaciones derivadas de tu actividad registrada, no mediciones técnicas independientes.",
-                        color=HubMuted,fontSize=10.sp,lineHeight=15.sp)
+                    Text("ESTADÍSTICAS DE PARTIDOS", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("$recordedMatches partidos · $recordedGoals goles · $recordedAssists asistencias", color = HubWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("$matchHistoryCount registros conservados en el historial reciente. Los datos se introducen manualmente y no se verifican automáticamente.", color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
                 }
-                if (completedVideos == 0) {
-                    Text("Los vídeos guardados que todavía no tienen un análisis completado no modifican tus estadísticas. Así evitamos inventar resultados.",
-                        color=HubMuted,fontSize=10.sp,lineHeight=15.sp)
-                }
+                Text("Las puntuaciones por habilidad se mostrarán cuando existan mediciones específicas y fiables para cada una. No calculamos notas técnicas a partir de la cantidad de entrenamientos.", color = HubMuted, fontSize = 10.sp, lineHeight = 15.sp)
             }
             else -> {
                 Text("PIZARRA TÁCTICA", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
