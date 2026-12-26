@@ -303,11 +303,17 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                                     weeklyMinutesDone = (weeklyMinutesDone + drill.minutes).coerceAtMost(weeklyMinutesGoal * 2)
                                     profileSyncRevision++
                                     if (!sessionRegisteredToday) {
-                                        weeklySessionsDone = (weeklySessionsDone + 1).coerceAtMost(weeklySessionGoal)
+                                        val progress = WeeklySessionProgressPolicy.recordSession(
+                                            currentCount = weeklySessionsDone,
+                                            weeklyGoal = weeklySessionGoal,
+                                            previousRecordedDay = prefs.getString("goal_session_day", "").orEmpty(),
+                                            currentDay = nutritionDay
+                                        )
+                                        weeklySessionsDone = progress.count
                                         sessionRegisteredToday = true
                                         prefs.edit()
-                                            .putInt("goal_sessions_done_$goalWeekKey", weeklySessionsDone)
-                                            .putString("goal_session_day", nutritionDay)
+                                            .putInt("goal_sessions_done_$goalWeekKey", progress.count)
+                                            .putString("goal_session_day", progress.recordedDay)
                                             .apply()
                                     }
                                 }
@@ -448,12 +454,29 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                         }) { Text("+", color = HubLime, fontSize = 18.sp) }
                     }
                     Button(onClick = {
-                        weeklySessionsDone = (weeklySessionsDone + 1).coerceAtMost(weeklySessionGoal)
-                        prefs.edit().putInt("goal_sessions_done_$goalWeekKey", weeklySessionsDone).apply()
+                        val alreadyRecordedToday = prefs.getString("goal_session_day", "") == nutritionDay
+                        val progress = WeeklySessionProgressPolicy.recordSession(
+                            currentCount = weeklySessionsDone,
+                            weeklyGoal = weeklySessionGoal,
+                            previousRecordedDay = prefs.getString("goal_session_day", "").orEmpty(),
+                            currentDay = nutritionDay
+                        )
+                        weeklySessionsDone = progress.count
+                        sessionRegisteredToday = progress.recordedDay == nutritionDay
+                        prefs.edit()
+                            .putInt("goal_sessions_done_$goalWeekKey", progress.count)
+                            .putString("goal_session_day", progress.recordedDay)
+                            .apply()
                         profileSyncRevision++
-                        savedMessage = "Sesión registrada. ¡Buen trabajo!"
+                        savedMessage = if (!alreadyRecordedToday) {
+                            "Sesión registrada. ¡Buen trabajo!"
+                        } else {
+                            "Ya registraste una sesión hoy."
+                        }
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = HubLime, contentColor = Color(0xFF080B09))) {
-                        Icon(Icons.Filled.Add, null); Spacer(Modifier.width(5.dp)); Text("Registrar una sesión")
+                        Icon(if (sessionRegisteredToday) Icons.Filled.Check else Icons.Filled.Add, null)
+                        Spacer(Modifier.width(5.dp))
+                        Text(if (sessionRegisteredToday) "Sesión registrada hoy" else "Registrar una sesión")
                     }
                 }
                 HubPanel {

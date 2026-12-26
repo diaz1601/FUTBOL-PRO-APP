@@ -381,10 +381,25 @@ private fun FutbolPro(
                                 1 -> TrainingPage(position, level, doneToday, prefs, {
                                     if (!doneToday) {
                                         sessions++
-                                        val today = todayKey()
+                                        val completedAt = Date()
+                                        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(completedAt)
+                                        val goalDay = SimpleDateFormat("yyyyMMdd", Locale.US).format(completedAt)
+                                        val goalWeekKey = SimpleDateFormat("yyyy-'W'ww", Locale.US).format(completedAt)
+                                        val weeklyGoal = prefs.getInt("goal_weekly_sessions", 4).coerceIn(1, 14)
+                                        val progress = WeeklySessionProgressPolicy.recordSession(
+                                            currentCount = prefs.getInt("goal_sessions_done_$goalWeekKey", 0),
+                                            weeklyGoal = weeklyGoal,
+                                            previousRecordedDay = prefs.getString("goal_session_day", "").orEmpty(),
+                                            currentDay = goalDay
+                                        )
                                         val dates = prefs.getString("workout_dates", "")?.split(",")?.filter { it.isNotBlank() }?.toMutableList() ?: mutableListOf()
                                         if (!dates.contains(today)) dates.add(today)
-                                        prefs.edit().putString("last_training_day", today).putString("workout_dates", dates.takeLast(180).joinToString(",")).apply()
+                                        prefs.edit()
+                                            .putString("last_training_day", today)
+                                            .putString("workout_dates", dates.takeLast(180).joinToString(","))
+                                            .putString("goal_session_day", progress.recordedDay)
+                                            .putInt("goal_sessions_done_$goalWeekKey", progress.count)
+                                            .apply()
                                     }
                                     doneToday = true
                                 },
