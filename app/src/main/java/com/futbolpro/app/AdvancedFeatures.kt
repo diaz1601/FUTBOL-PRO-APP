@@ -285,7 +285,7 @@ private val PB get() = FutbolThemeBg
   Text("Por ahora puedes guardar y consultar tus vídeos. El análisis técnico automático se añadirá cuando exista una opción gratuita; no se gastarán créditos ni se mostrarán informes inventados.",color=PM,fontSize=11.sp)
  }
 }
-@Composable private fun ConnectionPanel(prefs:android.content.SharedPreferences) {
+@Composable private fun ConnectionPanel(prefs:android.content.SharedPreferences, onSignOut: () -> Unit) {
  val scope=rememberCoroutineScope()
  var email by remember { mutableStateOf(prefs.getString("sb_email","") ?: "") }
  var password by remember { mutableStateOf("") }
@@ -302,7 +302,7 @@ private val PB get() = FutbolThemeBg
    Button(enabled=!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.authenticate(email,password,true,prefs)}catch(e:Exception){e.message ?: "No se pudo crear la cuenta"};busy=false }},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Crear cuenta")}
    OutlinedButton(enabled=!busy,onClick={scope.launch { busy=true;message=try{SupabaseRest.authenticate(email,password,false,prefs)}catch(e:Exception){e.message ?: "No se pudo iniciar sesión"};busy=false }},modifier=Modifier.weight(1f)){Text("Entrar")}
   }
-  if(signedIn) TextButton(onClick={scope.launch { SupabaseRest.signOut(prefs);message="Sesión cerrada." }}){Text("Cerrar sesión")}
+  if(signedIn) TextButton(onClick=onSignOut){Text("Cerrar sesión")}
   if(message.isNotBlank()) Text(message,color=PX,fontSize=11.sp)
  }
  ProCard {
