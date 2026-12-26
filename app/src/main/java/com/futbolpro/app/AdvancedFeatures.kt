@@ -281,7 +281,7 @@ private val PB get() = FutbolThemeBg
   }
  }
  ProCard {
-  Text("ANÁLISIS DE VÍDEO CON IA",color=PX,fontWeight=FontWeight.Bold)
+  Text("ANÁLISIS DE VÍDEO",color=PX,fontWeight=FontWeight.Bold)
   Text("Por ahora puedes guardar y consultar tus vídeos. El análisis técnico automático se añadirá cuando exista una opción gratuita; no se gastarán créditos ni se mostrarán informes inventados.",color=PM,fontSize=11.sp)
  }
 }
