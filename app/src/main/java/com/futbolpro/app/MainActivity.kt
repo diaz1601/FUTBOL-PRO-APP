@@ -806,11 +806,27 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
   if(contact.isNotBlank()||email.isNotBlank()){appendLine();appendLine("CONTACTO");if(contact.isNotBlank())appendLine("Teléfono: $contact");if(email.isNotBlank())appendLine("Correo: $email")}
  }
  val ctx=LocalContext.current
+ var sharePdfAfterSave by remember { mutableStateOf(false) }
  val pdfLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){ uri ->
   if(uri!=null){
    val result=runCatching{writePlayerCvPdf(ctx,uri,cvText())}
-   android.widget.Toast.makeText(ctx,if(result.isSuccess)"CV guardado como PDF." else "No se pudo crear el PDF. Inténtalo de nuevo.",android.widget.Toast.LENGTH_LONG).show()
+   if(result.isSuccess && sharePdfAfterSave){
+    runCatching {
+     val send=Intent(Intent.ACTION_SEND).apply {
+      type="application/pdf"
+      putExtra(Intent.EXTRA_STREAM,uri)
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      clipData=android.content.ClipData.newUri(ctx.contentResolver,"CV futbolístico",uri)
+     }
+     ctx.startActivity(Intent.createChooser(send,"Compartir CV en PDF"))
+    }.onFailure {
+     android.widget.Toast.makeText(ctx,"El PDF se guardó, pero no se pudo abrir el menú para compartir.",android.widget.Toast.LENGTH_LONG).show()
+    }
+   } else {
+    android.widget.Toast.makeText(ctx,if(result.isSuccess)"CV guardado como PDF." else "No se pudo crear el PDF. Inténtalo de nuevo.",android.widget.Toast.LENGTH_LONG).show()
+   }
   }
+  sharePdfAfterSave=false
  }
  BackHeader("CV FUTBOLÍSTICO",onBack)
  Text("Crea tu perfil deportivo y compártelo con clubes, entrenadores o representantes.",color=Muted,fontSize=11.sp)
@@ -826,7 +842,9 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
   OutlinedTextField(achievements,{achievements=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),minLines=3,label={Text("Logros, torneos y estadísticas")})
   OutlinedTextField(contact,{contact=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Teléfono de contacto (opcional)")})
   OutlinedTextField(email,{email=it;save();cvChanged=true},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Correo de contacto")})
-  Button(onClick={save();pdfLauncher.launch("CV_Futbolistico_${fullName.trim().ifBlank{"Jugador"}.replace(Regex("[^A-Za-z0-9_-]"),"_").take(40)}.pdf")},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Color(0xFF07120D))){Icon(Icons.Filled.PictureAsPdf,null);Spacer(Modifier.width(8.dp));Text("Exportar CV en PDF")}
+  Button(onClick={save();sharePdfAfterSave=false;pdfLauncher.launch("CV_Futbolistico_${fullName.trim().ifBlank{"Jugador"}.replace(Regex("[^A-Za-z0-9_-]"),"_").take(40)}.pdf")},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Lime,contentColor=Color(0xFF07120D))){Icon(Icons.Filled.PictureAsPdf,null);Spacer(Modifier.width(8.dp));Text("Exportar CV en PDF")}
+  Spacer(Modifier.height(7.dp))
+  OutlinedButton(onClick={save();sharePdfAfterSave=true;pdfLauncher.launch("CV_Futbolistico_${fullName.trim().ifBlank{"Jugador"}.replace(Regex("[^A-Za-z0-9_-]"),"_").take(40)}.pdf")},modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.Share,null);Spacer(Modifier.width(8.dp));Text("Compartir CV en PDF",color=Lime)}
   Spacer(Modifier.height(7.dp))
   OutlinedButton(onClick={save();val share=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_SUBJECT,"CV futbolístico · $fullName");putExtra(Intent.EXTRA_TEXT,cvText())};runCatching{ctx.startActivity(Intent.createChooser(share,"Compartir CV futbolístico"))}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Filled.Share,null);Spacer(Modifier.width(8.dp));Text("Compartir CV en texto",color=Lime)}
  }
