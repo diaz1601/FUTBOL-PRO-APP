@@ -191,44 +191,88 @@ private val PB get() = FutbolThemeBg
  val ctx=LocalContext.current
  val lm=remember { ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager }
  val sm=remember { ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
- val steps=remember { sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) }
+ val stepSensor=remember { sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) }
  var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED) }
- var active by remember { mutableStateOf(false) };var last by remember { mutableStateOf<Location?>(null) };var meters by remember { mutableFloatStateOf(0f) };var lastSessionMeters by remember { mutableFloatStateOf(prefs.getFloat("gps_last_session_meters",0f)) };var msg by remember { mutableStateOf("Pulsa iniciar para activar el GPS.") }
- val ask=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){m->allowed=m.values.any{it};if(allowed)msg="Permiso concedido. Pulsa iniciar."}
+ var stepAllowed by remember { mutableStateOf(Build.VERSION.SDK_INT<29 || ContextCompat.checkSelfPermission(ctx,Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED) }
+ var active by remember { mutableStateOf(false) }
+ var last by remember { mutableStateOf<Location?>(null) }
+ var meters by remember { mutableFloatStateOf(0f) }
+ var lastSessionMeters by remember { mutableFloatStateOf(prefs.getFloat("gps_last_session_meters",0f)) }
+ var lastSessionSteps by remember { mutableIntStateOf(prefs.getInt("gps_last_session_steps",0)) }
+ var stepBaseline by remember { mutableStateOf<Float?>(null) }
+ var stepsThisSession by remember { mutableIntStateOf(0) }
+ var msg by remember { mutableStateOf("Pulsa iniciar para activar el seguimiento.") }
+ val history=remember { mutableStateListOf<String>().apply { addAll((prefs.getString("gps_activity_history","") ?: "").lines().filter { it.isNotBlank() }.take(20)) } }
+ val askLocation=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){m->allowed=m.values.any{it};if(allowed)msg="Permiso concedido. Pulsa iniciar."}
+ val askSteps=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->stepAllowed=granted;if(granted)msg="Permiso de pasos concedido. Pulsa iniciar."}
  DisposableEffect(active,allowed) {
   if(active&&allowed) {
    val listener=object:LocationListener {
-    override fun onLocationChanged(loc:Location){last?.let{if(loc.accuracy<35f)meters+=it.distanceTo(loc)};last=loc;msg="GPS activo · precisión aproximada \${loc.accuracy.toInt()} m"}
+    override fun onLocationChanged(loc:Location){last?.let{previous->if(loc.accuracy<35f&&previous.accuracy<35f)meters+=previous.distanceTo(loc).coerceAtLeast(0f)};last=loc;msg="GPS activo · precisión aproximada "+loc.accuracy.toInt()+" m"}
     @Deprecated("Deprecated") override fun onStatusChanged(p:String?,s:Int,b:Bundle?){}
-    override fun onProviderEnabled(p:String){};override fun onProviderDisabled(p:String){msg="Activa el GPS del teléfono."}
+    override fun onProviderEnabled(p:String){}
+    override fun onProviderDisabled(p:String){msg="Activa el GPS del teléfono."}
    }
-   val provider=listOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER)
-    .firstOrNull { candidate -> runCatching { lm.isProviderEnabled(candidate) }.getOrDefault(false) }
-   if(provider==null) {
-    msg="No hay un proveedor de ubicación disponible. Activa el GPS e inténtalo de nuevo."
-    active=false
-   } else {
-    try { lm.requestLocationUpdates(provider,2000L,2f,listener) }
-    catch(_:SecurityException) { msg="Permiso de ubicación no disponible.";active=false }
-    catch(_:IllegalArgumentException) { msg="El proveedor GPS no está disponible en este dispositivo.";active=false }
-    catch(_:Exception) { msg="No se pudo iniciar el GPS. Comprueba la ubicación del teléfono.";active=false }
+   val provider=listOf(LocationManager.GPS_PROVIDER,LocationManager.NETWORK_PROVIDER).firstOrNull { candidate -> runCatching { lm.isProviderEnabled(candidate) }.getOrDefault(false) }
+   if(provider==null){msg="No hay un proveedor de ubicación disponible. Activa el GPS e inténtalo de nuevo.";active=false}
+   else {
+    try{lm.requestLocationUpdates(provider,2000L,2f,listener)}
+    catch(_:SecurityException){msg="Permiso de ubicación no disponible.";active=false}
+    catch(_:IllegalArgumentException){msg="El proveedor GPS no está disponible en este dispositivo.";active=false}
+    catch(_:Exception){msg="No se pudo iniciar el GPS. Comprueba la ubicación del teléfono.";active=false}
    }
-   onDispose{runCatching { lm.removeUpdates(listener) }}
+   onDispose{runCatching{lm.removeUpdates(listener)}}
   } else onDispose{}
  }
+ DisposableEffect(active,stepAllowed,stepSensor) {
+  if(active&&stepAllowed&&stepSensor!=null) {
+   val stepListener=object:android.hardware.SensorEventListener {
+    override fun onSensorChanged(event:android.hardware.SensorEvent){val total=event.values.firstOrNull()?:return;val base=stepBaseline;if(base==null)stepBaseline=total else stepsThisSession=(total-base).toInt().coerceAtLeast(0)}
+    override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int){}
+   }
+   sm.registerListener(stepListener,stepSensor,SensorManager.SENSOR_DELAY_UI)
+   onDispose{sm.unregisterListener(stepListener)}
+  } else onDispose{}
+ }
+ fun saveActivitySession(){
+  val now=System.currentTimeMillis()
+  lastSessionMeters=meters;lastSessionSteps=stepsThisSession
+  history.add(0,now.toString()+"|"+stepsThisSession+"|"+meters.toInt())
+  while(history.size>20)history.removeAt(history.lastIndex)
+  prefs.edit().putFloat("gps_last_session_meters",meters).putInt("gps_last_session_steps",stepsThisSession).putLong("gps_last_session_at",now).putString("gps_activity_history",history.joinToString("\n")).apply()
+ }
  ProCard {
-  Text("SEGUIMIENTO GPS",color=PX,fontWeight=FontWeight.Bold)
-  Text("Distancia aproximada durante la sesión",color=PM,fontSize=11.sp)
-  Text(String.format("%.2f km",meters/1000f),color=PW,fontWeight=FontWeight.ExtraBold,fontSize=28.sp)
+  Text("SEGUIMIENTO DE ACTIVIDAD",color=PX,fontWeight=FontWeight.Bold)
+  Text("Registra distancia GPS y pasos mientras esta pantalla está abierta.",color=PM,fontSize=11.sp)
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   Column(Modifier.weight(1f).background(Color(0xFF172C25),RoundedCornerShape(10.dp)).padding(10.dp)){Text("DISTANCIA",color=PM,fontSize=9.sp,fontWeight=FontWeight.Bold);Text(String.format("%.2f km",meters/1000f),color=PW,fontWeight=FontWeight.ExtraBold,fontSize=22.sp)}
+   Column(Modifier.weight(1f).background(Color(0xFF172C25),RoundedCornerShape(10.dp)).padding(10.dp)){Text("PASOS",color=PM,fontSize=9.sp,fontWeight=FontWeight.Bold);Text(stepsThisSession.toString(),color=PW,fontWeight=FontWeight.ExtraBold,fontSize=22.sp)}
+  }
   Text(msg,color=PM,fontSize=10.sp)
-  Button(onClick={if(!allowed)ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)) else if(!active){meters=0f;last=null;active=true;msg="GPS activo. Registrando distancia aproximada."}else{lastSessionMeters=meters;prefs.edit().putFloat("gps_last_session_meters",meters).putLong("gps_last_session_at",System.currentTimeMillis()).apply();active=false;msg="Sesión guardada en este teléfono."}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text(if(active)"Detener y guardar sesión" else "Iniciar seguimiento")}
-  if(!active&&lastSessionMeters>0f)Text("Última sesión guardada: "+String.format("%.2f km",lastSessionMeters/1000f),color=PM,fontSize=11.sp)
-  if(!active&&meters>0)TextButton(onClick={meters=0f;last=null}){Text("Borrar registro")}
+  Button(onClick={
+   if(!allowed)askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
+   else if(!stepAllowed&&Build.VERSION.SDK_INT>=29)askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+   else if(!active){meters=0f;last=null;stepBaseline=null;stepsThisSession=0;active=true;msg=if(stepSensor==null)"GPS activo. Este teléfono no dispone de sensor de pasos." else "GPS y contador de pasos activos."}
+   else{saveActivitySession();active=false;msg="Sesión guardada en este teléfono."}
+  },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text(if(active)"Detener y guardar sesión" else "Iniciar seguimiento")}
+  if(!active&&(lastSessionMeters>0f||lastSessionSteps>0))Text("Última sesión: "+String.format("%.2f",lastSessionMeters/1000f)+" km · "+lastSessionSteps+" pasos",color=PM,fontSize=11.sp)
+  if(!stepAllowed&&Build.VERSION.SDK_INT>=29)Text("Permite el acceso a actividad física para contar pasos.",color=PM,fontSize=10.sp)
+ }
+ ProCard {
+  Text("HISTORIAL DE ACTIVIDAD",color=PX,fontWeight=FontWeight.Bold)
+  if(history.isEmpty())Text("Tus sesiones guardadas aparecerán aquí.",color=PM,fontSize=11.sp)
+  else history.forEachIndexed{index,record->
+   val fields=record.split("|");val timestamp=fields.getOrNull(0)?.toLongOrNull()?:0L;val count=fields.getOrNull(1)?.toIntOrNull()?:0;val distance=fields.getOrNull(2)?.toIntOrNull()?:0
+   val date=if(timestamp>0)java.text.SimpleDateFormat("dd/MM/yyyy · HH:mm",java.util.Locale.getDefault()).format(java.util.Date(timestamp)) else "Sesión guardada"
+   Column(Modifier.fillMaxWidth().padding(vertical=7.dp)){Text(date,color=PW,fontSize=11.sp,fontWeight=FontWeight.Bold);Text(count.toString()+" pasos · "+String.format("%.2f",distance/1000f)+" km",color=PM,fontSize=11.sp)}
+   if(index<history.lastIndex)Divider(color=PM.copy(alpha=.2f))
+  }
+  if(history.isNotEmpty())TextButton(onClick={history.clear();prefs.edit().remove("gps_activity_history").apply()}){Text("Borrar historial")}
  }
  ProCard {
   Text("SENSORES",color=PX,fontWeight=FontWeight.Bold)
-  Text(if(steps!=null)"Sensor de pasos detectado." else "No se detectó sensor de pasos compatible.",color=PW,fontSize=12.sp)
-  Text("La lectura avanzada de métricas requiere calibración y pruebas específicas.",color=PM,fontSize=10.sp)
+  Text(if(stepSensor!=null)"Sensor de pasos disponible." else "Este dispositivo no tiene un sensor de pasos compatible.",color=PW,fontSize=11.sp)
+  Text("El contador usa el sensor del teléfono y puede variar según el dispositivo. El seguimiento se detiene al salir de esta pantalla.",color=PM,fontSize=10.sp)
  }
 }
 @Composable private fun MediaPanel(prefs:android.content.SharedPreferences) {
