@@ -234,9 +234,16 @@ private val PB get() = FutbolThemeBg
  val ctx=LocalContext.current
  val scope=rememberCoroutineScope()
  var uploadMessage by remember { mutableStateOf("") }
+ var analysisLoadMessage by remember { mutableStateOf("") }
  val analyses = remember { mutableStateListOf<VideoAnalysisRecord>() }
  LaunchedEffect(Unit) {
-  try { analyses.clear(); analyses.addAll(SupabaseRest.getVideoAnalyses(prefs)) } catch (_: Exception) { }
+  try {
+   analyses.clear()
+   analyses.addAll(SupabaseRest.getVideoAnalyses(prefs))
+   analysisLoadMessage = ""
+  } catch (_: Exception) {
+   analysisLoadMessage = "No se pudieron cargar los análisis guardados. Comprueba tu conexión e inténtalo de nuevo."
+  }
  }
  val files=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("pro_media_uris",emptySet())?:emptySet())}}
  val pick=rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()){uris->
@@ -258,6 +265,9 @@ private val PB get() = FutbolThemeBg
    }
   }
   if(uploadMessage.isNotBlank()) Text(uploadMessage,color=PX,fontSize=11.sp)
+ }
+ if (analysisLoadMessage.isNotBlank()) {
+  Text(analysisLoadMessage,color=PM,fontSize=10.sp,lineHeight=15.sp)
  }
  if (analyses.isNotEmpty()) {
   ProCard {
