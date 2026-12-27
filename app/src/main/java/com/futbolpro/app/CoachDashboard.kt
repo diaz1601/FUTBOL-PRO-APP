@@ -230,8 +230,8 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        AssistTag("MODO GRATUITO")
-                        AssistTag("GEMINI IA")
+                        AssistTag("SERVIDOR SEGURO")
+                        AssistTag("IA CONFIGURABLE")
                     }
                 }
                 CoachCard {
@@ -273,7 +273,7 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                 CoachCard {
                     Text("RESPUESTA DEL ENTRENADOR", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     Text(aiAnswer, color = CoachInk, fontSize = 13.sp, lineHeight = 20.sp)
-                    Text("La respuesta requiere que el endpoint seguro de FUTBOL PRO y su proveedor estén configurados en Supabase. No se guarda ninguna clave en la app; el coste y los límites dependen del proveedor.", color = CoachMuted, fontSize = 10.sp)
+                    Text("La IA solo estará disponible cuando el endpoint seguro y un proveedor autorizado estén configurados en Supabase. No se afirma que sea gratuita ni se envían claves desde la app.", color = CoachMuted, fontSize = 10.sp)
                 }
                 CoachCard {
                     Text("RECUERDA", color = CoachGreen, fontWeight = FontWeight.Bold, fontSize = 10.sp)
