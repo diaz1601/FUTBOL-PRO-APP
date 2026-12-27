@@ -83,7 +83,7 @@ internal object PlayerRoutineStore {
         // no se guarda una rutina falsa con instrucciones o mensajes como si fueran ejercicios.
         return groups.filter { it.second.isNotEmpty() }
     }
-    fun save(prefs: SharedPreferences, answer: String): List<JSONObject> {
+    fun save(prefs: SharedPreferences, answer: String, place: String = "", focus: Set<String> = emptySet(), duration: String = ""): List<JSONObject> {
         val all = read(prefs).toMutableList()
         val days = parseDays(answer)
         val created = mutableListOf<JSONObject>()
@@ -91,6 +91,7 @@ internal object PlayerRoutineStore {
             val item = JSONObject().put("id", System.currentTimeMillis().toString() + "_" + index)
                 .put("title", if (days.size > 1) "Rutina · " + day.first else answer.lines().firstOrNull { it.contains("rutina",true) }?.replace("*","")?.take(65) ?: "Rutina personalizada")
                 .put("day", day.first).put("content", answer).put("exercises", JSONArray(day.second))
+                .put("place", place.trim()).put("focus", JSONArray(focus.sorted())).put("duration", duration.trim())
                 .put("completed", JSONArray()).put("created", System.currentTimeMillis())
             all.add(0,item)
             created.add(item)
@@ -247,6 +248,12 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                         Column(Modifier.padding(14.dp)) {
                             Text(item.optString("day", item.optString("title")), color = FutbolThemeInk, fontWeight = FontWeight.Bold)
                             Text(count.toString() + " ejercicios · " + done + " completados", color = FutbolThemeMuted, fontSize = 10.sp)
+                            val place = item.optString("place")
+                            val duration = item.optString("duration")
+                            val focus = item.optJSONArray("focus")
+                            val focusText = focus?.let { array -> (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }.joinToString(" · ") }.orEmpty()
+                            if (place.isNotBlank() || duration.isNotBlank()) Text(listOf(place, duration).filter { it.isNotBlank() }.joinToString(" · "), color = Color(0xFF13A879), fontSize = 9.sp)
+                            if (focusText.isNotBlank()) Text(focusText, color = FutbolThemeMuted, fontSize = 9.sp, lineHeight = 13.sp)
                             Spacer(Modifier.height(8.dp))
                             LinearProgressIndicator(progress = { if (count == 0) 0f else done.toFloat() / count }, modifier = Modifier.fillMaxWidth())
                             Text("ABRIR RUTINA  →", color = Color(0xFF13A879), fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -307,6 +314,12 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
             Column(Modifier.fillMaxWidth().padding(15.dp)) {
                 Text("SESIÓN DE ENTRENAMIENTO", color = Color(0xFF9DECCB), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text(routine.optString("title"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                val routinePlace = routine.optString("place")
+                val routineDuration = routine.optString("duration")
+                val routineFocus = routine.optJSONArray("focus")
+                val routineFocusText = routineFocus?.let { array -> (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }.joinToString(" · ") }.orEmpty()
+                if (routinePlace.isNotBlank() || routineDuration.isNotBlank()) Text(listOf(routinePlace, routineDuration).filter { it.isNotBlank() }.joinToString(" · "), color = Color(0xFFB9E8D3), fontSize = 10.sp)
+                if (routineFocusText.isNotBlank()) Text("Objetivos: $routineFocusText", color = Color(0xFFD0E8DF), fontSize = 10.sp, lineHeight = 14.sp)
                 Text(completed.size.toString() + " de " + exercises.size + " ejercicios completados", color = Color(0xFFD0E8DF), fontSize = 11.sp)
                 Spacer(Modifier.height(10.dp))
                 Text(String.format("%02d:%02d", elapsed / 60, elapsed % 60), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
