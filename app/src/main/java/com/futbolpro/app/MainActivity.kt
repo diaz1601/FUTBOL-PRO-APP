@@ -409,8 +409,8 @@ private fun FutbolPro(
                                     }
                                     doneToday = true
                                 },
-                                    onSaveRoutine = { answer ->
-                                        val created = PlayerRoutineStore.save(prefs, answer, actualPlace, selectedFocus, routineDuration)
+                                    onSaveRoutine = { answer, place, focus, duration ->
+                                        val created = PlayerRoutineStore.save(prefs, answer, place, focus, duration)
                                         if (created.isEmpty()) {
                                             false
                                         } else {
@@ -1142,7 +1142,7 @@ private fun HomePage(name: String, position: String, level: String, water: Int, 
 }
 
 @Composable
-private fun TrainingPage(position: String, level: String, done: Boolean, prefs: android.content.SharedPreferences, complete: () -> Unit, onSaveRoutine: (String) -> Boolean, onOpenRoutines: () -> Unit) {
+private fun TrainingPage(position: String, level: String, done: Boolean, prefs: android.content.SharedPreferences, complete: () -> Unit, onSaveRoutine: (String, String, Set<String>, String) -> Boolean, onOpenRoutines: () -> Unit) {
     val goal = prefs.getString("primary_goal", prefs.getString("goal", "Mejorar mi fútbol") ?: "Mejorar mi fútbol") ?: "Mejorar mi fútbol"
     Image(
         painter = painterResource(id = R.drawable.art_training),
@@ -1285,7 +1285,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         Devuelve un título y una lista clara de ejercicios, cada ejercicio en una línea iniciada por "- ".
                     """.trimIndent()
                     val result = SupabaseRest.askCoach(prefs, prompt)
-                    if (!onSaveRoutine(result.answer)) {
+                    if (!onSaveRoutine(result.answer, actualPlace, selectedFocus, routineDuration)) {
                         throw IllegalStateException("La IA respondió, pero no pude identificar ejercicios para guardar. Inténtalo otra vez.")
                     }
                     onOpenRoutines()
