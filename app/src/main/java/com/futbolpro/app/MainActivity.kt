@@ -410,7 +410,7 @@ private fun FutbolPro(
                                     doneToday = true
                                 },
                                     onSaveRoutine = { answer ->
-                                        val created = PlayerRoutineStore.save(prefs, answer)
+                                        val created = PlayerRoutineStore.save(prefs, answer, actualPlace, selectedFocus, routineDuration)
                                         if (created.isEmpty()) {
                                             false
                                         } else {
@@ -1986,13 +1986,13 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Surface(color = Color(0xFF1B5948), shape = RoundedCornerShape(30.dp)) {
-                        Text("● IA ESPECIALIZADA", color = Color(0xFFB9FFE2), fontSize = 9.sp,
+                        Text("● ASISTENTE DE FÚTBOL", color = Color(0xFFB9FFE2), fontSize = 9.sp,
                             fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                     }
                     Text("IA DEL JUGADOR", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
                     Text("Tu compañero para mejorar dentro y fuera del campo.", color = Color(0xFFD1E5E1),
                         fontSize = 11.sp, lineHeight = 16.sp)
-                    Text("Respuestas generadas por el endpoint seguro de FUTBOL PRO; requiere configuración y cuota del servidor.", color = Color(0xFFB8D2CA),
+                    Text("La IA estará disponible cuando el endpoint seguro y un proveedor autorizado estén configurados en Supabase.", color = Color(0xFFB8D2CA),
                         fontSize = 9.sp, lineHeight = 13.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Wifi, null, tint = Color(0xFF8EF0C7), modifier = Modifier.size(13.dp))
