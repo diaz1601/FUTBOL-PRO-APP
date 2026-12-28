@@ -128,6 +128,7 @@ class GpsForegroundService : Service() {
     private fun stopTracking() {
         listener?.let { runCatching { locationManager.removeUpdates(it) } }
         listener = null
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ACTIVE, false).apply()
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
     }
 
