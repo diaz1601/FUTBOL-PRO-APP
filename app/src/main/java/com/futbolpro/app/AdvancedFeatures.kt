@@ -285,8 +285,6 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
    } else {
     try {
      ctx.startService(Intent(ctx,GpsForegroundService::class.java).setAction(GpsForegroundService.ACTION_STOP))
-     active=false
-     lastSessionMeters=prefs.getFloat(GpsForegroundService.KEY_METERS,meters)
      msg="Guardando sesión..."
     } catch(_:Exception) { msg="No se pudo detener el seguimiento. Inténtalo de nuevo." }
    }
