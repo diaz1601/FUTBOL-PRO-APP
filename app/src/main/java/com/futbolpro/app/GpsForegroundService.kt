@@ -97,9 +97,13 @@ class GpsForegroundService : Service() {
         val locationListener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
                 previous?.let { old ->
-                    if (location.accuracy < 35f && old.accuracy < 35f) {
-                        meters += old.distanceTo(location).coerceAtLeast(0f)
-                    }
+                    val elapsedMillis = (location.elapsedRealtimeNanos - old.elapsedRealtimeNanos) / 1_000_000L
+                    meters += GpsDistancePolicy.acceptedSegmentMeters(
+                        previousAccuracyMeters = old.accuracy,
+                        currentAccuracyMeters = location.accuracy,
+                        distanceMeters = old.distanceTo(location),
+                        elapsedMillis = elapsedMillis
+                    )
                 }
                 previous = location
                 getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
