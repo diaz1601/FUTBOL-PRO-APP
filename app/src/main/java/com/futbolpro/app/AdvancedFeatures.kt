@@ -221,7 +221,12 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
   stepPermissionRequested=true
   prefs.edit().putBoolean("gps_step_permission_requested",true).apply()
   stepAllowed=granted
-  if(!granted)msg="GPS disponible; el contador de pasos quedó desactivado."
+  try {
+   meters=0f;stepsThisSession=0;stepBaseline=null
+   ContextCompat.startForegroundService(ctx,Intent(ctx,GpsForegroundService::class.java).setAction(GpsForegroundService.ACTION_START))
+   active=true
+   msg=if(granted)"GPS y pasos activos en segundo plano." else "GPS activo en segundo plano; contador de pasos desactivado."
+  } catch(_:Exception) { msg="No se pudo iniciar el GPS. Comprueba los permisos y vuelve a intentarlo." }
  }
  LaunchedEffect(active) {
   while(active) {
