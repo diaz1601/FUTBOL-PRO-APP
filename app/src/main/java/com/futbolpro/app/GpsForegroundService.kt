@@ -149,7 +149,7 @@ class GpsForegroundService : Service() {
     companion object {
         const val ACTION_START = "com.futbolpro.app.GPS_START"
         const val ACTION_STOP = "com.futbolpro.app.GPS_STOP"
-        const val PREFS = "futbol_pro_prefs"
+        const val PREFS = "futbol_pro"
         const val KEY_ACTIVE = "gps_service_active"
         const val KEY_METERS = "gps_live_meters"
         const val KEY_UPDATED = "gps_live_updated"
