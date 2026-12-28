@@ -208,7 +208,6 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
  var meters by remember { mutableFloatStateOf(prefs.getFloat(GpsForegroundService.KEY_METERS,0f)) }
  var lastSessionMeters by remember { mutableFloatStateOf(prefs.getFloat("gps_last_session_meters",0f)) }
  var lastSessionSteps by remember { mutableIntStateOf(prefs.getInt("gps_last_session_steps",0)) }
- var stepBaseline by remember { mutableStateOf<Float?>(null) }
  var stepsThisSession by remember { mutableIntStateOf(prefs.getInt(GpsForegroundService.KEY_STEPS,0)) }
  var msg by remember { mutableStateOf(if(active)"Seguimiento GPS activo en segundo plano." else "Pulsa iniciar para activar el seguimiento.") }
  val history=remember { mutableStateListOf<String>().apply { addAll((prefs.getString("gps_activity_history","") ?: "").lines().filter { it.isNotBlank() }.take(20)) } }
@@ -244,23 +243,6 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
    kotlinx.coroutines.delay(1000)
   }
  }
- DisposableEffect(active,stepAllowed,stepSensor) {
-  if(active&&stepAllowed&&stepSensor!=null) {
-   val stepListener=object:android.hardware.SensorEventListener {
-    override fun onSensorChanged(event:android.hardware.SensorEvent) {
-     val total=event.values.firstOrNull()?:return
-     val base=stepBaseline
-     if(base==null)stepBaseline=total else {
-      stepsThisSession=(total-base).toInt().coerceAtLeast(0)
-      prefs.edit().putInt(GpsForegroundService.KEY_STEPS,stepsThisSession).apply()
-     }
-    }
-    override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int){}
-   }
-   sm.registerListener(stepListener,stepSensor,SensorManager.SENSOR_DELAY_UI)
-   onDispose{sm.unregisterListener(stepListener)}
-  } else onDispose{}
- }
  ProCard {
   Text("SEGUIMIENTO DE ACTIVIDAD",color=PX,fontWeight=FontWeight.Bold)
   Text("El GPS continúa registrando tu recorrido aunque minimices la app. Una notificación permanente indica cuándo está activo.",color=PM,fontSize=11.sp)
@@ -276,7 +258,7 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
      askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION)
     } else {
      try {
-      meters=0f;stepsThisSession=0;stepBaseline=null
+      meters=0f;stepsThisSession=0
       ContextCompat.startForegroundService(ctx,Intent(ctx,GpsForegroundService::class.java).setAction(GpsForegroundService.ACTION_START))
       active=true
       msg="GPS activo en segundo plano. Puedes cambiar de pantalla."
