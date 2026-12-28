@@ -4,6 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,10 +26,14 @@ class GpsForegroundService : Service() {
     private var listener: LocationListener? = null
     private var previous: Location? = null
     private var meters = 0f
+    private lateinit var sensorManager: SensorManager
+    private var stepListener: SensorEventListener? = null
+    private var stepBaseline: Float? = null
 
     override fun onCreate() {
         super.onCreate()
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         createChannel()
     }
 
@@ -48,6 +56,7 @@ class GpsForegroundService : Service() {
                 }
                 startAsForeground()
                 beginLocationUpdates()
+                beginStepUpdates()
             }
         }
         return START_STICKY
@@ -110,6 +119,29 @@ class GpsForegroundService : Service() {
         }
     }
 
+    private fun beginStepUpdates() {
+        if (stepListener != null) return
+        if (Build.VERSION.SDK_INT >= 29 && ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) return
+        val sensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val total = event.values.firstOrNull() ?: return
+                val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val baseline = stepBaseline ?: (total - prefs.getInt(KEY_STEPS, 0)).also { stepBaseline = it }
+                val steps = (total - baseline).toInt().coerceAtLeast(0)
+                prefs.edit().putInt(KEY_STEPS, steps).putLong(KEY_UPDATED, System.currentTimeMillis()).apply()
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        if (sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)) stepListener = listener
+    }
+
+    private fun stopStepUpdates() {
+        stepListener?.let { sensorManager.unregisterListener(it) }
+        stepListener = null
+        stepBaseline = null
+    }
+
     private fun saveSession() {
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_ACTIVE, false)) return
@@ -127,6 +159,7 @@ class GpsForegroundService : Service() {
 
     @Suppress("DEPRECATION")
     private fun stopTracking() {
+        stopStepUpdates()
         listener?.let { runCatching { locationManager.removeUpdates(it) } }
         listener = null
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ACTIVE, false).apply()
@@ -134,6 +167,7 @@ class GpsForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        stopStepUpdates()
         listener?.let { runCatching { locationManager.removeUpdates(it) } }
         listener = null
         super.onDestroy()
