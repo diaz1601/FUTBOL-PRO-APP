@@ -197,6 +197,8 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                                         try {
                                             SupabaseRest.assignCoachRoutine(prefs, playerId, routineTitle, routineBody)
                                             successful.add(playerId)
+                                        } catch (e: kotlinx.coroutines.CancellationException) {
+                                            throw e
                                         } catch (e: Exception) {
                                             failures.add(e.message ?: "Error desconocido")
                                         }
