@@ -1289,6 +1289,8 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         throw IllegalStateException("La IA respondió, pero no pude identificar ejercicios para guardar. Inténtalo otra vez.")
                     }
                     onOpenRoutines()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     routineError = e.message ?: "No se pudo crear la rutina. Comprueba tu conexión."
                 } finally { routineBusy = false }
