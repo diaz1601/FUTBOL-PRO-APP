@@ -707,8 +707,14 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
                                     prefs.edit().putBoolean("email_confirmed", false).apply()
                                     onSignedIn()
                                 }
-                            } catch (e: Exception) { message = e.message ?: "No se pudo completar la operación."; error = true }
-                            busy = false
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                message = e.message ?: "No se pudo completar la operación."
+                                error = true
+                            } finally {
+                                busy = false
+                            }
                         }
                     }, enabled = !busy && email.contains("@") && password.length >= 8 && (!register || playerName.isNotBlank()),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -1415,16 +1421,26 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                         )
                         weeklyPlan = result.answer
                         prefs.edit().putString("weekly_ai_plan", result.answer).apply()
-                        val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
-                        if (sync.isFailure) android.widget.Toast.makeText(
+                        val syncFailed = try {
+                            SupabaseRest.savePlayerProfile(prefs)
+                            false
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            true
+                        }
+                        if (syncFailed) android.widget.Toast.makeText(
                             shareContext,
                             "El plan semanal quedó guardado en este teléfono, pero no se pudo sincronizar.",
                             android.widget.Toast.LENGTH_LONG
                         ).show()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         weeklyError = e.message ?: "No se pudo generar el plan. Comprueba tu conexión."
+                    } finally {
+                        weeklyBusy = false
                     }
-                    weeklyBusy = false
                 }
             },
             enabled = !weeklyBusy && !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
@@ -2152,6 +2168,8 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                             aiRemaining = response.remaining
                             chat.add("assistant" to response.answer)
                             saveChat()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             if (chat.lastOrNull() == ("user" to prompt)) chat.removeAt(chat.lastIndex)
                             saveChat()
