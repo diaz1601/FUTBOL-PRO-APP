@@ -110,8 +110,13 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                             message = try {
                                 generatedCode = SupabaseRest.createCoachInvite(prefs)
                                 "Código creado. Compártelo únicamente con el jugador correspondiente."
-                            } catch (e: Exception) { e.message ?: "No se pudo crear el código." }
-                            busy = false
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                e.message ?: "No se pudo crear el código."
+                            } finally {
+                                busy = false
+                            }
                         }
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
                         Text(if (busy) "Generando..." else "Generar código de invitación")
@@ -279,9 +284,16 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                         val prompt = "Actúa como asistente técnico de un entrenador de fútbol. Contexto: equipo " + (prefs.getString("team_name", "Mi equipo") ?: "Mi equipo") + ", categoría " + (prefs.getString("coaching_category", "Fútbol base") ?: "Fútbol base") + ". Responde con pasos claros y propuestas realistas. Pregunta: " + aiQuestion
                         scope.launch {
                             aiBusy = true
-                            try { aiAnswer = SupabaseRest.askCoach(prefs, prompt).answer; aiQuestion = "" }
-                            catch (e: Exception) { aiAnswer = e.message ?: "No se pudo generar una respuesta." }
-                            aiBusy = false
+                            try {
+                                aiAnswer = SupabaseRest.askCoach(prefs, prompt).answer
+                                aiQuestion = ""
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                aiAnswer = e.message ?: "No se pudo generar una respuesta."
+                            } finally {
+                                aiBusy = false
+                            }
                         }
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
                         Icon(Icons.Filled.AutoAwesome, null); Spacer(Modifier.width(7.dp)); Text(if (aiBusy) "Preparando..." else "Consultar entrenador")
@@ -357,11 +369,16 @@ fun PlayerCoachInvitePage(prefs: android.content.SharedPreferences) {
             Button(enabled = !busy && code.trim().length >= 6, onClick = {
                 scope.launch {
                     busy = true
-                    message = try {
+                    try {
                         val result = SupabaseRest.acceptCoachInvite(prefs, code)
-                        "¡Listo! $result"
-                    } catch (e: Exception) { e.message ?: "No se pudo aceptar la invitación." }
-                    busy = false
+                        message = "¡Listo! $result"
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        message = e.message ?: "No se pudo aceptar la invitación."
+                    } finally {
+                        busy = false
+                    }
                 }
             }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
                 Text(if (busy) "Confirmando..." else "Confirmar que es mi entrenador")
