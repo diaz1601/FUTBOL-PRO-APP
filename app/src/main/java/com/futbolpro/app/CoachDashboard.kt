@@ -52,6 +52,8 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
             try {
                 playerRecords = SupabaseRest.getCoachPlayerRecords(prefs)
                 playerLoadMessage = ""
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 playerLoadMessage = "No se pudo cargar la plantilla. Comprueba tu conexión e inténtalo de nuevo."
             }
@@ -143,6 +145,8 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                             try {
                                 playerRecords = SupabaseRest.getCoachPlayerRecords(prefs)
                                 playerLoadMessage = ""
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
                             } catch (_: Exception) {
                                 playerLoadMessage = "No se pudo cargar la plantilla. Comprueba tu conexión e inténtalo de nuevo."
                             } finally {
