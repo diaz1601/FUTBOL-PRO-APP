@@ -189,16 +189,27 @@ fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Uni
                             scope.launch {
                                 busy = true
                                 routineMessage = ""
+                                val targets = selectedPlayerIds.toList()
+                                val successful = mutableSetOf<String>()
+                                val failures = mutableListOf<String>()
                                 try {
-                                    selectedPlayerIds.forEach { playerId ->
-                                        SupabaseRest.assignCoachRoutine(prefs, playerId, routineTitle, routineBody)
+                                    targets.forEach { playerId ->
+                                        try {
+                                            SupabaseRest.assignCoachRoutine(prefs, playerId, routineTitle, routineBody)
+                                            successful.add(playerId)
+                                        } catch (e: Exception) {
+                                            failures.add(e.message ?: "Error desconocido")
+                                        }
                                     }
-                                    routineMessage = "Rutina enviada dentro de FUTBOL PRO a ${selectedPlayerIds.size} jugador(es)."
-                                    selectedPlayerIds = emptySet()
-                                } catch (e: Exception) {
-                                    routineMessage = e.message ?: "No se pudo asignar la rutina."
+                                    selectedPlayerIds = selectedPlayerIds - successful
+                                    routineMessage = if (failures.isEmpty()) {
+                                        "Rutina enviada dentro de FUTBOL PRO a ${successful.size} jugador(es)."
+                                    } else {
+                                        "Enviada a ${successful.size} jugador(es). No se pudo enviar a ${failures.size}; siguen seleccionados para reintentar. ${failures.first()}"
+                                    }
+                                } finally {
+                                    busy = false
                                 }
-                                busy = false
                             }
                         }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = CoachGreen)) {
                             Icon(Icons.AutoMirrored.Filled.Send, null); Spacer(Modifier.width(7.dp)); Text(if (busy) "Enviando..." else "Asignar rutina a jugadores")
