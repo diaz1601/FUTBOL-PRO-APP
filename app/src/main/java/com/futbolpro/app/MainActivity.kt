@@ -1935,7 +1935,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val userKey = prefs.getString("sb_user_id", "local") ?: "local"
-    var weeklyPlan by remember(userKey) { mutableStateOf(prefs.getString("weekly_ai_plan", "") ?: "") }
+    var weeklyPlan by remember(userKey) { mutableStateOf(prefs.getString("weekly_ai_plan_$userKey", "") ?: "") }
     var weeklyBusy by remember(userKey) { mutableStateOf(false) }
     var weeklyError by remember(userKey) { mutableStateOf("") }
     val chat = remember(userKey) {
@@ -2051,7 +2051,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
                         )
                         weeklyPlan = result.answer
                         aiRemaining = result.remaining
-                        prefs.edit().putString("weekly_ai_plan", result.answer).apply()
+                        prefs.edit().putString("weekly_ai_plan_$userKey", result.answer).apply()
                         val syncFailed = try {
                             SupabaseRest.savePlayerProfile(prefs)
                             false
