@@ -116,7 +116,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
     var resultMenu by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf("") }
     var goalWeekKey by remember { mutableStateOf(java.text.SimpleDateFormat("yyyy-'W'ww", java.util.Locale.US).format(java.util.Date())) }
-    var weeklySessionGoal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_sessions", 4).coerceIn(1, 14)) }
+    var weeklySessionGoal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_sessions", 4).coerceIn(1, 7)) }
     var weeklySessionsDone by remember { mutableIntStateOf(prefs.getInt("goal_sessions_done_$goalWeekKey", 0)) }
     var sessionRegisteredToday by remember(nutritionDay) {
         mutableStateOf(prefs.getString("goal_session_day", "") == nutritionDay)
@@ -454,7 +454,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             profileSyncRevision++
                         }) { Text("−", color = HubLime, fontSize = 18.sp) }
                         TextButton(onClick = {
-                            weeklySessionGoal = (weeklySessionGoal + 1).coerceAtMost(14)
+                            weeklySessionGoal = (weeklySessionGoal + 1).coerceAtMost(7)
                             prefs.edit().putInt("goal_weekly_sessions", weeklySessionGoal).apply()
                             profileSyncRevision++
                         }) { Text("+", color = HubLime, fontSize = 18.sp) }
