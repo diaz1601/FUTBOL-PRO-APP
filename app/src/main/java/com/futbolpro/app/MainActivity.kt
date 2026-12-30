@@ -1928,13 +1928,13 @@ internal fun CoachRobotAvatar(modifier: Modifier = Modifier) {
 
 @Composable
 private fun CoachPage(name: String, position: String, level: String, goal: String, prefs: android.content.SharedPreferences) {
-    var question by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf("") }
-    var aiBusy by remember { mutableStateOf(false) }
-    var aiRemaining by remember { mutableIntStateOf(-1) }
+    val userKey = prefs.getString("sb_user_id", "local") ?: "local"
+    var question by remember(userKey) { mutableStateOf("") }
+    var error by remember(userKey) { mutableStateOf("") }
+    var aiBusy by remember(userKey) { mutableStateOf(false) }
+    var aiRemaining by remember(userKey) { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val userKey = prefs.getString("sb_user_id", "local") ?: "local"
     var weeklyPlan by remember(userKey) { mutableStateOf(prefs.getString("weekly_ai_plan_$userKey", "") ?: "") }
     var weeklyBusy by remember(userKey) { mutableStateOf(false) }
     var weeklyError by remember(userKey) { mutableStateOf("") }
