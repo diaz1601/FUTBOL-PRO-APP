@@ -5,6 +5,16 @@ import org.junit.Test
 
 class GpsDistancePolicyTest {
     @Test
+    fun approximateLocationUsesNetworkProviderOnly() {
+        assertEquals(listOf("network"), GpsDistancePolicy.preferredProviders(false))
+    }
+
+    @Test
+    fun preciseLocationPrefersGpsAndKeepsNetworkFallback() {
+        assertEquals(listOf("gps", "network"), GpsDistancePolicy.preferredProviders(true))
+    }
+
+    @Test
     fun acceptsReasonableMovementWithAccurateLocations() {
         assertEquals(
             8f,
