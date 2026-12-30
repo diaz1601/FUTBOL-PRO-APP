@@ -652,7 +652,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                     }
                     HubPanel {
                         Text("ANÁLISIS DE TU RENDIMIENTO", color = HubLime, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("Resumen calculado con los partidos que has registrado.", color = HubMuted, fontSize = 9.sp)
+                        Text("Resumen calculado con los últimos 30 registros conservados (o menos, si aún no has llegado a 30).", color = HubMuted, fontSize = 9.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             HubStat("GOLES/PARTIDO", String.format(java.util.Locale.US, "%.2f", goalAverage), Modifier.weight(1f))
                             HubStat("ASIST./PARTIDO", String.format(java.util.Locale.US, "%.2f", assistAverage), Modifier.weight(1f))
