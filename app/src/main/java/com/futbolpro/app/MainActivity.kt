@@ -1194,6 +1194,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var deleteDiaryDate by remember { mutableStateOf<String?>(null) }
     var editingDiaryDate by remember { mutableStateOf<String?>(null) }
     var historyRefresh by remember { mutableIntStateOf(0) }
+    val weeklyScope = rememberCoroutineScope()
     val shareContext = LocalContext.current
     val savedRestDuration = prefs.getInt("rest_duration_seconds", 60).coerceIn(15, 300)
     var restSecondsLeft by remember { mutableIntStateOf(savedRestDuration) }
