@@ -1,6 +1,9 @@
 package com.futbolpro.app
 
 internal object GpsDistancePolicy {
+    fun preferredProviders(fineLocationGranted: Boolean): List<String> =
+        if (fineLocationGranted) listOf("gps", "network") else listOf("network")
+
     private const val MAX_ACCURACY_METERS = 35f
     private const val MAX_SPEED_METERS_PER_SECOND = 12f
     private const val MIN_ELAPSED_MILLIS = 250L
