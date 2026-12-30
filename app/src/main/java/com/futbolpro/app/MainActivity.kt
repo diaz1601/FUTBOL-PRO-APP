@@ -365,7 +365,22 @@ private fun FutbolPro(
                         10 -> "Nutrición"
                         else -> "Metas"
                     }
-                    Box(Modifier.fillMaxSize().padding(padding)) { FeaturesHub(prefs, initialSection = section) }
+                    Box(Modifier.fillMaxSize().padding(padding)) {
+                        FeaturesHub(prefs, initialSection = section, onSessionRegistered = {
+                            if (!doneToday) {
+                                sessions += 1
+                                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                                val dates = prefs.getString("workout_dates", "")?.split(",")
+                                    ?.filter { it.isNotBlank() }?.toMutableList() ?: mutableListOf()
+                                if (!dates.contains(today)) dates.add(today)
+                                prefs.edit()
+                                    .putString("last_training_day", today)
+                                    .putString("workout_dates", dates.takeLast(180).joinToString(","))
+                                    .apply()
+                                doneToday = true
+                            }
+                        })
+                    }
                 } else if (extra.isEmpty() && page in 13..15) {
                     val tool = when (page) {
                         13 -> "GPS"
