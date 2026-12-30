@@ -24,6 +24,14 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
+private suspend fun <T> runRoutineSyncCatching(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (error: kotlinx.coroutines.CancellationException) {
+    throw error
+} catch (error: Exception) {
+    Result.failure(error)
+}
+
 internal object PlayerRoutineStore {
     private const val KEY = "player_ai_routines_v1"
     private val weekdays = listOf("lunes","martes","miércoles","miercoles","jueves","viernes","sábado","sabado","domingo")
@@ -186,7 +194,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                 val pending = PlayerRoutineStore.read(prefs).firstOrNull {
                     it.optString("id") == candidate.localId
                 } ?: return@forEach
-                val syncResult = runCatching {
+                val syncResult = runRoutineSyncCatching {
                     val cloudId = SupabaseRest.savePlayerRoutine(prefs, pending)
                     if (cloudId.isBlank()) error("No se recibió confirmación de la nube.")
                     PlayerRoutineStore.attachCloudId(prefs, candidate.localId, cloudId)
@@ -198,7 +206,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
             PlayerRoutineStore.read(prefs)
                 .filter { it.optBoolean("_progress_pending", false) }
                 .forEach { pending ->
-                    val synced = runCatching { SupabaseRest.updatePlayerRoutine(prefs, pending) }.isSuccess
+                    val synced = runRoutineSyncCatching { SupabaseRest.updatePlayerRoutine(prefs, pending) }.isSuccess
                     if (synced) {
                         PlayerRoutineStore.clearProgressPending(prefs, pending.optString("id"))
                     } else {
@@ -211,6 +219,8 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                 "Algunas rutinas siguen pendientes de sincronización. Se conservaron en este teléfono.",
                 android.widget.Toast.LENGTH_LONG
             ).show()
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
         } catch (_: Exception) {
             android.widget.Toast.makeText(
                 context,
@@ -267,7 +277,7 @@ fun PlayerRoutinesPage(prefs: SharedPreferences) {
                         val deleted = if (cloudId.isBlank()) {
                             true
                         } else {
-                            runCatching { SupabaseRest.deletePlayerRoutine(prefs, selected) }.isSuccess
+                            runRoutineSyncCatching { SupabaseRest.deletePlayerRoutine(prefs, selected) }.isSuccess
                         }
                         if (deleted) {
                             PlayerRoutineStore.delete(prefs, selected.optString("id"))
@@ -365,7 +375,7 @@ private fun PlayerRoutineSession(prefs: SharedPreferences, routine: JSONObject, 
                         PlayerRoutineStore.update(prefs, id, nextCompleted)
                         if (routine.optString("_cloud_id").isNotBlank()) {
                             scope.launch {
-                                val synced = runCatching { SupabaseRest.updatePlayerRoutine(prefs, routine) }.isSuccess
+                                val synced = runRoutineSyncCatching { SupabaseRest.updatePlayerRoutine(prefs, routine) }.isSuccess
                                 if (synced) {
                                     PlayerRoutineStore.clearProgressPending(prefs, id)
                                 } else {
