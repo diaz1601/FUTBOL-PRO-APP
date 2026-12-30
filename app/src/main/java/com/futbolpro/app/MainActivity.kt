@@ -51,6 +51,14 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+private suspend fun <T> runSuspendCatching(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Result.failure(e)
+}
+
 private data class FutbolPalette(
     val bg: Color, val card: Color, val cardAlt: Color, val lime: Color,
     val muted: Color, val ink: Color, val blue: Color, val orange: Color, val dark: Boolean
@@ -182,7 +190,7 @@ private fun FutbolPro(
     LaunchedEffect(signedIn, name, position, level, goal, water, sessions) {
         save(name, position, level, goal, water, sessions)
         if (signedIn) {
-            val syncResult = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+            val syncResult = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
             if (syncResult.isFailure) {
                 android.widget.Toast.makeText(
                     context,
@@ -416,7 +424,7 @@ private fun FutbolPro(
                                         } else {
                                             created.forEach { routine ->
                                                 scope.launch {
-                                                    val syncResult = runCatching {
+                                                    val syncResult = runSuspendCatching {
                                                         val routineId = routine.optString("id")
                                                         val cloudId = SupabaseRest.savePlayerRoutine(prefs, routine)
                                                         if (cloudId.isBlank()) error("No se recibió confirmación de la nube.")
@@ -446,7 +454,7 @@ private fun FutbolPro(
                                 17 -> PlayerCvPage(prefs, name, position, level) {
                                     // Fuerza el respaldo al salir para no perder el último cambio si el debounce se cancela.
                                     scope.launch {
-                                        val syncResult = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                                        val syncResult = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
                                         if (syncResult.isFailure) {
                                             android.widget.Toast.makeText(
                                                 context,
@@ -842,7 +850,7 @@ private fun PlayerCvPage(prefs:android.content.SharedPreferences,name:String,pos
  LaunchedEffect(cvChanged,fullName,age,height,foot,club,experience,achievements,contact,email) {
   if(cvChanged) {
    delay(900)
-   val syncResult = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+   val syncResult = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
    if (syncResult.isFailure) {
     android.widget.Toast.makeText(
      context,
@@ -1493,7 +1501,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
             }
             historyRefresh++
             weeklyScope.launch {
-                val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                val sync = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
                 if (sync.isFailure) android.widget.Toast.makeText(
                     shareContext,
                     "El diario quedó guardado en este teléfono, pero no se pudo sincronizar.",
@@ -1604,7 +1612,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                             recoveryMarked = !recoveryMarked
                             prefs.edit().putBoolean("recovery_marked_${sessionDay}", recoveryMarked).apply()
                             weeklyScope.launch {
-                                val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                                val sync = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
                                 if (sync.isFailure) android.widget.Toast.makeText(
                                     shareContext,
                                     "El día de recuperación quedó guardado en este teléfono, pero no se pudo sincronizar.",
@@ -1662,7 +1670,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                     if (date != null) {
                         prefs.edit().remove("session_note_$date").remove("session_effort_$date").apply()
                         weeklyScope.launch {
-                            val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                            val sync = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
                             if (sync.isFailure) android.widget.Toast.makeText(
                                 shareContext,
                                 "El cambio quedó guardado en este teléfono, pero no se pudo sincronizar.",
@@ -1786,7 +1794,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
                 goal = next
                 prefs.edit().putInt("weekly_training_goal", next).apply()
                 weeklyScope.launch {
-                    val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                    val sync = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
                     if (sync.isFailure) android.widget.Toast.makeText(
                         context,
                         "La meta semanal quedó guardada en este teléfono, pero no se pudo sincronizar. Revisa tu conexión.",
@@ -1800,7 +1808,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
                 goal = next
                 prefs.edit().putInt("weekly_training_goal", next).apply()
                 weeklyScope.launch {
-                    val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                    val sync = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
                     if (sync.isFailure) android.widget.Toast.makeText(
                         context,
                         "La meta semanal quedó guardada en este teléfono, pero no se pudo sincronizar. Revisa tu conexión.",
@@ -1980,7 +1988,7 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
         }
     }
     LaunchedEffect(userKey) {
-        aiRemaining = runCatching { SupabaseRest.getPlayerAiQuota(prefs) }.getOrDefault(-1)
+        aiRemaining = runSuspendCatching { SupabaseRest.getPlayerAiQuota(prefs) }.getOrDefault(-1)
     }
     fun saveChat() {
         val saved = JSONArray()
@@ -2427,7 +2435,7 @@ private fun HabitsPage(prefs: android.content.SharedPreferences, back: () -> Uni
                     checked[i] = yes
                     prefs.edit().putBoolean("habit_${day}_$i", yes).apply()
                     scope.launch {
-                        val sync = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+                        val sync = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
                         if (sync.isFailure) {
                             android.widget.Toast.makeText(
                                 context,
