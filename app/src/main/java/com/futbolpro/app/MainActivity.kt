@@ -1722,7 +1722,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
         }
     }
     val weekCount = week.sumOf { it.third }
-    var goal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_sessions", prefs.getInt("weekly_training_goal", 4)).coerceIn(1, 14)) }
+    var goal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_sessions", prefs.getInt("weekly_training_goal", 4)).coerceIn(1, 7)) }
     val completion = (weekCount.toFloat() / goal).coerceIn(0f, 1f)
     val streak = remember(recordedDates, todayDateKey) {
         var count = 0
@@ -1804,7 +1804,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
             }, enabled = goal > 1) { Icon(Icons.Filled.RemoveCircleOutline, null, tint = Muted) }
             Text("$goal", color = Lime, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             IconButton(onClick = {
-                val next = (goal + 1).coerceAtMost(14)
+                val next = (goal + 1).coerceAtMost(7)
                 goal = next
                 prefs.edit().putInt("goal_weekly_sessions", next).putInt("weekly_training_goal", next).apply()
                 weeklyScope.launch {
