@@ -446,7 +446,19 @@ object SupabaseRest {
             val scoreKey = when(key) { "Tecnica" -> "Técnica"; else -> key }
             if (scores.has(scoreKey)) edit.putFloat("performance_$scoreKey", scores.optDouble(scoreKey,5.0).toFloat())
         }
-        restorePlayerActivityData(prefs, row.optJSONObject("activity_data") ?: JSONObject())
+        // Older profiles may have these totals only in their dedicated columns.
+        // Prefer activity_data when present so newer local/cloud values are not replaced.
+        val activityData = JSONObject(row.optJSONObject("activity_data")?.toString() ?: "{}")
+        if (!activityData.has("sessions") && row.has("total_sessions")) {
+            activityData.put("sessions", row.optInt("total_sessions", 0))
+        }
+        if (!activityData.has("water") && row.has("water_glasses")) {
+            activityData.put("water", row.optInt("water_glasses", 0))
+        }
+        if (!activityData.has("challenge_done") && row.has("completed_challenges")) {
+            activityData.put("challenge_done", row.optInt("completed_challenges", 0))
+        }
+        restorePlayerActivityData(prefs, activityData)
         val completedDrills = row.optJSONObject("completed_drills") ?: JSONObject()
         val drillKeys = completedDrills.keys()
         while (drillKeys.hasNext()) {
