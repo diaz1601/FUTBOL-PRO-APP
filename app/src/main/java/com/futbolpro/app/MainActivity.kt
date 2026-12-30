@@ -1934,10 +1934,10 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     var aiRemaining by remember { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var weeklyPlan by remember { mutableStateOf(prefs.getString("weekly_ai_plan", "") ?: "") }
-    var weeklyBusy by remember { mutableStateOf(false) }
-    var weeklyError by remember { mutableStateOf("") }
     val userKey = prefs.getString("sb_user_id", "local") ?: "local"
+    var weeklyPlan by remember(userKey) { mutableStateOf(prefs.getString("weekly_ai_plan", "") ?: "") }
+    var weeklyBusy by remember(userKey) { mutableStateOf(false) }
+    var weeklyError by remember(userKey) { mutableStateOf("") }
     val chat = remember(userKey) {
         mutableStateListOf<Pair<String, String>>().apply {
             try {
