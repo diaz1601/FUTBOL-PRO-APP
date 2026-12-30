@@ -694,7 +694,12 @@ object SupabaseRest {
 
     suspend fun getVideoAnalyses(prefs: android.content.SharedPreferences): List<VideoAnalysisRecord> = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: error("Inicia sesión para ver tus análisis.")
-        val rows = JSONArray(request("/rest/v1/video_analyses?select=id,storage_path,status,analysis,created_at&order=created_at.desc&limit=10", "GET", token))
+        val userId = prefs.getString("sb_user_id", null) ?: error("No se encontró tu cuenta.")
+        val rows = JSONArray(request(
+            "/rest/v1/video_analyses?select=id,storage_path,status,analysis,created_at&user_id=eq.$userId&order=created_at.desc&limit=10",
+            "GET",
+            token
+        ))
         (0 until rows.length()).mapNotNull { index ->
             val row = rows.optJSONObject(index) ?: return@mapNotNull null
             val analysis = row.optJSONObject("analysis") ?: JSONObject()
