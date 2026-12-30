@@ -399,7 +399,7 @@ private fun FutbolPro(
                                         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(completedAt)
                                         val goalDay = SimpleDateFormat("yyyyMMdd", Locale.US).format(completedAt)
                                         val goalWeekKey = SimpleDateFormat("yyyy-'W'ww", Locale.US).format(completedAt)
-                                        val weeklyGoal = prefs.getInt("goal_weekly_sessions", 4).coerceIn(1, 14)
+                                        val weeklyGoal = prefs.getInt("goal_weekly_sessions", 4).coerceIn(1, 7)
                                         val progress = WeeklySessionProgressPolicy.recordSession(
                                             currentCount = prefs.getInt("goal_sessions_done_$goalWeekKey", 0),
                                             weeklyGoal = weeklyGoal,
