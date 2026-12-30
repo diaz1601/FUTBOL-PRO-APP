@@ -28,26 +28,27 @@ private val CoachBg get() = FutbolThemeBg
 
 @Composable
 fun CoachDashboard(prefs: android.content.SharedPreferences, onLogout: () -> Unit) {
+    val userKey = prefs.getString("sb_user_id", "local") ?: "local"
     val scope = rememberCoroutineScope()
-    var tab by remember { mutableStateOf("Panel") }
-    var inviteCode by remember { mutableStateOf("") }
-    var generatedCode by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var playerRecords by remember { mutableStateOf(listOf<CoachPlayerRecord>()) }
-    var playerLoadMessage by remember { mutableStateOf("") }
-    var selectedPlayerIds by remember { mutableStateOf(setOf<String>()) }
-    var routineMessage by remember { mutableStateOf("") }
-    var routineTitle by remember { mutableStateOf("Sesión técnica individual") }
-    var routineBody by remember { mutableStateOf("Calentamiento: 10 min\nControl orientado: 3 x 5 min\nPase y recepción: 4 x 4 min\nJuego aplicado: 10 min\nVuelta a la calma: 5 min") }
-    var aiQuestion by remember { mutableStateOf("") }
-    var aiAnswer by remember { mutableStateOf("Soy el asistente del cuerpo técnico. Puedo ayudarte con planificación, táctica, cargas, ejercicios y evaluación.") }
-    var aiBusy by remember { mutableStateOf(false) }
+    var tab by remember(userKey) { mutableStateOf("Panel") }
+    var inviteCode by remember(userKey) { mutableStateOf("") }
+    var generatedCode by remember(userKey) { mutableStateOf("") }
+    var message by remember(userKey) { mutableStateOf("") }
+    var busy by remember(userKey) { mutableStateOf(false) }
+    var playerRecords by remember(userKey) { mutableStateOf(listOf<CoachPlayerRecord>()) }
+    var playerLoadMessage by remember(userKey) { mutableStateOf("") }
+    var selectedPlayerIds by remember(userKey) { mutableStateOf(setOf<String>()) }
+    var routineMessage by remember(userKey) { mutableStateOf("") }
+    var routineTitle by remember(userKey) { mutableStateOf("Sesión técnica individual") }
+    var routineBody by remember(userKey) { mutableStateOf("Calentamiento: 10 min\nControl orientado: 3 x 5 min\nPase y recepción: 4 x 4 min\nJuego aplicado: 10 min\nVuelta a la calma: 5 min") }
+    var aiQuestion by remember(userKey) { mutableStateOf("") }
+    var aiAnswer by remember(userKey) { mutableStateOf("Soy el asistente del cuerpo técnico. Puedo ayudarte con planificación, táctica, cargas, ejercicios y evaluación.") }
+    var aiBusy by remember(userKey) { mutableStateOf(false) }
     val context = LocalContext.current
     val coachName = prefs.getString("name", "Entrenador") ?: "Entrenador"
     val team = prefs.getString("team_name", "Mi equipo") ?: "Mi equipo"
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(userKey) {
         if (prefs.getBoolean("coach_link_sql_ready", true)) {
             try {
                 playerRecords = SupabaseRest.getCoachPlayerRecords(prefs)
