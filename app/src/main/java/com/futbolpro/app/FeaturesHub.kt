@@ -83,7 +83,7 @@ private val drills = listOf(
 )
 
 @Composable
-fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca") {
+fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca", onSessionRegistered: () -> Unit = {}) {
     var section by remember(initialSection) { mutableStateOf(initialSection) }
     val coroutineScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -474,6 +474,7 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
                             .putString("goal_session_day", progress.recordedDay)
                             .apply()
                         profileSyncRevision++
+                        if (!alreadyRecordedToday) onSessionRegistered()
                         savedMessage = if (!alreadyRecordedToday) {
                             "Sesión registrada. ¡Buen trabajo!"
                         } else {
