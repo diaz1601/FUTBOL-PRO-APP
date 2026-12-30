@@ -1275,8 +1275,9 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
                     FilterChip(
                         selected = focus in selectedFocus,
                         onClick = {
-                            selectedFocus = if (focus in selectedFocus) selectedFocus - focus else selectedFocus + focus
-                            prefs.edit().putString("training_builder_focus", selectedFocus.joinToString("|")).apply()
+                            val nextFocus = if (focus in selectedFocus) selectedFocus - focus else selectedFocus + focus
+                            selectedFocus = nextFocus
+                            prefs.edit().putString("training_builder_focus", nextFocus.joinToString("|")).apply()
                         },
                         label = { Text(focus, fontSize = 9.sp) }, modifier = Modifier.weight(1f),
                         colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Lime, selectedLabelColor = Bg)
