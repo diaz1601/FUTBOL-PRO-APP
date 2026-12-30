@@ -170,7 +170,13 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
         challengeDone, matchCount, goals, assists, sessionRegisteredToday, profileSyncRevision
     ) {
         if (prefs.getString("sb_user_id", null) != null) {
-            val syncResult = runCatching { SupabaseRest.savePlayerProfile(prefs) }
+            val syncResult = try {
+                Result.success(SupabaseRest.savePlayerProfile(prefs))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
             if (syncResult.isFailure) {
                 android.widget.Toast.makeText(
                     context,
@@ -860,10 +866,14 @@ fun FeaturesHub(prefs: SharedPreferences, initialSection: String = "Biblioteca")
             "Rendimiento" -> {
                 var completedVideos by remember { mutableIntStateOf(prefs.getInt("completed_video_analyses",0)) }
                 LaunchedEffect(Unit) {
-                    runCatching {
+                    try {
                         val records = SupabaseRest.getVideoAnalyses(prefs)
                         completedVideos = records.count { it.status.equals("completed",true) }
                         prefs.edit().putInt("completed_video_analyses",completedVideos).apply()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // La biblioteca sigue mostrando el último dato guardado si falla la red.
                     }
                 }
                 val totalSessions = prefs.getInt("sessions",0).coerceAtLeast(0)
