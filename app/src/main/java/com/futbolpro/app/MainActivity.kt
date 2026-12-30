@@ -1722,7 +1722,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
         }
     }
     val weekCount = week.sumOf { it.third }
-    var goal by remember { mutableIntStateOf(prefs.getInt("weekly_training_goal", 3).coerceIn(1, 7)) }
+    var goal by remember { mutableIntStateOf(prefs.getInt("goal_weekly_sessions", prefs.getInt("weekly_training_goal", 4)).coerceIn(1, 14)) }
     val completion = (weekCount.toFloat() / goal).coerceIn(0f, 1f)
     val streak = remember(recordedDates, todayDateKey) {
         var count = 0
@@ -1792,7 +1792,7 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
             IconButton(onClick = {
                 val next = (goal - 1).coerceAtLeast(1)
                 goal = next
-                prefs.edit().putInt("weekly_training_goal", next).apply()
+                prefs.edit().putInt("goal_weekly_sessions", next).putInt("weekly_training_goal", next).apply()
                 weeklyScope.launch {
                     val sync = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
                     if (sync.isFailure) android.widget.Toast.makeText(
@@ -1804,9 +1804,9 @@ private fun ProgressPage(sessions: Int, water: Int, prefs: android.content.Share
             }, enabled = goal > 1) { Icon(Icons.Filled.RemoveCircleOutline, null, tint = Muted) }
             Text("$goal", color = Lime, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             IconButton(onClick = {
-                val next = (goal + 1).coerceAtMost(7)
+                val next = (goal + 1).coerceAtMost(14)
                 goal = next
-                prefs.edit().putInt("weekly_training_goal", next).apply()
+                prefs.edit().putInt("goal_weekly_sessions", next).putInt("weekly_training_goal", next).apply()
                 weeklyScope.launch {
                     val sync = runSuspendCatching { SupabaseRest.savePlayerProfile(prefs) }
                     if (sync.isFailure) android.widget.Toast.makeText(
