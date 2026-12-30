@@ -87,7 +87,8 @@ class GpsForegroundService : Service() {
             stopSelf()
             return
         }
-        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        val provider = GpsDistancePolicy.preferredProviders(fine)
+            .map { if (it == "gps") LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER }
             .firstOrNull { runCatching { locationManager.isProviderEnabled(it) }.getOrDefault(false) }
         if (provider == null) {
             stopTracking()
