@@ -1180,9 +1180,6 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
         contentScale = ContentScale.Crop
     )
     Spacer(Modifier.height(12.dp))
-    var weeklyPlan by remember { mutableStateOf(prefs.getString("weekly_ai_plan", "") ?: "") }
-    var weeklyBusy by remember { mutableStateOf(false) }
-    var weeklyError by remember { mutableStateOf("") }
     var sessionDay by remember { mutableStateOf(todayKey()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -1197,7 +1194,6 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     var deleteDiaryDate by remember { mutableStateOf<String?>(null) }
     var editingDiaryDate by remember { mutableStateOf<String?>(null) }
     var historyRefresh by remember { mutableIntStateOf(0) }
-    val weeklyScope = rememberCoroutineScope()
     val shareContext = LocalContext.current
     val savedRestDuration = prefs.getInt("rest_duration_seconds", 60).coerceIn(15, 300)
     var restSecondsLeft by remember { mutableIntStateOf(savedRestDuration) }
@@ -1425,60 +1421,7 @@ private fun TrainingPage(position: String, level: String, done: Boolean, prefs: 
     }
     // Las rutinas se crean desde el selector de lugar y objetivos de esta pantalla.
     Spacer(Modifier.height(12.dp))
-    Panel {
-        Text("PLAN SEMANAL PERSONALIZADO", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Text("Organiza tus sesiones según tu posición, nivel y objetivo. Esta función utiliza el entrenador disponible en tu cuenta.", color = Muted, fontSize = 11.sp)
-        if (weeklyPlan.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(weeklyPlan, color = White, fontSize = 12.sp, lineHeight = 18.sp)
-        }
-        if (weeklyError.isNotBlank()) Text(weeklyError, color = Orange, fontSize = 10.sp)
-        Button(
-            onClick = {
-                weeklyScope.launch {
-                    weeklyBusy = true
-                    weeklyError = ""
-                    try {
-                        val result = SupabaseRest.askCoach(
-                            prefs,
-                            "Diseña un plan semanal de fútbol realista y progresivo para mi posición y nivel. Incluye días, objetivo, ejercicios, duración, descanso y adaptación a mi objetivo principal. Evita cargas excesivas y explica cómo ajustar si siento dolor o fatiga."
-                        )
-                        weeklyPlan = result.answer
-                        prefs.edit().putString("weekly_ai_plan", result.answer).apply()
-                        val syncFailed = try {
-                            SupabaseRest.savePlayerProfile(prefs)
-                            false
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            true
-                        }
-                        if (syncFailed) android.widget.Toast.makeText(
-                            shareContext,
-                            "El plan semanal quedó guardado en este teléfono, pero no se pudo sincronizar.",
-                            android.widget.Toast.LENGTH_LONG
-                        ).show()
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        weeklyError = e.message ?: "No se pudo generar el plan. Comprueba tu conexión."
-                    } finally {
-                        weeklyBusy = false
-                    }
-                }
-            },
-            enabled = !weeklyBusy && !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)
-        ) {
-            Icon(Icons.Filled.AutoAwesome, null)
-            Spacer(Modifier.width(7.dp))
-            Text(if (weeklyBusy) "Creando tu semana..." else if (weeklyPlan.isBlank()) "Crear mi plan semanal" else "Actualizar mi plan semanal")
-        }
-        if (prefs.getString("sb_access_token_enc", null).isNullOrBlank()) {
-            Text("Inicia sesión para generar el plan semanal.", color = Orange, fontSize = 10.sp)
-        }
-    }
+
     Panel {
         Text(if (editingDiaryDate != null) "EDITANDO REGISTRO: $editingDiaryDate" else "DIARIO DE ENTRENAMIENTO", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
         Text("Anota qué te salió bien, qué quieres mejorar y cómo te sentiste hoy.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
@@ -1989,6 +1932,10 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
     var aiBusy by remember { mutableStateOf(false) }
     var aiRemaining by remember { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var weeklyPlan by remember { mutableStateOf(prefs.getString("weekly_ai_plan", "") ?: "") }
+    var weeklyBusy by remember { mutableStateOf(false) }
+    var weeklyError by remember { mutableStateOf("") }
     val userKey = prefs.getString("sb_user_id", "local") ?: "local"
     val chat = remember(userKey) {
         mutableStateListOf<Pair<String, String>>().apply {
@@ -2080,6 +2027,65 @@ private fun CoachPage(name: String, position: String, level: String, goal: Strin
             }
             Text(if (aiRemaining >= 0) "$aiRemaining / 10" else "— / 10",
                 color = if (aiRemaining >= 0) Lime else Muted, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+
+    Panel {
+        Text("PLAN SEMANAL PERSONALIZADO", color = Lime, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("Diseña una semana de fútbol adaptada a tu posición, nivel y objetivo. Tu plan quedará guardado para consultarlo aquí.", color = Muted, fontSize = 11.sp)
+        if (weeklyPlan.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(weeklyPlan, color = White, fontSize = 12.sp, lineHeight = 18.sp)
+        }
+        if (weeklyError.isNotBlank()) Text(weeklyError, color = Orange, fontSize = 10.sp)
+        Button(
+            onClick = {
+                scope.launch {
+                    weeklyBusy = true
+                    weeklyError = ""
+                    try {
+                        val result = SupabaseRest.askCoach(
+                            prefs,
+                            "Diseña un plan semanal de fútbol realista y progresivo para mi posición y nivel. Incluye días, objetivo, ejercicios, duración, descanso y adaptación a mi objetivo principal. Evita cargas excesivas y explica cómo ajustar si siento dolor o fatiga."
+                        )
+                        weeklyPlan = result.answer
+                        aiRemaining = result.remaining
+                        prefs.edit().putString("weekly_ai_plan", result.answer).apply()
+                        val syncFailed = try {
+                            SupabaseRest.savePlayerProfile(prefs)
+                            false
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            true
+                        }
+                        if (syncFailed) android.widget.Toast.makeText(
+                            context,
+                            "El plan semanal quedó guardado en este teléfono, pero no se pudo sincronizar.",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        weeklyError = e.message ?: "No se pudo generar el plan. Comprueba tu conexión."
+                    } finally {
+                        weeklyBusy = false
+                    }
+                }
+            },
+            enabled = !weeklyBusy && !aiBusy && aiRemaining != 0 &&
+                !prefs.getString("sb_access_token_enc", null).isNullOrBlank(),
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Lime, contentColor = Bg)
+        ) {
+            Icon(Icons.Filled.AutoAwesome, null)
+            Spacer(Modifier.width(7.dp))
+            Text(if (weeklyBusy) "Creando tu semana..." else if (weeklyPlan.isBlank()) "Crear mi plan semanal" else "Actualizar mi plan semanal")
+        }
+        if (aiRemaining == 0) {
+            Text("Has utilizado tus 10 preguntas de hoy. Vuelve mañana para crear otro plan.", color = Orange, fontSize = 10.sp)
+        } else if (prefs.getString("sb_access_token_enc", null).isNullOrBlank()) {
+            Text("Inicia sesión para generar el plan semanal.", color = Orange, fontSize = 10.sp)
         }
     }
 
