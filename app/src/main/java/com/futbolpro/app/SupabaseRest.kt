@@ -409,6 +409,7 @@ object SupabaseRest {
                 key.startsWith("recovery_marked_") ||
                 key.startsWith("habit_") ||
                 key.startsWith("training_block_") ||
+                key.startsWith("weekly_ai_plan_") ||
                 key.startsWith("cv_") ||
                 key.startsWith("favorite_")
             if (shouldKeep && value != null) data.put(key, value)
