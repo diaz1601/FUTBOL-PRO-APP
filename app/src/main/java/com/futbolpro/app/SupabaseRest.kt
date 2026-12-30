@@ -711,7 +711,11 @@ object SupabaseRest {
     suspend fun uploadVideo(context: Context, uri: Uri, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: error("Inicia sesión para subir vídeos.")
         val id = prefs.getString("sb_user_id", null) ?: error("No se encontró el usuario.")
-        val name = "video_" + System.currentTimeMillis() + ".mp4"
+        val mime = context.contentResolver.getType(uri) ?: "video/mp4"
+        val extension = android.webkit.MimeTypeMap.getSingleton()
+            .getExtensionFromMimeType(mime)
+            ?.takeIf { it.isNotBlank() } ?: "mp4"
+        val name = "video_" + java.util.UUID.randomUUID().toString() + "." + extension
         val path = "$id/$name"
         val maxVideoBytes = 100L * 1024 * 1024
         val declaredSize = runCatching {
@@ -721,7 +725,6 @@ object SupabaseRest {
             "El vídeo supera el límite de 100 MB."
         }
         val input = context.contentResolver.openInputStream(uri) ?: error("No se pudo leer el vídeo.")
-        val mime = context.contentResolver.getType(uri) ?: "video/mp4"
         input.use { stream ->
             request(
                 "/storage/v1/object/football-videos/$path",
