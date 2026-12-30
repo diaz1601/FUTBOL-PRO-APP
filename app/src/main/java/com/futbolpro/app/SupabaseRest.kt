@@ -260,8 +260,13 @@ object SupabaseRest {
     }
 
     private fun clearAuthentication(prefs: android.content.SharedPreferences) {
-        prefs.edit()
-            .remove("sb_access_token_enc")
+        val editor = prefs.edit()
+        // Keep the last account identity so a later sign-in can isolate its local data.
+        val currentUserId = prefs.getString("sb_user_id", null)
+        if (!currentUserId.isNullOrBlank()) {
+            editor.putString("onboarding_user_id", currentUserId)
+        }
+        editor.remove("sb_access_token_enc")
             .remove("sb_refresh_token_enc")
             .remove("sb_access_token")
             .remove("sb_refresh_token")
