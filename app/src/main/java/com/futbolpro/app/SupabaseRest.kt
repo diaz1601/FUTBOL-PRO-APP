@@ -550,19 +550,21 @@ object SupabaseRest {
 
     suspend fun updatePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject): Unit = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: error("Inicia sesión para sincronizar el progreso de la rutina.")
+        val userId = prefs.getString("sb_user_id", null) ?: error("No se encontró tu cuenta.")
         val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() }
             ?: error("No se encontró el identificador de la rutina en la nube.")
         val details = JSONObject().put("kind","player_ai_routine").put("routine",routine)
-        request("/rest/v1/training_sessions?id=eq.$cloudId","PATCH",token,
+        request("/rest/v1/training_sessions?id=eq.$cloudId&user_id=eq.$userId","PATCH",token,
             JSONObject().put("details",details).toString(),"application/json",mapOf("Prefer" to "return=minimal"))
         Unit
     }
 
     suspend fun deletePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject): Unit = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: error("Inicia sesión para eliminar esta rutina de la nube.")
+        val userId = prefs.getString("sb_user_id", null) ?: error("No se encontró tu cuenta.")
         val cloudId = routine.optString("_cloud_id").takeIf { it.isNotBlank() }
             ?: error("No se encontró el identificador de la rutina en la nube.")
-        request("/rest/v1/training_sessions?id=eq.$cloudId","DELETE",token)
+        request("/rest/v1/training_sessions?id=eq.$cloudId&user_id=eq.$userId","DELETE",token)
         Unit
     }
 
