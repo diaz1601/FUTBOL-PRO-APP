@@ -168,7 +168,7 @@ Para un futbolista, equilibra empujes y tirones, y no descuides piernas, core, m
             }
             val sessions = listOf(technical, strength, speed, positionWork, "Resistencia suave: carrera cómoda o intervalos fáciles, sin llegar al agotamiento", "Técnica ligera y movilidad para consolidar lo aprendido")
             val plan = sessions.take(sessionsPerWeek).mapIndexed { index, activity ->
-                "• Sesión \${index + 1}: $activity ($sessionTime)"
+                "• Sesión ${index + 1}: $activity ($sessionTime)"
             }.joinToString("\n")
             val restDays = 7 - sessionsPerWeek
             val recovery = if (restDays > 0) "\n• Recuperación: reserva $restDays día(s) para descanso, paseo o movilidad suave. Evita juntar dos sesiones intensas de piernas." else ""
