@@ -737,9 +737,22 @@ object SupabaseRest {
                 maxStreamBytes = maxVideoBytes
             )
         }
-        request("/rest/v1/video_analyses", "POST", token,
-            JSONObject().put("user_id", id).put("storage_path", path).put("status", "uploaded").toString(),
-            "application/json", mapOf("Prefer" to "return=minimal"))
+        try {
+            request("/rest/v1/video_analyses", "POST", token,
+                JSONObject().put("user_id", id).put("storage_path", path).put("status", "uploaded").toString(),
+                "application/json", mapOf("Prefer" to "return=minimal"))
+        } catch (metadataError: Exception) {
+            // Avoid leaving an unlisted object in Storage when its database row fails.
+            runCatching {
+                request(
+                    "/storage/v1/object/football-videos",
+                    "DELETE",
+                    token,
+                    JSONObject().put("prefixes", JSONArray().put(path)).toString()
+                )
+            }
+            throw metadataError
+        }
         "Vídeo guardado correctamente. Para evitar consumir créditos, el análisis automático con IA está pausado. Puedes conservar el vídeo en tu biblioteca."
     }
 
