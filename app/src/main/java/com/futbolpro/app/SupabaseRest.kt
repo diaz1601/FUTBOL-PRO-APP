@@ -589,6 +589,7 @@ object SupabaseRest {
                 extraHeaders = mapOf("Content-Type" to "application/json")
             )
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             if (e is java.net.SocketTimeoutException) {
                 throw IllegalStateException("La IA tardó demasiado en responder. Tu pregunta no se descontó; comprueba tu conexión e inténtalo otra vez.")
             }
