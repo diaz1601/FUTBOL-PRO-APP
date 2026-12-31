@@ -845,6 +845,21 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
   HorizontalDivider(color=CardAlt)
   Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Aviso con vibración",color=White,fontWeight=FontWeight.SemiBold);Text("Usa la respuesta háptica del teléfono.",color=Muted,fontSize=10.sp)};Switch(checked=restVibrationEnabled,onCheckedChange={restVibrationEnabled=it;prefs.edit().putBoolean("rest_vibration_enabled",it).apply()})}
  }
+ Panel {
+  Text("INFORMACIÓN LEGAL Y USO RESPONSABLE",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Text("Aviso sobre entrenamiento y rendimiento",color=White,fontWeight=FontWeight.SemiBold)
+  Text("FUTBOL PRO es una herramienta de apoyo para organizar entrenamientos y registrar actividad. Sus rutinas, métricas y estimaciones son orientativas: no garantizan resultados ni sustituyen la valoración de un entrenador cualificado o de un profesional sanitario. Ajusta el esfuerzo a tu condición física y detén la actividad si sientes dolor, mareo o malestar.",color=Muted,fontSize=11.sp)
+  HorizontalDivider(color=CardAlt,modifier=Modifier.padding(vertical=10.dp))
+  Text("Nutrición y hábitos",color=White,fontWeight=FontWeight.SemiBold)
+  Text("El contenido de nutrición e hidratación es información general y no constituye diagnóstico, tratamiento ni un plan médico o nutricional individualizado.",color=Muted,fontSize=11.sp)
+  HorizontalDivider(color=CardAlt,modifier=Modifier.padding(vertical=10.dp))
+  Text("Inteligencia artificial y vídeos",color=White,fontWeight=FontWeight.SemiBold)
+  Text("Las respuestas generadas por IA pueden contener errores y deben verificarse antes de aplicarlas. Guardar o subir un vídeo no significa que haya sido analizado automáticamente. No utilices estas funciones como sustituto de una evaluación profesional.",color=Muted,fontSize=11.sp)
+  HorizontalDivider(color=CardAlt,modifier=Modifier.padding(vertical=10.dp))
+  Text("Datos y sincronización",color=White,fontWeight=FontWeight.SemiBold)
+  Text("Parte de la información se guarda en este dispositivo. Cuando utilizas una cuenta y hay conexión, determinados datos del perfil y las rutinas se sincronizan con Supabase; los vídeos seleccionados pueden subirse a su almacenamiento. Cerrar sesión no equivale a borrar los datos locales ni los datos almacenados en el servidor.",color=Muted,fontSize=11.sp)
+  Text("Esta información es un aviso de uso responsable, no una Política de Privacidad completa ni unos Términos de Servicio. Antes de distribuir la app públicamente, deben completarse esos documentos con los datos verificados del responsable, proveedores, conservación, derechos y procedimientos de eliminación.",color=Orange,fontSize=10.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(top=10.dp))
+ }
  Button(onClick=signOut,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFFFE9D6),contentColor=Orange)){Icon(Icons.AutoMirrored.Filled.Logout,null);Spacer(Modifier.width(8.dp));Text("Cerrar sesión")}
 }
 
