@@ -83,6 +83,7 @@ class GpsForegroundService : Service() {
         val fine = ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !coarse) {
+            saveSession()
             stopTracking()
             stopSelf()
             return
@@ -91,6 +92,7 @@ class GpsForegroundService : Service() {
             .map { if (it == "gps") LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER }
             .firstOrNull { runCatching { locationManager.isProviderEnabled(it) }.getOrDefault(false) }
         if (provider == null) {
+            saveSession()
             stopTracking()
             stopSelf()
             return
@@ -119,6 +121,7 @@ class GpsForegroundService : Service() {
             locationManager.requestLocationUpdates(provider, 2000L, 2f, locationListener)
             listener = locationListener
         } catch (_: Exception) {
+            saveSession()
             stopTracking()
             stopSelf()
         }
