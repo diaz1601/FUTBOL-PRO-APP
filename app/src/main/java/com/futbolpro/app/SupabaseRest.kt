@@ -502,12 +502,13 @@ object SupabaseRest {
     }
 
     suspend fun getPlayerAiQuota(prefs: android.content.SharedPreferences): Int = withContext(Dispatchers.IO) {
-        val token = readToken(prefs) ?: return@withContext 10
+        val token = readToken(prefs) ?: return@withContext -1
         val response = JSONObject(request("/rest/v1/rpc/get_player_ai_quota","POST",token,"{}"))
-        response.optInt("remaining",10).coerceIn(0,10)
+        val remaining = response.optInt("remaining", -1)
+        if (remaining < 0) -1 else remaining.coerceAtMost(10)
     }
 
-    suspend fun savePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject): String = withContext(Dispatchers.IO) {
+        suspend fun savePlayerRoutine(prefs: android.content.SharedPreferences, routine: JSONObject): String = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: return@withContext ""
         val id = prefs.getString("sb_user_id", null) ?: return@withContext ""
         val routineId = routine.optString("id")
