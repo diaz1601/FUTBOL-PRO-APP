@@ -696,6 +696,40 @@ object SupabaseRest {
         "Rutina marcada como completada."
     }
 
+    suspend fun analyzeVideo(storagePath: String, prefs: android.content.SharedPreferences): String = withContext(Dispatchers.IO) {
+        require(storagePath.isNotBlank() && storagePath.length <= 500) { "No se indicó un vídeo válido." }
+        val token = readToken(prefs) ?: error("Inicia sesión para analizar vídeos.")
+        val player = JSONObject()
+            .put("name", prefs.getString("name", "Jugador"))
+            .put("position", prefs.getString("position", "Sin especificar"))
+            .put("level", prefs.getString("level", "Sin especificar"))
+            .put("goal", prefs.getString("goal", "Mejorar rendimiento"))
+        val payload = JSONObject()
+            .put("action", "analyze_video")
+            .put("storage_path", storagePath)
+            .put("player", player)
+        try {
+            val response = JSONObject(request(
+                "/functions/v1/futbol-coach",
+                "POST",
+                token,
+                payload.toString(),
+                extraHeaders = mapOf("Content-Type" to "application/json")
+            ))
+            response.optString("answer").takeIf { it.isNotBlank() }
+                ?: error(response.optString("error", "El servicio no devolvió un análisis."))
+        } catch (e: SupabaseHttpException) {
+            val message = when (e.statusCode) {
+                401, 403 -> "Tu sesión no permite analizar este vídeo. Inicia sesión de nuevo."
+                413 -> "El vídeo supera el límite admitido de 100 MB."
+                429 -> "El servicio de análisis alcanzó su límite temporal. Inténtalo más tarde."
+                503 -> "El análisis no está disponible. Puede faltar configurar la clave de OpenAI o el acceso al servicio."
+                else -> "No se pudo completar el análisis (HTTP ${e.statusCode}). Comprueba la conexión e inténtalo de nuevo."
+            }
+            throw IllegalStateException(message, e)
+        }
+    }
+
     suspend fun getVideoAnalyses(prefs: android.content.SharedPreferences): List<VideoAnalysisRecord> = withContext(Dispatchers.IO) {
         val token = readToken(prefs) ?: error("Inicia sesión para ver tus análisis.")
         val userId = prefs.getString("sb_user_id", null) ?: error("No se encontró tu cuenta.")
@@ -762,7 +796,7 @@ object SupabaseRest {
             }
             throw metadataError
         }
-        "Vídeo guardado correctamente. Para evitar consumir créditos, el análisis automático con IA está pausado. Puedes conservar el vídeo en tu biblioteca."
+        "Vídeo guardado correctamente. Puedes conservarlo en tu biblioteca o solicitar un análisis manual cuando lo necesites."
     }
 
 }
