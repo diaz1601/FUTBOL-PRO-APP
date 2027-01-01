@@ -335,7 +335,7 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
  }
  ProCard {
   Text("BIBLIOTECA AUDIOVISUAL",color=PX,fontWeight=FontWeight.Bold)
-  Text("Guarda tus vídeos de entrenamiento en tu biblioteca. El análisis automático todavía no está disponible.",color=PM,fontSize=11.sp)
+  Text("Guarda tus vídeos de entrenamiento en tu biblioteca y solicita un análisis manual cuando lo necesites. Antes de enviar un vídeo, verás una confirmación sobre el posible coste.",color=PM,fontSize=11.sp)
   Button(onClick={pick.launch(arrayOf("video/*"))},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=PX,contentColor=PB)){Text("Añadir vídeos")}
   Text("\${files.size} archivos guardados",color=PW)
   if(mediaMessage.isNotBlank()) Text(mediaMessage,color=PM,fontSize=10.sp)
