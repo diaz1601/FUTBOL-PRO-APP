@@ -304,7 +304,9 @@ private fun FutbolPro(
                     }
                 }
             }, floatingActionButton = {
-                FutbolHelpBubble(page = page, extra = extra)
+                if (prefs.getBoolean("help_bubble_enabled", true)) {
+                    FutbolHelpBubble(page = page, extra = extra)
+                }
             }, bottomBar = {
                 NavigationBar(containerColor = CardBg, contentColor = Lime) {
                     listOf(Triple("Inicio", Icons.Filled.Home, 0), Triple("Entreno", Icons.Filled.FitnessCenter, 1),
@@ -774,6 +776,7 @@ private fun AuthPage(prefs: android.content.SharedPreferences, onSignedIn: () ->
 private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> Unit, signOut: () -> Unit) {
  val ctx=LocalContext.current
  var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode",true)) }
+ var helpBubbleEnabled by remember { mutableStateOf(prefs.getBoolean("help_bubble_enabled",true)) }
  var restSoundEnabled by remember { mutableStateOf(prefs.getBoolean("rest_sound_enabled",true)) }
  var restVibrationEnabled by remember { mutableStateOf(prefs.getBoolean("rest_vibration_enabled",true)) }
  var reminderEnabled by remember { mutableStateOf(prefs.getBoolean("training_reminder_enabled",false)) }
@@ -815,6 +818,19 @@ private fun SettingsPage(prefs: android.content.SharedPreferences, back: () -> U
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
    FilterChip(selected=!darkMode,onClick={darkMode=false;prefs.edit().putBoolean("dark_mode",false).apply();activePalette.value=lightPalette},label={Text("☀ Claro")})
    FilterChip(selected=darkMode,onClick={darkMode=true;prefs.edit().putBoolean("dark_mode",true).apply();activePalette.value=darkPalette},label={Text("☾ Oscuro")})
+  }
+ }
+ Panel {
+  Text("AYUDA DENTRO DE LA APP",color=Lime,fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Row(verticalAlignment=Alignment.CenterVertically) {
+   Column(Modifier.weight(1f)) {
+    Text("Consejos flotantes",color=White,fontWeight=FontWeight.SemiBold)
+    Text("Muestra u oculta la burbuja de ayuda de FUTBOL PRO. No necesita permisos especiales.",color=Muted,fontSize=10.sp)
+   }
+   Switch(checked=helpBubbleEnabled,onCheckedChange={enabled->
+    helpBubbleEnabled=enabled
+    prefs.edit().putBoolean("help_bubble_enabled",enabled).apply()
+   })
   }
  }
  Panel {
