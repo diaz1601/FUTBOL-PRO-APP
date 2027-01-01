@@ -342,7 +342,7 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
     Text("Archivo \${i+1}",color=PW,modifier=Modifier.weight(1f),fontSize=12.sp)
     TextButton(onClick={try{ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,ctx.contentResolver.getType(uri)?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(_:Exception){mediaMessage="No se pudo abrir este archivo. Vuelve a seleccionarlo desde el almacenamiento del dispositivo."}}){Text("Abrir")}
     TextButton(onClick={scope.launch { uploadMessage="Subiendo vídeo...";uploadMessage=try{SupabaseRest.uploadVideo(ctx,uri,prefs).also { analyses.clear(); analyses.addAll(SupabaseRest.getVideoAnalyses(prefs)) }}catch(e:Exception){"Error: "+(e.message?:"No se pudo subir")}}}){Text("Subir vídeo")}
-    IconButton(onClick={files.remove(s);prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply()}){Icon(Icons.Filled.DeleteOutline,null,tint=PM)}
+    IconButton(onClick={files.remove(s);prefs.edit().putStringSet("pro_media_uris",files.toSet()).apply();if(!files.contains(s))runCatching{ctx.contentResolver.releasePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)}}){Icon(Icons.Filled.DeleteOutline,null,tint=PM)}
    }
   }
   if(uploadMessage.isNotBlank()) Text(uploadMessage,color=PX,fontSize=11.sp)
