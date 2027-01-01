@@ -299,6 +299,9 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
  var uploadMessage by remember { mutableStateOf("") }
  var mediaMessage by remember { mutableStateOf("") }
  var analysisLoadMessage by remember { mutableStateOf("") }
+ var analysisDialogPath by remember { mutableStateOf<String?>(null) }
+ var analyzingPath by remember { mutableStateOf<String?>(null) }
+ var analysisActionMessage by remember { mutableStateOf("") }
  val analyses = remember { mutableStateListOf<VideoAnalysisRecord>() }
  LaunchedEffect(Unit) {
   try {
@@ -357,13 +360,52 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
     Text("ANÁLISIS ${index + 1} · ${item.status.uppercase()}",color=PW,fontSize=10.sp,fontWeight=FontWeight.Bold)
     if (item.report.isNotBlank()) Text(item.report,color=PM,fontSize=11.sp,lineHeight=16.sp)
     else Text("Este vídeo todavía no tiene un informe disponible.",color=PM,fontSize=10.sp)
+    if (item.status.equals("uploaded", ignoreCase = true)) {
+     TextButton(
+      enabled=analyzingPath==null,
+      onClick={analysisDialogPath=item.storagePath}
+     ) { Text(if(analyzingPath==item.storagePath) "Analizando..." else "Analizar vídeo") }
+    }
     if (index < analyses.take(5).lastIndex) HorizontalDivider(color=PM.copy(alpha=.2f))
    }
   }
  }
+ if (analysisActionMessage.isNotBlank()) {
+  Text(analysisActionMessage,color=if(analysisActionMessage.startsWith("Análisis completado")) PX else PM,fontSize=11.sp)
+ }
+ analysisDialogPath?.let { selectedPath ->
+  AlertDialog(
+   onDismissRequest={if(analyzingPath==null)analysisDialogPath=null},
+   title={Text("Confirmar análisis de vídeo")},
+   text={Text("El vídeo se enviará a OpenAI para generar un informe técnico. El uso de la API puede generar cargos en la cuenta configurada, según el vídeo y el material procesado. No se enviará nada si cancelas.")},
+   confirmButton={
+    TextButton(enabled=analyzingPath==null,onClick={
+     val path=selectedPath
+     analysisDialogPath=null
+     analyzingPath=path
+     analysisActionMessage="Enviando el vídeo y preparando el análisis..."
+     scope.launch {
+      try {
+       SupabaseRest.analyzeVideo(path,prefs)
+       analyses.clear()
+       analyses.addAll(SupabaseRest.getVideoAnalyses(prefs))
+       analysisActionMessage="Análisis completado y guardado en tu historial."
+      } catch(e:Exception) {
+       analysisActionMessage=e.message ?: "No se pudo completar el análisis."
+      } finally {
+       analyzingPath=null
+      }
+     }
+    }) { Text("Enviar y analizar") }
+   },
+   dismissButton={
+    TextButton(onClick={analysisDialogPath=null}) { Text("Cancelar") }
+   }
+  )
+ }
  ProCard {
   Text("ANÁLISIS DE VÍDEO",color=PX,fontWeight=FontWeight.Bold)
-  Text("Por ahora puedes guardar y consultar tus vídeos. El análisis técnico automático se añadirá cuando exista una opción gratuita; no se gastarán créditos ni se mostrarán informes inventados.",color=PM,fontSize=11.sp)
+  Text("Los vídeos se guardan sin analizarlos automáticamente. Si eliges Analizar vídeo, primero verás una confirmación sobre el posible coste del servicio.",color=PM,fontSize=11.sp)
  }
 }
 @Composable private fun ConnectionPanel(prefs:android.content.SharedPreferences, onSignOut: () -> Unit) {
