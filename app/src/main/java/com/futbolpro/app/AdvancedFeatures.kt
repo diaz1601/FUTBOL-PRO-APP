@@ -387,9 +387,13 @@ private tailrec fun Context.findLifecycleOwner(): LifecycleOwner? = when (this) 
      scope.launch {
       try {
        SupabaseRest.analyzeVideo(path,prefs)
-       analyses.clear()
-       analyses.addAll(SupabaseRest.getVideoAnalyses(prefs))
        analysisActionMessage="Análisis completado y guardado en tu historial."
+       try {
+        analyses.clear()
+        analyses.addAll(SupabaseRest.getVideoAnalyses(prefs))
+       } catch (_: Exception) {
+        analysisActionMessage="El análisis se guardó, pero no se pudo actualizar la lista. Vuelve a entrar en Media para cargarlo."
+       }
       } catch(e:Exception) {
        analysisActionMessage=e.message ?: "No se pudo completar el análisis."
       } finally {
