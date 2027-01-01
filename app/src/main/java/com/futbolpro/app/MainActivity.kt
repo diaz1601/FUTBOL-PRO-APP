@@ -303,6 +303,8 @@ private fun FutbolPro(
                         }
                     }
                 }
+            }, floatingActionButton = {
+                FutbolHelpBubble(page = page, extra = extra)
             }, bottomBar = {
                 NavigationBar(containerColor = CardBg, contentColor = Lime) {
                     listOf(Triple("Inicio", Icons.Filled.Home, 0), Triple("Entreno", Icons.Filled.FitnessCenter, 1),
