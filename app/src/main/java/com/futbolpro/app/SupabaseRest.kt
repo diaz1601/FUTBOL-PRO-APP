@@ -476,9 +476,8 @@ object SupabaseRest {
     }
 
     suspend fun savePlayerProfile(prefs: android.content.SharedPreferences): Unit = withContext(Dispatchers.IO) {
-        val token = readToken(prefs) ?: error("Inicia sesión para sincronizar tu perfil. Tus cambios locales se conservaron.")
-        val id = prefs.getString("sb_user_id", null)
-            ?: error("No se encontró la cuenta activa. Tus cambios locales se conservaron.")
+        val token = readToken(prefs) ?: return@withContext
+        val id = prefs.getString("sb_user_id", null) ?: return@withContext
         val scores = JSONObject()
         listOf("Técnica","Velocidad","Resistencia","Control del balón","Pase","Finalización").forEach {
             scores.put(it, prefs.getFloat("performance_$it", 5f).toDouble())
