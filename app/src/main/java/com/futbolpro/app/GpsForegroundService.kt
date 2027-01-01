@@ -56,7 +56,9 @@ class GpsForegroundService : Service() {
                 }
                 startAsForeground()
                 beginLocationUpdates()
-                beginStepUpdates()
+                // Location setup can stop the service when permissions or providers are unavailable.
+                // Do not register the step sensor after that shutdown path.
+                if (prefs.getBoolean(KEY_ACTIVE, false)) beginStepUpdates()
             }
         }
         return START_STICKY
@@ -156,6 +158,11 @@ class GpsForegroundService : Service() {
         val now = System.currentTimeMillis()
         val steps = prefs.getInt(KEY_STEPS, 0)
         val distance = prefs.getFloat(KEY_METERS, meters)
+        // Avoid adding an empty history entry when tracking never actually started.
+        if (steps <= 0 && distance <= 0f) {
+            prefs.edit().putBoolean(KEY_ACTIVE, false).putInt(KEY_STEPS, 0).apply()
+            return
+        }
         val old = (prefs.getString(KEY_HISTORY, "") ?: "").lines().filter { it.isNotBlank() }
         val history = (listOf("$now|$steps|${distance.toInt()}") + old).take(20)
         prefs.edit().putFloat("gps_last_session_meters", distance)
