@@ -172,6 +172,9 @@ class GpsForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        // Persist an active session if Android destroys the service normally
+        // without the explicit stop action. A process kill may skip onDestroy.
+        saveSession()
         stopStepUpdates()
         listener?.let { runCatching { locationManager.removeUpdates(it) } }
         listener = null
