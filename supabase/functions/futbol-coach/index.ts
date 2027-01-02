@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
       const claimResponse = await fetch(supabaseUrl + "/rest/v1/video_analyses" + rowFilter + "&status=eq.uploaded&select=id", {
         method: "PATCH",
         headers: { apikey: publishableKey, Authorization: authorization, "Content-Type": "application/json", Prefer: "return=representation" },
-        body: JSON.stringify({ status: "analyzing", updated_at: new Date().toISOString() }),
+        body: JSON.stringify({ status: "processing", updated_at: new Date().toISOString() }),
       })
       if (!claimResponse.ok) return json({ error: "No se pudo reservar este vídeo para el análisis. Inténtalo de nuevo." }, 502)
       const claimedRows = await claimResponse.json()
@@ -101,11 +101,11 @@ Deno.serve(async (req: Request) => {
         if (!answer && Array.isArray(analysisData.output)) {
           answer = analysisData.output.flatMap((item: any) => item.content ?? [])
             .filter((part: any) => part.type === "output_text")
-            .map((part: any) => part.text).join("\\n")
+            .map((part: any) => part.text).join("\n")
         }
         if (!answer) throw new Error("La IA no devolvió un informe de análisis.")
 
-        const saveResponse = await fetch(supabaseUrl + "/rest/v1/video_analyses" + rowFilter + "&status=eq.analyzing&select=id", {
+        const saveResponse = await fetch(supabaseUrl + "/rest/v1/video_analyses" + rowFilter + "&status=eq.processing&select=id", {
           method: "PATCH",
           headers: { apikey: publishableKey, Authorization: authorization, "Content-Type": "application/json", Prefer: "return=representation" },
           body: JSON.stringify({ status: "completed", analysis: { report: answer, model: "gpt-6.3-astra" }, updated_at: new Date().toISOString() }),
@@ -126,7 +126,7 @@ Deno.serve(async (req: Request) => {
         }
         if (!completed) {
           // Restore the uploaded state so the player can retry after a transient error.
-          await fetch(supabaseUrl + "/rest/v1/video_analyses" + rowFilter + "&status=eq.analyzing", {
+          await fetch(supabaseUrl + "/rest/v1/video_analyses" + rowFilter + "&status=eq.processing", {
             method: "PATCH",
             headers: { apikey: publishableKey, Authorization: authorization, "Content-Type": "application/json", Prefer: "return=minimal" },
             body: JSON.stringify({ status: "uploaded", updated_at: new Date().toISOString() }),
