@@ -37,26 +37,46 @@ Deno.serve(async (req: Request) => {
         return json({ error: "No tienes permiso para analizar este vídeo." }, 403)
       }
 
-      const encodedPath = storagePath.split("/").map(encodeURIComponent).join("/")
-      const videoResponse = await fetch(supabaseUrl + "/storage/v1/object/football-videos/" + encodedPath, {
-        headers: { apikey: publishableKey, Authorization: authorization },
+      // Claim the user's own uploaded row before contacting OpenAI. This prevents
+      // parallel requests from charging twice for the same stored video.
+      const rowFilter = "?user_id=eq." + encodeURIComponent(user.id) +
+        "&storage_path=eq." + encodeURIComponent(storagePath)
+      const claimResponse = await fetch(supabaseUrl + "/rest/v1/video_analyses" + rowFilter + "&status=eq.uploaded&select=id", {
+        method: "PATCH",
+        headers: { apikey: publishableKey, Authorization: authorization, "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify({ status: "analyzing", updated_at: new Date().toISOString() }),
       })
-      if (!videoResponse.ok) return json({ error: "No se pudo recuperar el vídeo guardado. Comprueba tu conexión e inténtalo otra vez." }, 502)
-      const videoBlob = await videoResponse.blob()
-      if (videoBlob.size > 100 * 1024 * 1024) return json({ error: "El vídeo supera el límite de 100 MB." }, 413)
+      if (!claimResponse.ok) return json({ error: "No se pudo reservar este vídeo para el análisis. Inténtalo de nuevo." }, 502)
+      const claimedRows = await claimResponse.json()
+      if (!Array.isArray(claimedRows) || claimedRows.length === 0) {
+        return json({ error: "Este vídeo ya se está analizando o ya fue analizado. Evitamos repetir el envío para no generar otro coste." }, 409)
+      }
 
-      const upload = new FormData()
-      upload.append("purpose", "user_data")
-      upload.append("file", videoBlob, storagePath.split("/").pop() || "training.mp4")
-      const fileResponse = await fetch("https://api.openai.com/v1/files", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + apiKey },
-        body: upload,
-      })
-      const fileData = await fileResponse.json()
-      if (!fileResponse.ok) return json({ error: fileData.error?.message ?? "No se pudo preparar el vídeo para analizarlo." }, 502)
-
+      let openAiFileId = ""
+      let completed = false
       try {
+        const encodedPath = storagePath.split("/").map(encodeURIComponent).join("/")
+        const videoResponse = await fetch(supabaseUrl + "/storage/v1/object/football-videos/" + encodedPath, {
+          headers: { apikey: publishableKey, Authorization: authorization },
+        })
+        if (!videoResponse.ok) throw new Error("No se pudo recuperar el vídeo guardado. Comprueba tu conexión e inténtalo otra vez.")
+        const videoBlob = await videoResponse.blob()
+        if (videoBlob.size === 0) throw new Error("El vídeo guardado está vacío.")
+        if (videoBlob.size > 100 * 1024 * 1024) throw new Error("El vídeo supera el límite de 100 MB.")
+
+        const upload = new FormData()
+        upload.append("purpose", "user_data")
+        upload.append("file", videoBlob, storagePath.split("/").pop() || "training.mp4")
+        const fileResponse = await fetch("https://api.openai.com/v1/files", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + apiKey },
+          body: upload,
+        })
+        const fileData = await fileResponse.json()
+        if (!fileResponse.ok) throw new Error(fileData.error?.message ?? "No se pudo preparar el vídeo para analizarlo.")
+        openAiFileId = String(fileData.id ?? "")
+        if (!openAiFileId) throw new Error("El servicio no devolvió el identificador del vídeo.")
+
         const player = body.player ?? {}
         const prompt = "Analiza este vídeo de entrenamiento de fútbol. Responde en español con un informe claro y práctico. Evalúa solo lo que realmente se ve: control y conducción, técnica de golpeo/pase si aparece, postura y equilibrio, coordinación, velocidad de ejecución, toma de decisiones y aspectos tácticos visibles. Divide la respuesta en: 1) Resumen, 2) Puntos fuertes, 3) Tres mejoras prioritarias, 4) Ejercicios concretos para mejorar, 5) Plan de práctica para la próxima semana. Usa el contexto del jugador si está disponible: " + JSON.stringify(player) + ". No inventes datos de velocidad, distancia, fuerza ni ángulos corporales que no puedas medir. Indica cuando el vídeo o el ángulo de cámara no permita evaluar algo. No diagnostiques lesiones."
         const analysisResponse = await fetch("https://api.openai.com/v1/responses", {
@@ -68,7 +88,7 @@ Deno.serve(async (req: Request) => {
             input: [{
               role: "user",
               content: [
-                { type: "input_video_reference", execution: "server", file_id: fileData.id },
+                { type: "input_video_reference", execution: "server", file_id: openAiFileId },
                 { type: "input_text", text: prompt },
               ],
             }],
@@ -81,21 +101,37 @@ Deno.serve(async (req: Request) => {
         if (!answer && Array.isArray(analysisData.output)) {
           answer = analysisData.output.flatMap((item: any) => item.content ?? [])
             .filter((part: any) => part.type === "output_text")
-            .map((part: any) => part.text).join("\n")
+            .map((part: any) => part.text).join("\\n")
         }
         if (!answer) throw new Error("La IA no devolvió un informe de análisis.")
 
-        const saveResponse = await fetch(supabaseUrl + "/rest/v1/video_analyses?user_id=eq." + encodeURIComponent(user.id) + "&storage_path=eq." + encodeURIComponent(storagePath), {
+        const saveResponse = await fetch(supabaseUrl + "/rest/v1/video_analyses" + rowFilter + "&status=eq.analyzing&select=id", {
           method: "PATCH",
-          headers: { apikey: publishableKey, Authorization: authorization, "Content-Type": "application/json", Prefer: "return=minimal" },
+          headers: { apikey: publishableKey, Authorization: authorization, "Content-Type": "application/json", Prefer: "return=representation" },
           body: JSON.stringify({ status: "completed", analysis: { report: answer, model: "gpt-6.3-astra" }, updated_at: new Date().toISOString() }),
         })
         if (!saveResponse.ok) throw new Error("El análisis se completó, pero no se pudo guardar en tu historial.")
+        const savedRows = await saveResponse.json()
+        if (!Array.isArray(savedRows) || savedRows.length === 0) throw new Error("No se encontró el registro reservado para guardar el análisis.")
+        completed = true
         return json({ answer, status: "completed" })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "No se pudo completar el análisis."
+        return json({ error: message }, 502)
       } finally {
-        await fetch("https://api.openai.com/v1/files/" + encodeURIComponent(fileData.id), {
-          method: "DELETE", headers: { Authorization: "Bearer " + apiKey },
-        }).catch(() => {})
+        if (openAiFileId) {
+          await fetch("https://api.openai.com/v1/files/" + encodeURIComponent(openAiFileId), {
+            method: "DELETE", headers: { Authorization: "Bearer " + apiKey },
+          }).catch(() => {})
+        }
+        if (!completed) {
+          // Restore the uploaded state so the player can retry after a transient error.
+          await fetch(supabaseUrl + "/rest/v1/video_analyses" + rowFilter + "&status=eq.analyzing", {
+            method: "PATCH",
+            headers: { apikey: publishableKey, Authorization: authorization, "Content-Type": "application/json", Prefer: "return=minimal" },
+            body: JSON.stringify({ status: "uploaded", updated_at: new Date().toISOString() }),
+          }).catch(() => {})
+        }
       }
     }
 
